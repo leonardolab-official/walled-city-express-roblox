@@ -1,6 +1,7 @@
 --!strict
--- Walled City Express (城寨快遞) — Phase 1B Full Client Bootstrap & Polished 1987 HK Neon HUD
--- Integrates FutureLightPooler, SmartAlleyCam, GuidanceController, PromptArbiter & ArchitecturalRadar.
+-- Walled City Express (城寨快遞) — Phase 2B Full Client Bootstrap & Polished 1987 HK Neon HUD
+-- Integrates MatchModalsUI (3-Mode Ballot + Shift Ledger), ShowdownAndDibsUI ([Q] Bell + 1.6s Showdown),
+-- FutureLightPooler, SmartAlleyCam, GuidanceController, PromptArbiter & ArchitecturalRadar.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +19,8 @@ local FutureLightPooler = require(script:WaitForChild("FutureLightPooler"))
 local GuidanceController = require(script:WaitForChild("GuidanceController"))
 local PromptArbiter = require(script:WaitForChild("PromptArbiter"))
 local ArchitecturalRadar = require(script:WaitForChild("ArchitecturalRadar"))
+local MatchModalsUI = require(script:WaitForChild("MatchModalsUI"))
+local ShowdownAndDibsUI = require(script:WaitForChild("ShowdownAndDibsUI"))
 
 local UI = Constants.UI
 local localPlayer = Players.LocalPlayer
@@ -78,6 +81,40 @@ local function buildHKNeonHud()
 	gui.Parent = playerGui
 
 	PromptArbiter.init(gui)
+	MatchModalsUI.init(gui)
+
+	-- Kinetic 0.45s HK Cinema Dry-Brush Slash Overlay ("搶!" / "接!" / "送!" / "天台!")
+	local slashLabel = Instance.new("TextLabel")
+	slashLabel.Name = "DryBrushSlash"
+	slashLabel.Size = UDim2.fromOffset(240, 96)
+	slashLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+	slashLabel.Position = UDim2.fromScale(0.5, 0.36)
+	slashLabel.BackgroundTransparency = 1
+	slashLabel.Font = Enum.Font.GothamBlack
+	slashLabel.TextSize = 68
+	slashLabel.TextColor3 = UI.WarmCreamInk
+	slashLabel.TextStrokeColor3 = UI.VermilionTube
+	slashLabel.TextStrokeTransparency = 1
+	slashLabel.TextTransparency = 1
+	slashLabel.Rotation = -8
+	slashLabel.ZIndex = 17
+	slashLabel.Text = "接!"
+	slashLabel.Parent = gui
+
+	local function triggerDryBrushSlash(glyph: string, strokeCol: Color3)
+		slashLabel.Text = glyph
+		slashLabel.TextStrokeColor3 = strokeCol
+		slashLabel.TextTransparency = 0
+		slashLabel.TextStrokeTransparency = 0.08
+		slashLabel.TextSize = 84
+		TweenService:Create(slashLabel, TweenInfo.new(0.45, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			TextSize = 62,
+			TextTransparency = 1,
+			TextStrokeTransparency = 1,
+		}):Play()
+	end
+
+	ShowdownAndDibsUI.init(gui, triggerDryBrushSlash)
 
 	-- 1. TOP-LEFT: Jade Argon Shift Countdown Signbox (#run-clock)
 	local clockBox = HKNeonTheme.createSignbox(
@@ -190,10 +227,30 @@ local function buildHKNeonHud()
 		})
 	end
 
+	-- 2b. Mode Objective Sub-Plate (4v4 Crew Totals or Co-Op Dynamic Server Quota)
+	local modeGoalBox = HKNeonTheme.createSignbox(
+		"ModeObjectiveBox",
+		UDim2.fromOffset(252, 32),
+		UDim2.fromOffset(16, 234),
+		Vector2.new(0, 0),
+		"Jade",
+		gui
+	)
+	modeGoalBox.Visible = false
+
+	local modeGoalLbl = Instance.new("TextLabel")
+	modeGoalLbl.Size = UDim2.fromScale(1, 1)
+	modeGoalLbl.BackgroundTransparency = 1
+	modeGoalLbl.Font = Enum.Font.GothamBold
+	modeGoalLbl.TextSize = 12
+	modeGoalLbl.TextColor3 = UI.JadeTube
+	modeGoalLbl.Text = ""
+	modeGoalLbl.Parent = modeGoalBox
+
 	-- 3. TOP-CENTER: Live 6.6 Hz A* Guidance & Rush Banner (#run-arrows)
 	local guideBox = HKNeonTheme.createSignbox(
 		"GuidanceBanner",
-		UDim2.fromOffset(324, 38),
+		UDim2.fromOffset(336, 38),
 		UDim2.new(0.5, 0, 0, 12),
 		Vector2.new(0.5, 0),
 		"Amber",
@@ -212,37 +269,7 @@ local function buildHKNeonHud()
 
 	local guideStroke = guideBox:FindFirstChild("NeonOuterBloom") :: UIStroke?
 
-	-- Kinetic 0.45s HK Cinema Dry-Brush Slash Overlay ("接!" / "送!" / "天台!")
-	local slashLabel = Instance.new("TextLabel")
-	slashLabel.Name = "DryBrushSlash"
-	slashLabel.Size = UDim2.fromOffset(220, 96)
-	slashLabel.AnchorPoint = Vector2.new(0.5, 0.5)
-	slashLabel.Position = UDim2.fromScale(0.5, 0.36)
-	slashLabel.BackgroundTransparency = 1
-	slashLabel.Font = Enum.Font.GothamBlack
-	slashLabel.TextSize = 68
-	slashLabel.TextColor3 = UI.WarmCreamInk
-	slashLabel.TextStrokeColor3 = UI.VermilionTube
-	slashLabel.TextStrokeTransparency = 1
-	slashLabel.TextTransparency = 1
-	slashLabel.Rotation = -8
-	slashLabel.Text = "接!"
-	slashLabel.Parent = gui
-
-	local function triggerDryBrushSlash(glyph: string, strokeCol: Color3)
-		slashLabel.Text = glyph
-		slashLabel.TextStrokeColor3 = strokeCol
-		slashLabel.TextTransparency = 0
-		slashLabel.TextStrokeTransparency = 0.08
-		slashLabel.TextSize = 84
-		TweenService:Create(slashLabel, TweenInfo.new(0.45, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-			TextSize = 62,
-			TextTransparency = 1,
-			TextStrokeTransparency = 1,
-		}):Play()
-	end
-
-	-- 4. TOP-RIGHT: Diurnal/Weather Signbox + Standalone Amber Purse + Rival Ticker
+	-- 4. TOP-RIGHT: Diurnal/Weather Signbox + Standalone Amber Purse + Unified Human/AI Rival Ticker
 	local wxBox = HKNeonTheme.createSignbox(
 		"WeatherSignbox",
 		UDim2.fromOffset(214, 34),
@@ -280,7 +307,7 @@ local function buildHKNeonHud()
 	purseLabel.Parent = purseBox
 
 	local cashPopLabel = Instance.new("TextLabel")
-	cashPopLabel.Size = UDim2.fromOffset(182, 30)
+	cashPopLabel.Size = UDim2.fromOffset(200, 30)
 	cashPopLabel.AnchorPoint = Vector2.new(1, 0)
 	cashPopLabel.Position = UDim2.new(1, -16, 0, 98)
 	cashPopLabel.BackgroundTransparency = 1
@@ -293,7 +320,7 @@ local function buildHKNeonHud()
 
 	local rivalBox = HKNeonTheme.createSignbox(
 		"RivalTicker",
-		UDim2.fromOffset(196, 84),
+		UDim2.fromOffset(216, 108),
 		UDim2.new(1, -16, 0, 104),
 		Vector2.new(1, 0),
 		"Iron",
@@ -301,7 +328,7 @@ local function buildHKNeonHud()
 	)
 
 	local rivalRows: { TextLabel } = {}
-	for i = 1, 3 do
+	for i = 1, 4 do
 		local rLbl = Instance.new("TextLabel")
 		rLbl.Size = UDim2.new(1, -16, 0, 22)
 		rLbl.Position = UDim2.fromOffset(8, 6 + (i - 1) * 24)
@@ -373,13 +400,26 @@ local function buildHKNeonHud()
 	HKNeonTheme.playStarterFlicker(purseBox)
 	HKNeonTheme.playStarterFlicker(guideBox)
 
-	-- Bind Remotes from OrderManager
+	-- Bind Remotes
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local syncWorldSlips = remotes:WaitForChild("SyncWorldSlips") :: RemoteEvent
 	local syncActiveOrders = remotes:WaitForChild("SyncActiveOrders") :: RemoteEvent
 	local orderFeedback = remotes:WaitForChild("OrderFeedback") :: RemoteEvent
+	local syncMatchState = remotes:WaitForChild("SyncMatchState") :: RemoteEvent
+	local syncStandings = remotes:WaitForChild("SyncStandings") :: RemoteEvent
 
 	local activeOrdersCache: { Types.ActiveOrderDTO } = {}
+
+	local function showCashPopup(amount: number, multText: string)
+		cashPopLabel.TextColor3 = if amount >= 0 then UI.AmberTube else UI.VermilionTube
+		cashPopLabel.Text = if amount >= 0 then `+$${amount}{multText}` else `-$${math.abs(amount)}`
+		cashPopLabel.Position = UDim2.new(1, -16, 0, 96)
+		cashPopLabel.TextTransparency = 0
+		TweenService:Create(cashPopLabel, TweenInfo.new(1.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = UDim2.new(1, -16, 0, 118),
+			TextTransparency = 1,
+		}):Play()
+	end
 
 	local function refreshSlipCards()
 		for i = 1, Constants.MAX_PARCEL_SLOTS do
@@ -422,36 +462,63 @@ local function buildHKNeonHud()
 		refreshSlipCards()
 	end)
 
+	syncMatchState.OnClientEvent:Connect(function(st: Types.MatchStateDTO)
+		ArchitecturalRadar.setRushSector(st.rushSectorId)
+		clockKicker.Text = if st.phase == "VOTING"
+			then "開工投票 · VOTE"
+			elseif st.phase == "POST_SHIFT" then "收工結算 · END"
+			else "距離收工 · SHIFT"
+
+		if st.phase == "ACTIVE_SHIFT" and st.selectedMode == "CoOpKaiTakRush" then
+			modeGoalBox.Visible = true
+			modeGoalLbl.Text = `啟德合資 QUOTA: $${st.coopEarnedCash} / $${st.coopTargetQuota}`
+		elseif st.phase == "ACTIVE_SHIFT" and st.selectedMode == "SyndicateRelay4v4" then
+			modeGoalBox.Visible = true
+			modeGoalLbl.Text = `紅龍 $${st.teamScores.DragonRed}  vs  翡翠 $${st.teamScores.JadeGreen}`
+		else
+			modeGoalBox.Visible = false
+		end
+	end)
+
+	syncStandings.OnClientEvent:Connect(function(standings: { Types.RivalLeaderboardEntryDTO })
+		ShowdownAndDibsUI.setStandings(standings)
+		ArchitecturalRadar.setStandings(standings)
+
+		local myId = `P_{localPlayer.UserId}`
+		for i = 1, 4 do
+			local entry = standings[i]
+			if entry then
+				local crown = if (i == 1 and entry.cash > 0) then "👑" else "  "
+				local tea = if entry.onTeaBreak then "🍵" else ""
+				local label = if entry.id == myId then "YOU" else string.sub(entry.displayName, 1, 10)
+				rivalRows[i].Text = string.format("%d.%s%-10s $%d%s", i, crown, label, entry.cash, tea)
+			else
+				rivalRows[i].Text = ""
+			end
+		end
+	end)
+
 	orderFeedback.OnClientEvent:Connect(function(fb: Types.OrderFeedbackDTO)
 		if fb.kind == "CLAIMED" then
 			HKNeonTheme.playStarterFlicker(slipBoard)
 			triggerDryBrushSlash("接!", UI.JadeTube)
+		elseif fb.kind == "SHOWDOWN_WIN" then
+			HKNeonTheme.playStarterFlicker(slipBoard)
+			triggerDryBrushSlash("搶!", UI.JadeTube)
+		elseif fb.kind == "SHOWDOWN_CONSOLATION" then
+			showCashPopup(fb.cashDelta, " 回氣!")
+		elseif fb.kind == "DIBS_CALLED" then
+			triggerDryBrushSlash("鈴!", UI.AmberTube)
+		elseif fb.kind == "LATE_JOIN_PACK" then
+			showCashPopup(fb.cashDelta, " 開工利是")
 		elseif fb.kind == "DELIVERED" then
 			HKNeonTheme.playStarterFlicker(purseBox)
 			triggerDryBrushSlash("送!", UI.AmberTube)
-			cashPopLabel.TextColor3 = UI.AmberTube
-			cashPopLabel.Text = `+$${fb.cashDelta} (×{string.format("%.2f", fb.multiplier)})`
-			cashPopLabel.Position = UDim2.new(1, -16, 0, 96)
-			cashPopLabel.TextTransparency = 0
-			TweenService:Create(cashPopLabel, TweenInfo.new(1.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				Position = UDim2.new(1, -16, 0, 118),
-				TextTransparency = 1,
-			}):Play()
+			showCashPopup(fb.cashDelta, string.format(" (×%.2f)", fb.multiplier))
 		elseif fb.kind == "EXPIRED" then
 			triggerDryBrushSlash("超時!", UI.VermilionTube)
 			if fb.cashDelta < 0 then
-				cashPopLabel.TextColor3 = UI.VermilionTube
-				cashPopLabel.Text = `-$${math.abs(fb.cashDelta)}`
-				cashPopLabel.Position = UDim2.new(1, -16, 0, 96)
-				cashPopLabel.TextTransparency = 0
-				TweenService:Create(
-					cashPopLabel,
-					TweenInfo.new(1.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-					{
-						Position = UDim2.new(1, -16, 0, 118),
-						TextTransparency = 1,
-					}
-				):Play()
+				showCashPopup(fb.cashDelta, "")
 			end
 		elseif fb.kind == "PORTAL_ROOF" then
 			triggerDryBrushSlash("天台!", UI.AmberTube)
@@ -460,13 +527,12 @@ local function buildHKNeonHud()
 		end
 	end)
 
-	-- Clock & Weather live bindings
 	ReplicatedStorage:GetAttributeChangedSignal("ShiftRemainingSecs"):Connect(function()
 		local secs = tonumber(ReplicatedStorage:GetAttribute("ShiftRemainingSecs")) or 0
 		clockVal.Text = formatClock(secs)
-		if secs <= 30 then
+		if secs <= 30 and ReplicatedStorage:GetAttribute("MatchPhase") == "ACTIVE_SHIFT" then
 			clockVal.TextColor3 = UI.VermilionTube
-		elseif secs <= 75 then
+		elseif secs <= 75 and ReplicatedStorage:GetAttribute("MatchPhase") == "ACTIVE_SHIFT" then
 			clockVal.TextColor3 = UI.AmberTube
 		else
 			clockVal.TextColor3 = UI.JadeTube
@@ -486,10 +552,9 @@ local function buildHKNeonHud()
 	localPlayer:GetAttributeChangedSignal("PurseCash"):Connect(refreshPurse)
 	localPlayer:GetAttributeChangedSignal("StreakMultiplier"):Connect(refreshPurse)
 
-	-- 5 Hz HUD Guidance, Leaderboard & Street Readout Loop
+	-- 5 Hz HUD Guidance & Street Readout Loop
 	local accum = 0
 	RunService.Heartbeat:Connect(function(dt: number)
-		-- Smooth local filament countdown interpolation between 2Hz server syncs
 		if #activeOrdersCache > 0 then
 			for i, ord in activeOrdersCache do
 				local bleed = if ord.isRainBleeding then 1.30 else 1.0
@@ -508,7 +573,6 @@ local function buildHKNeonHud()
 		end
 		accum = 0
 
-		-- Top-Center Guidance Banner
 		local gState = GuidanceController.getState()
 		if gState.hasTarget then
 			local elevSuffix = if #gState.elevationTag > 0 then ` · {gState.elevationTag}` else ""
@@ -518,30 +582,10 @@ local function buildHKNeonHud()
 				guideStroke.Color = gState.accentColor
 			end
 		else
-			guideLabel.Text = tostring(ReplicatedStorage:GetAttribute("RushStreetLabel") or "▲ 光明街 · KWONG MING RUSH")
+			guideLabel.Text = `🔥 {tostring(ReplicatedStorage:GetAttribute("RushStreetLabel") or "光明街 · KWONG MING RUSH")}`
 			guideLabel.TextColor3 = UI.AmberTube
 		end
 
-		-- Top-Right Rival Leaderboard Ticker
-		local roster = Players:GetPlayers()
-		table.sort(roster, function(a, b)
-			local ca = tonumber(a:GetAttribute("PurseCash")) or 0
-			local cb = tonumber(b:GetAttribute("PurseCash")) or 0
-			return ca > cb
-		end)
-		for i = 1, 3 do
-			local p = roster[i]
-			if p then
-				local c = tonumber(p:GetAttribute("PurseCash")) or 0
-				local crown = if (i == 1 and c > 0) then "👑" else "  "
-				local tag = if p == localPlayer then "YOU" else string.sub(p.DisplayName, 1, 9)
-				rivalRows[i].Text = string.format("%d.%s %-9s $%d", i, crown, tag, c)
-			else
-				rivalRows[i].Text = ""
-			end
-		end
-
-		-- Bottom-Right Street & Roof Badge
 		local char = localPlayer.Character
 		local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
 		if root then

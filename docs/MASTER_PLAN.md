@@ -768,7 +768,7 @@ flowchart LR
 
 ---
 
-### 8.5 Build Execution Progress (`Phase 0 Gate M0` & `Phase 1 Gate M1 Core` COMPLETE)
+### 8.5 Build Execution Progress (`Phases 0–2 / Gates M0–M2` COMPLETE)
 
 Implemented and verified inside `leonardolab-official/walled-city-express-roblox` (keeping `/home/antigravity/leonardolab-official/walled-city-deliver` 100% untouched):
 
@@ -780,10 +780,17 @@ Implemented and verified inside `leonardolab-official/walled-city-express-roblox
 - [x] **`Task P0.5` — Build Blender 4.x 12-Sector Layout & `NG_CityOfDarkness_PBR` Scripts (`tools/blender_build_city_layout.py` & `tools/blender_export_sectors.py`):** Built automated 289-lot `Sector_01..12` scene builder + 1-click Sector × Material Super-Mesh FBX exporter.
 
 #### Phase 1 (`Gate M1` — Complete)
-- [x] **`Task P1.1` & `P1.2` — Kwong Ming Vertical Slice, 8 Core Trim Baker & `Future` Light Pooler:** Added `tools/blender_vertical_slice_setup.py` (`TRIM_01..08` + `VerticalSlice_KwongMing` + `2048→1024 px` Cycles baker), added Kwong Ming `SurfaceGui` (`Brightness = 2.4`) neon blade signs + `+0.05 stud` Mirror Puddle Overlays + 40 street lamps to `WalledCity_Greybox.rbxlx`, and implemented `src/client/FutureLightPooler.luau` (`<= 6` shadow-casting `Future` lights within `90 studs`).
+- [x] **`Task P1.1` & `P1.2` — Kwong Ming Vertical Slice, 8 Core Trim Baker & `Future` Light Pooler:** Added `tools/blender_vertical_slice_setup.py`, Kwong Ming `SurfaceGui` (`Brightness = 2.4`) neon blade signs + `+0.05 stud` Mirror Puddle Overlays + 40 street lamps, and `src/client/FutureLightPooler.luau` (`<= 6` shadow lights).
 - [x] **`Task P1.3` — R15 Courier Hitbox Normalization & 3D Carry Stack:** Enforced uniform `1.0` R15 scale / `2.0×2.0×1.0` root envelope and attached tier-banded 3D parcel carry crates in `src/server/CollisionGroupService.luau`.
-- [x] **`Task P1.4` — Narrow-Canyon `SmartAlleyCam` & 6-Priority Single-Prompt Arbiter:** Upgraded `SmartAlleyCam.luau` with lateral `RespectCanCollide` tight-alley shoulder framing and built `src/client/PromptArbiter.luau` (`[F]` `0.35 s` hold Claim, `[F]` Deliver, `[E]` Stairwell Rooftop Portals, mobile touch plate).
-- [x] **`Task P1.5` — Server `OrderManager` v1, `6.6 Hz` A* Arrow & Stone-on-Soot `ArchitecturalRadar`:** Shipped `src/server/OrderManager.luau` (`10 Hz` 3-slot stacking, Monsoon Rain Bleed `☔`, `3.5×` hard cap, `+$50` Rookie First-Delivery Bonus, 36 Stairwell Roof Portals), `src/client/GuidanceController.luau` (`6.6 Hz` 3D A* chevron & dropoff pillar), and `src/client/ArchitecturalRadar.luau` (`10 Hz` rotating `ViewportFrame` in `#090807` / `#c4b8a6` `delivery.json` palette).
+- [x] **`Task P1.4` — Narrow-Canyon `SmartAlleyCam` & 6-Priority Single-Prompt Arbiter:** Upgraded `SmartAlleyCam.luau` and built `src/client/PromptArbiter.luau`.
+- [x] **`Task P1.5` — Server `OrderManager` v1, `6.6 Hz` A* Arrow & Stone-on-Soot `ArchitecturalRadar`:** Shipped `OrderManager.luau`, `GuidanceController.luau`, and `ArchitecturalRadar.luau`.
+
+#### Phase 2 (`Gate M2` — Complete)
+- [x] **`Task P2.1` — `MatchManager`, 3-Mode Ballot, Party Lock, Late-Join Pack & `35 s` AFK Scaling:** Built `src/server/MatchManager.luau` and `src/client/MatchModalsUI.luau` (15s 3-Card HK Neon Ballot, `"Keep Friends Together"` `IsFriendsWith` crew grouping, `SocialService` invite button, `>= 90 s` `+$40` Late-Join Starter Pack vs. `< 90 s` Rooftop Spectator, `35 s` `"On Tea Break" 🍵` dynamic Co-Op quota scaling, and 15s Red→Amber→Jade Tri-Tube Shift Ledger `收工結算單`).
+- [x] **`Task P2.2` — Scarcity Spawner, `60 s` Rush Waves, Rival Radar & `1.6 s` Call-Dibs Showdowns:** Upgraded `OrderManager.luau`, `ArchitecturalRadar.luau`, and `src/client/ShowdownAndDibsUI.luau` (`60%` high-tier Rush concentration, `45-stud` Vermilion Rival Closing alert, `25-stud` `[Q]` Dibs Bell `2.5 s` telegraph, and `1.6 s` `<= 10 taps/s` Bell-Mash Counter Showdowns with winner adrenaline burst & runner-up `+$10` rebound sprint).
+- [x] **`Task P2.3` — 1-Player Cold-Start AI Courier Rivals:** Built `src/server/AICourierController.luau` spawning *Little Kwok*, *Auntie May*, and *Ah Piu* on real 3D A* street/rooftop routes in 1-player lobbies and hot-swapping them out as human players join.
+- [x] **`Task P2.4` — Remaining 6 Trim Sheets (`14` Total), Modular Kits, `KCB` Fleet & 22 Micro-Rimmed Parcels:** Built `tools/blender_modular_kits_and_props.py` generating `TRIM_09..14`, 10 modular tenement/rooftop/sabotage prefabs, `KCB` 7-vehicle compliant fleet + Kai Tak 747 widebody, and all 22 `-0.018 stud` charcoal-rimmed delivery parcels.
+
 
 
 

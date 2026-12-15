@@ -24,37 +24,38 @@ rokit install   # Installs Rojo 7.4.4, Selene 0.27.1, StyLua 2.0.2
    rojo serve
    ```
 3. In Roblox Studio, open the **Rojo** plugin panel → click **Connect** (`localhost:34872`) → press **Play (`F5`)** (or start a **2–4 Player Local Server** under the *Test* tab)!
-4. **Live Gameplay & Controls Ready (`Phase 1 — Gate M1`):**
-   - `WASD` + `Left Shift` Sprint (`18 → 26 studs/s`, `70° → 78°` Smart Alley Cam FOV, narrow-alley shoulder offset framing & mobile auto-sprint).
-   - **6-Priority Single-Prompt Arbiter (`[F]` / `[E]` or Mobile Tap Plate):**
-     - Hold `[F]` (`0.35 s` neon filament bar) at glowing shop counters to **Claim Orders** (`●` Green, `◆` Yellow, `▲天台` Red Rooftop, `★御宴` Golden VIP) into your **3-Slot Order Board** (`1.0× / 1.25× / 1.55×` stack multiplier, `☔` Monsoon Rain Bleed when unsheltered, `3.5×` hard payout cap, `+$50` Rookie First-Delivery Bonus).
-     - Tap `[F]` at your highlighted destination pillar to **Deliver** (`"送!"` dry-brush slash + `+HK$` Amber Purse burst & live leaderboard update).
-     - Tap `[E]` at Amber **Stairwell Portals (`Stair_01..36`)** to shortcut between Ground Alleys and the `10–14F` **Rooftop Skybridges**.
-   - **`6.6 Hz` Overhead Neon A\* Chevron & Architectural Stone-on-Soot `ViewportFrame` Radar (`#map-dock`):** Real-time 3D rotating `#090807` / `#c4b8a6` architectural radar with pooled `#3dff88` A* route tubes and zero Fog-of-War.
-   - **Client `Future` Shadow-Light Pooler (`<= 6` shadows within `90 studs`)** + `+0.05 stud` Mirror Puddle Overlays & 2-layer `SurfaceGui` (`Brightness = 2.4`) HK Neon Shop Signs along **Kwong Ming St × Tung Tau Tsuen Rd**.
+4. **Live Gameplay & Controls Ready (`Phases 0–2 — Gate M2`):**
+   - **15s 3-Mode HK Neon Ballot (`MatchModalsUI`):** Vote between **街頭爭霸 Turf Scramble (FFA)**, **4v4 街坊接力 Syndicate Relay** (with `好友同隊 Keep Friends Together`), and **啟德趕貨 Co-Op Kai Tak Rush** (with `35 s` `"On Tea Break" 🍵` AFK detection & dynamic Co-Op quota scaling), followed by the **15s Red→Amber→Jade Tri-Tube Shift Ledger (`收工結算單`)**.
+   - **1-Player Cold-Start AI Courier Rivals (`AICourierController`):** Solo servers automatically spawn **細郭 Little Kwok**, **梅姐 Auntie May**, and **阿標 Ah Piu** navigating real streets & rooftop skybridges via 3D A* and hot-swapping out when real players join.
+   - **Competitive Order-Snatching (`[Q]` Dibs Bell + `1.6 s` Counter Showdowns):**
+     - `60 s` rotating **Hot-Street Rush Waves (`🔥`)** concentrate `60%` of high-tier spawns and highlight the active Rush Sector on the 3D Radar.
+     - **`45-Stud` Rival Convergence Alert (`對手迫近`)** lights up in Cinnabar Vermilion when a rival closes in on your target counter.
+     - Press **`[Q]`** (`🔔` on mobile) within `25 studs` to **Call Dibs (`2.5 s`)** — or contest a rival's Dibs to trigger a **`1.6 s` Dual-Tube Bell-Mash Counter Showdown (`"搶!"`)** (`+15%` winner burst; `+$10` + `+20%` rebound sprint consolation for runner-up!).
+   - **Core Traversal & 3-Slot Loop:** `WASD` + `Left Shift` Sprint (`18 → 26 studs/s`), `[F]` `0.35 s` hold Claim, `[F]` tap Deliver, `[E]` Stairwell Rooftop Portals, `6.6 Hz` A* chevron, `10 Hz` Stone-on-Soot 3D `ViewportFrame` Radar (with Rival & `👑` Leader Pips), and `<= 6`-shadow `FutureLightPooler`.
 
-### 3. Open, Bake & Export the 289-Lot City in Blender 4.x
-1. Open **Blender 4.x** → *Scripting* workspace → run [`tools/blender_build_city_layout.py`](./tools/blender_build_city_layout.py) (or via CLI):
+### 3. Open, Bake & Export the 289-Lot City & Props in Blender 4.x
+1. Open **Blender 4.x** → *Scripting* workspace → run [`tools/blender_build_city_layout.py`](./tools/blender_build_city_layout.py):
    ```bash
    blender --background --python tools/blender_build_city_layout.py -- --save places/WalledCity_Blockout.blend
    ```
-2. **Phase 1A Kwong Ming Vertical Slice & 8 Core Trim Sheets:** Run [`tools/blender_vertical_slice_setup.py`](./tools/blender_vertical_slice_setup.py) to generate `TRIM_01..TRIM_08`, isolate the **Kwong Ming St × Tung Tau Tsuen Rd** vertical slice + mirror puddles, and optionally bake `2048 → 1024 px` lossless `.png` PBR maps (`-- --bake-trims`).
-3. When ready to export modeled geometry to Roblox Studio, run [`tools/blender_export_sectors.py`](./tools/blender_export_sectors.py) to merge static meshes by `(Sector_ID, Material)` into `blender_exports/Sector_01..12.fbx` (`< 180` total static `MeshPart`s, well under the `< 1,200` mobile part budget).
+2. **Phase 1A Kwong Ming Vertical Slice & 8 Core Trim Sheets:** Run [`tools/blender_vertical_slice_setup.py`](./tools/blender_vertical_slice_setup.py) (`TRIM_01..08` + `-- --bake-trims`).
+3. **Phase 2A Remaining 6 Trim Sheets (`14` Total), Modular Kits, `KCB` Fleet & 22 Micro-Rimmed Parcels:** Run [`tools/blender_modular_kits_and_props.py`](./tools/blender_modular_kits_and_props.py) (add `-- --export-props` to batch-export FBX kits/fleet/parcels).
+4. **12-Sector Super-Mesh Export:** Run [`tools/blender_export_sectors.py`](./tools/blender_export_sectors.py) to merge static meshes by `(Sector_ID, Material)` into `blender_exports/Sector_01..12.fbx` (`< 180` total static `MeshPart`s).
 
 ---
 
-## Repository Structure (`Phase 0 + Phase 1 Core Complete`)
+## Repository Structure (`Phases 0–2 — Gate M2 Complete`)
 
 | Path | Purpose |
 | :--- | :--- |
 | [`docs/MASTER_PLAN.md`](./docs/MASTER_PLAN.md) | Complete `v1.5` Master Game Design, *City of Darkness* 3D Spec, HK Neon UI Spec & 16-Week PM Build Plan + `docs/assets/*.jpg` concept art. |
 | [`default.project.json`](./default.project.json) | Rojo 7 project mapping `src/shared`, `src/server`, and `src/client`. |
 | [`places/WalledCity_Greybox.rbxlx`](./places/WalledCity_Greybox.rbxlx) | Turnkey 289-Lot Roblox Studio place file (`806` parts, Kwong Ming neon signs & mirror puddles, `Future` `ShadowSoftness = 0.18`, `StreamingTargetRadius = 1024`). |
-| [`src/shared/`](./src/shared) | `--!strict` Luau `Constants`, `Types`, `NavGraphPathfinder` (`< 0.2 ms` binary `buffer` 3D A*), and auto-generated compliant `Config/*.luau` modules (`NavMarkersConfig.luau`). |
-| [`src/server/`](./src/server) | `OrderManager` (`10 Hz` 3-slot delivery engine, rain bleed, `3.5×` cap, stairwell portals) & 19-group `CollisionGroupService` + 3D visual parcel carry stack. |
-| [`src/client/`](./src/client) | `SmartAlleyCam`, `FutureLightPooler` (`<= 6` shadows), `PromptArbiter` (6-priority single prompt), `GuidanceController` (`6.6 Hz` A* arrow), `ArchitecturalRadar` (`10 Hz` 3D `ViewportFrame`), and `HKNeonTheme` HUD. |
+| [`src/shared/`](./src/shared) | `--!strict` Luau `Constants`, `Types`, `NavGraphPathfinder` (`< 0.2 ms` binary `buffer` 3D A*), and auto-generated compliant `Config/*.luau` modules. |
+| [`src/server/`](./src/server) | `MatchManager` (3-Mode Ballot, Rush Waves, AFK Quota Scaling, Late-Join Pack), `OrderManager` (Dibs & `1.6 s` Showdowns), `AICourierController` (3 A* NPC Rivals), & 19-group `CollisionGroupService`. |
+| [`src/client/`](./src/client) | `MatchModalsUI` (Mode Ballot + Tri-Tube Shift Ledger), `ShowdownAndDibsUI` (`[Q]` Bell, Rival Alert, Showdown Bar), `ArchitecturalRadar`, `PromptArbiter`, `GuidanceController`, `FutureLightPooler`, `SmartAlleyCam`, `HKNeonTheme`. |
 | [`data/compliant/`](./data/compliant) | Sanitized standalone JSON data snapshot + `Localization_EN_ZH_JA.csv` (`202` rows ready for Roblox `LocalizationTable` import). |
-| [`tools/`](./tools) | `export_roblox_data.py`, `build_navgraph.py`, `build_studio_greybox.py`, `blender_build_city_layout.py`, `blender_vertical_slice_setup.py`, `blender_export_sectors.py`. |
+| [`tools/`](./tools) | `export_roblox_data.py`, `build_navgraph.py`, `build_studio_greybox.py`, `blender_build_city_layout.py`, `blender_vertical_slice_setup.py`, `blender_modular_kits_and_props.py`, `blender_export_sectors.py`. |
 
 ---
 
