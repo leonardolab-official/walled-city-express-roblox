@@ -18,6 +18,8 @@ local DeliveryConfig = require(ConfigFolder:WaitForChild("DeliveryConfig"))
 local NavMarkersConfig = require(ConfigFolder:WaitForChild("NavMarkersConfig"))
 
 local CollisionGroupService = require(script.Parent:WaitForChild("CollisionGroupService"))
+local MetaProgressionService = require(script.Parent:WaitForChild("MetaProgressionService"))
+local Telemetry = require(script.Parent:WaitForChild("TelemetryAndLocalizationService"))
 
 local OrderManager = {}
 
@@ -557,6 +559,8 @@ local function awardSlipToHuman(player: Player, slip: Types.WorldSlipDTO, fromSh
 
 	if fromShowdown then
 		grantTemporarySpeedBoost(player, 1.15, 3.0)
+		MetaProgressionService.incrementShiftStat(player, "ShiftShowdownsWon", 1)
+		Telemetry.logFunnelEvent(player, "RushDistrict_ShowdownRate", 1, slip.pickupZone)
 	end
 
 	orderFeedbackRemote:FireClient(player, {
@@ -811,6 +815,10 @@ function OrderManager.attemptClaimByRunner(
 	local activeOrd = slipToActiveOrder(slip, if player then player.UserId else nil)
 
 	if player then
+		if MetaProgressionService.isFTUERookie(player) then
+			Telemetry.logOnboardingStep(player, 2, "FTUE_FirstSlipClaimed")
+			Telemetry.logFunnelEvent(player, "FTUE_FirstDelivery", 2, "FirstSlipClaimed")
+		end
 		local st = playerStates[player.UserId]
 		if st then
 			table.insert(st.active, activeOrd)
@@ -884,6 +892,7 @@ function OrderManager.applyPrankSkid(player: Player): boolean
 		return false
 	end
 	player:SetAttribute("PrankShieldUntil", nowSrv + Constants.PRANK_IMMUNITY_SHIELD_SECS)
+	MetaProgressionService.incrementShiftStat(player, "ShiftSkidsSurvived", 1)
 	grantTemporarySpeedBoost(player, 0.42, Constants.PRANK_SKID_DURATION_SECS)
 	orderFeedbackRemote:FireClient(player, {
 		kind = "PRANK_SKID",
@@ -1189,8 +1198,25 @@ local function handleDeliverOrder(player: Player)
 
 			st.deliveriesCompleted += 1
 			st.lifetimeDeliveries += 1
-			if st.lifetimeDeliveries == 1 then
+			local wasRookie = MetaProgressionService.isFTUERookie(player) or st.lifetimeDeliveries == 1
+			if wasRookie then
 				fullPayout += 50
+				MetaProgressionService.onFirstDeliveryCompleted(player)
+				orderFeedbackRemote:FireClient(player, {
+					kind = "ROOKIE_FTUE_BONUS",
+					cashDelta = 50,
+					titleZh = "新手首單利是 +$50",
+					titleEn = "ROOKIE FIRST-RUN BONUS +$50",
+					multiplier = 1.0,
+					tier = ord.tier,
+				})
+			end
+
+			if ord.dropoffIsRoof then
+				MetaProgressionService.incrementShiftStat(player, "ShiftRoofActions", 1)
+			end
+			if ord.isTandem then
+				MetaProgressionService.incrementShiftStat(player, "ShiftTandemDeliveries", 1)
 			end
 
 			st.streakIndex = math.min(#STREAK_STEPS, st.streakIndex + 1)
@@ -1217,6 +1243,14 @@ local function handleDeliverOrder(player: Player)
 
 			local myPay = fullPayout
 			if partnerPlayer then
+				MetaProgressionService.incrementShiftStat(player, "ShiftBrotherhoodSplits", 1)
+				MetaProgressionService.incrementShiftStat(partnerPlayer, "ShiftBrotherhoodSplits", 1)
+				MetaProgressionService.incrementShiftStat(player, "ShiftRelaysAndSaves", 1)
+				MetaProgressionService.incrementShiftStat(partnerPlayer, "ShiftRelaysAndSaves", 1)
+				if ord.isTandem then
+					MetaProgressionService.incrementShiftStat(partnerPlayer, "ShiftTandemDeliveries", 1)
+				end
+
 				local splitRatio = if ord.isTandem then 0.55 else Constants.FFA_BROTHERHOOD_SPLIT_RATIO -- 85% each!
 				myPay = if currentMode == "TurfScrambleFFA" then math.round(fullPayout * splitRatio) else fullPayout
 				local partnerPay = math.round(fullPayout * splitRatio)
@@ -1322,6 +1356,7 @@ local function handleUseStairPortal(player: Player, stairIdRaw: unknown)
 			if (root.Position - groundPos).Magnitude <= 15.0 then
 				st.lastPortalClock = now
 				root.CFrame = CFrame.new(roofPos)
+				MetaProgressionService.incrementShiftStat(player, "ShiftRoofActions", 1)
 				orderFeedbackRemote:FireClient(player, {
 					kind = "PORTAL_ROOF",
 					cashDelta = 0,

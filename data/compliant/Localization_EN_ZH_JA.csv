@@ -201,3 +201,13 @@ hud.nextShift,WalledCityExpress.Multiplayer,NEXT SHIFT,NEXT SHIFT,繼續開工 �
 mode.ffa,WalledCityExpress.Multiplayer,TURF SCRAMBLE (FFA),TURF SCRAMBLE (FFA),街頭爭霸 · TURF SCRAMBLE,縄張り争奪戦
 mode.relay4v4,WalledCityExpress.Multiplayer,4v4 SYNDICATE RELAY,4v4 SYNDICATE RELAY,4v4 街坊接力 · SYNDICATE RELAY,4v4 街坊リレー
 mode.coop,WalledCityExpress.Multiplayer,CO-OP KAI TAK RUSH,CO-OP KAI TAK RUSH,啟德趕貨 · KAI TAK RUSH,啓徳ラッシュ協力
+ftue.grabFirst,WalledCityExpress.Multiplayer,FOLLOW AMBER RIBBON & CLAIM [F],FOLLOW AMBER RIBBON & CLAIM [F],新手首單 · 跟琥珀光帶接綠單 [F],琥珀の案内線に沿って注文を受注 [F]
+ftue.deliverFirst,WalledCityExpress.Multiplayer,RING BELL [Q] & DELIVER [F],RING BELL [Q] & DELIVER [F],響銅鈴 [Q] 開路，送去目標舖頭 [F],ベル [Q] を鳴らして配達先へ [F]
+ftue.rookieBonus,WalledCityExpress.Multiplayer,+$50 ROOKIE FIRST-RUN BONUS!,+$50 ROOKIE FIRST-RUN BONUS!,開工大吉 +$50 新手利是！,+$50 新人配達ボーナス獲得！
+shop.header,WalledCityExpress.Multiplayer,WALLED CITY COSMETIC STALL,WALLED CITY COSMETIC STALL,城寨百貨 · COSMETIC STALL,九龍城砦百貨店
+shop.zeroRngNotice,WalledCityExpress.Multiplayer,100% DIRECT BUY · ZERO LOOTBOXES,100% DIRECT BUY · ZERO LOOTBOXES,100% 透明直購 · 無隨機抽獎,100% 直接購入 · ガチャなし
+award.tycoon,WalledCityExpress.Multiplayer,Walled City Tycoon,Walled City Tycoon,城寨送貨王,城砦配達王
+award.menace,WalledCityExpress.Multiplayer,Kwong Ming Menace,Kwong Ming Menace,光明街整蠱王,光明街イタズラ王
+award.relayDuo,WalledCityExpress.Multiplayer,Golden Relay Duo,Golden Relay Duo,黃金義氣拍檔,黄金リレーコンビ
+award.butterfingers,WalledCityExpress.Multiplayer,Butterfingers,Butterfingers,滑手蝦碌王,うっかり滑り王
+award.parkourKing,WalledCityExpress.Multiplayer,Rooftop Parkour King,Rooftop Parkour King,天台飛躍王,屋上パルクール王

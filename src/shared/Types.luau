@@ -1,5 +1,5 @@
 --!strict
--- Shared Strict Luau Domain & Network DTO Types (Phase 3 Social Mischief, Sabotage & Brotherhood Relays)
+-- Shared Strict Luau Domain & Network DTO Types (Phase 5 Closed Beta, FTUE, Podium Superlatives & Meta Shop)
 -- Walled City Express (城寨快遞)
 
 export type MatchMode = "TurfScrambleFFA" | "SyndicateRelay4v4" | "CoOpKaiTakRush"
@@ -18,6 +18,10 @@ export type GadgetId =
 	| "GripGloves"
 	| "WaxedRainPoncho"
 	| "ThermosHotTea"
+
+export type SuperlativeId = "TYCOON" | "MENACE" | "RELAY_DUO" | "BUTTERFINGERS" | "PARKOUR_KING"
+
+export type CosmeticCategory = "Hat" | "Umbrella" | "Backpack" | "BellSkin"
 
 export type WorldSlipDTO = {
 	orderId: string,
@@ -157,6 +161,16 @@ export type MatchStateDTO = {
 	},
 }
 
+export type SuperlativeAwardDTO = {
+	id: SuperlativeId,
+	icon: string,
+	titleZh: string,
+	titleEn: string,
+	winnerName: string,
+	statText: string,
+	metaCoinBonus: number,
+}
+
 export type ShiftSummaryDTO = {
 	mode: MatchMode,
 	winnerHeadlineZh: string,
@@ -169,6 +183,63 @@ export type ShiftSummaryDTO = {
 	myTotalCash: number,
 	standings: { RivalLeaderboardEntryDTO },
 	myReceipts: { ShiftReceiptRowDTO },
+	superlatives: { SuperlativeAwardDTO }?,
+	metaCoinsEarned: number?,
+	friendBonusPct: number?,
+	vipMultiplierApplied: boolean?,
+}
+
+export type CosmeticItemSpecDTO = {
+	id: string,
+	category: CosmeticCategory,
+	tier: number,
+	priceCoins: number,
+	titleZh: string,
+	titleEn: string,
+	accentHex: string,
+	descZh: string,
+	descEn: string,
+}
+
+export type GamepassSpecDTO = {
+	id: string,
+	gamepassId: number,
+	titleZh: string,
+	titleEn: string,
+	descZh: string,
+	descEn: string,
+	isCosmeticOrMetaOnly: boolean,
+}
+
+export type BadgeMilestoneSpecDTO = {
+	id: string,
+	badgeId: number,
+	icon: string,
+	titleZh: string,
+	titleEn: string,
+	descZh: string,
+}
+
+export type EquippedCosmeticsDTO = {
+	Hat: string?,
+	Umbrella: string?,
+	Backpack: string?,
+	BellSkin: string?,
+}
+
+export type PlayerProfileDTO = {
+	metaCoins: number,
+	lifetimeCash: number,
+	lifetimeDeliveries: number,
+	shiftsPlayed: number,
+	ftueCompleted: boolean,
+	vipPassOwned: boolean,
+	partyHostPassOwned: boolean,
+	paidRandomRestricted: boolean,
+	ownedCosmetics: { string },
+	equipped: EquippedCosmeticsDTO,
+	unlockedBadges: { string },
+	inServerFriendCount: number,
 }
 
 export type OrderFeedbackDTO = {
@@ -190,7 +261,8 @@ export type OrderFeedbackDTO = {
 		| "WALL_BOOST"
 		| "GADGET_ACQUIRED"
 		| "BLACKOUT_HIT"
-		| "NAV_SCRAMBLED",
+		| "NAV_SCRAMBLED"
+		| "ROOKIE_FTUE_BONUS",
 	cashDelta: number,
 	titleZh: string,
 	titleEn: string,

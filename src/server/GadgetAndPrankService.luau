@@ -18,6 +18,8 @@ local NavMarkersConfig = require(Shared:WaitForChild("Config"):WaitForChild("Nav
 local CollisionGroupService = require(script.Parent:WaitForChild("CollisionGroupService"))
 local OrderManager = require(script.Parent:WaitForChild("OrderManager"))
 local RelayAndTandemService = require(script.Parent:WaitForChild("RelayAndTandemService"))
+local MetaProgressionService = require(script.Parent:WaitForChild("MetaProgressionService"))
+local Telemetry = require(script.Parent:WaitForChild("TelemetryAndLocalizationService"))
 
 local GadgetAndPrankService = {}
 
@@ -336,6 +338,7 @@ local function handleBuyVendingGadget(player: Player, slotNumRaw: unknown)
 
 	if OrderManager.deductPurseCash(player, spec.price) then
 		grantGadgetToPlayer(player, spec.gadgetId, spec.price)
+		Telemetry.logFunnelEvent(player, "Vending_GadgetPurchased", 1, spec.gadgetId)
 	end
 end
 
@@ -404,6 +407,10 @@ local function handleUseGadget(player: Player)
 	local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
 	if not root then
 		return
+	end
+
+	if not meta.isCoOpSafe then
+		MetaProgressionService.incrementShiftStat(player, "ShiftPranksTriggered", 1)
 	end
 
 	local nowSrv = workspace:GetServerTimeNow()
@@ -504,6 +511,8 @@ local function handleTriggerSabotage(player: Player, sabotageIdRaw: unknown)
 
 	st.cooldownUntilServer = nowSrv + Constants.ALLEY_SABOTAGE_COOLDOWN_SECS -- 20.0s cooldown
 	st.triggeredByUserId = player.UserId
+	MetaProgressionService.incrementShiftStat(player, "ShiftPranksTriggered", 1)
+	Telemetry.logFunnelEvent(player, "AlleySabotage_TriggerRate", 1, st.kind)
 
 	if st.kind == "RollingShutter" then
 		st.activeUntilServer = nowSrv + 6.0

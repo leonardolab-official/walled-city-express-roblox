@@ -11,6 +11,8 @@ local DeliveryConfig = require(Shared:WaitForChild("Config"):WaitForChild("Deliv
 local NavGraphPathfinder = require(Shared:WaitForChild("NavGraphPathfinder"))
 
 local CollisionGroupService = require(script:WaitForChild("CollisionGroupService"))
+local TelemetryAndLocalizationService = require(script:WaitForChild("TelemetryAndLocalizationService"))
+local MetaProgressionService = require(script:WaitForChild("MetaProgressionService"))
 local OrderManager = require(script:WaitForChild("OrderManager"))
 local RelayAndTandemService = require(script:WaitForChild("RelayAndTandemService"))
 local GadgetAndPrankService = require(script:WaitForChild("GadgetAndPrankService"))
@@ -41,6 +43,8 @@ local unstuckRemote = Instance.new("RemoteEvent")
 unstuckRemote.Name = "RequestUnstuck"
 unstuckRemote.Parent = remotesFolder
 
+TelemetryAndLocalizationService.init(remotesFolder)
+MetaProgressionService.init(remotesFolder)
 WorldClockService.init(remotesFolder)
 OrderManager.init(remotesFolder)
 RelayAndTandemService.init(remotesFolder)
@@ -97,7 +101,7 @@ end)
 
 print(
 	string.format(
-		"[WalledCityExpress Server] Phase 4 Alpha Ready (%d Lots, 24h Diurnal/Monsoon, BulkMoveTo Crowds/KCB/747 & Spatial Callouts).",
+		"[WalledCityExpress Server] Phase 5 Closed Beta Ready (%d Lots, ProfileStore Session Locks, PolicyService Direct Shop, 10 Badges & LocalizationTable).",
 		#ZonesConfig.lots
 	)
 )

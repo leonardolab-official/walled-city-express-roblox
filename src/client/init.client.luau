@@ -28,6 +28,8 @@ local AtmosphereController = require(script:WaitForChild("AtmosphereController")
 local AmbientTrafficAndCrowdSim = require(script:WaitForChild("AmbientTrafficAndCrowdSim"))
 local AudioAndVoiceController = require(script:WaitForChild("AudioAndVoiceController"))
 local CalloutWheelUI = require(script:WaitForChild("CalloutWheelUI"))
+local FTUEController = require(script:WaitForChild("FTUEController"))
+local PodiumAndCosmeticShopUI = require(script:WaitForChild("PodiumAndCosmeticShopUI"))
 
 local UI = Constants.UI
 local localPlayer = Players.LocalPlayer
@@ -129,6 +131,9 @@ local function buildHKNeonHud()
 	GadgetAndVendingUI.init(gui)
 	RelayAndTandemUI.init(gui)
 	CalloutWheelUI.init(gui)
+	FTUEController.init(gui)
+	PodiumAndCosmeticShopUI.init(gui)
+	HKNeonTheme.createWetGlassVignette(gui)
 
 	-- 1. TOP-LEFT: Jade Argon Shift Countdown Signbox (#run-clock)
 	local clockBox = HKNeonTheme.createSignbox(
@@ -162,6 +167,7 @@ local function buildHKNeonHud()
 	clockVal.TextStrokeTransparency = 0.55
 	clockVal.Text = "04:30"
 	clockVal.Parent = clockBox
+	HKNeonTheme.attachGhostFilament(clockVal, "88:88")
 
 	-- 2. TOP-LEFT BELOW CLOCK: 3-Slot Cha-Chaan-Teng Order Slip Board (#run-board)
 	local slipBoard = HKNeonTheme.createSignbox(
@@ -470,6 +476,7 @@ local function buildHKNeonHud()
 	syncWorldSlips.OnClientEvent:Connect(function(slips: { Types.WorldSlipDTO })
 		GuidanceController.setWorldSlips(slips)
 		PromptArbiter.setWorldSlips(slips)
+		FTUEController.setWorldSlips(slips)
 	end)
 
 	syncActiveOrders.OnClientEvent:Connect(function(orders: { Types.ActiveOrderDTO })
@@ -477,6 +484,7 @@ local function buildHKNeonHud()
 		GuidanceController.setActiveOrders(orders)
 		PromptArbiter.setActiveOrders(orders)
 		RelayAndTandemUI.setActiveOrders(orders)
+		FTUEController.setActiveOrders(orders)
 		refreshSlipCards()
 	end)
 
@@ -575,6 +583,10 @@ local function buildHKNeonHud()
 			triggerDryBrushSlash("天台!", UI.AmberTube)
 		elseif fb.kind == "SLOTS_FULL" then
 			triggerDryBrushSlash("滿袋!", UI.VermilionTube)
+		elseif fb.kind == "ROOKIE_FTUE_BONUS" then
+			FTUEController.onRookieBonusEarned()
+			triggerDryBrushSlash("利是!", UI.AmberTube)
+			showCashPopup(fb.cashDelta, " 新手利是!")
 		end
 	end)
 

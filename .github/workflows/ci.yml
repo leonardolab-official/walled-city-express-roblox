@@ -32,3 +32,6 @@ jobs:
 
       - name: Verify Phase 4 Alpha Streaming Config & < 400 MB Mobile RAM Budget
         run: python3 tools/mount_supermeshes_to_place.py --verify-only
+
+      - name: Audit Phase 5 PolicyService Zero-RNG Shop, Session Locks, 10 Badges & Localization
+        run: python3 tools/audit_phase5_compliance_and_persistence.py --verify-only

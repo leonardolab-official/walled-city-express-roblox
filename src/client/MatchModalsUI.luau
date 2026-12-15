@@ -13,6 +13,7 @@ local Constants = require(Shared:WaitForChild("Constants"))
 local Types = require(Shared:WaitForChild("Types"))
 
 local HKNeonTheme = require(script.Parent:WaitForChild("HKNeonTheme"))
+local PodiumAndCosmeticShopUI = require(script.Parent:WaitForChild("PodiumAndCosmeticShopUI"))
 
 local MatchModalsUI = {}
 
@@ -380,7 +381,7 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 	end
 
 	local receiptScroll = Instance.new("ScrollingFrame")
-	receiptScroll.Size = UDim2.new(1, -28, 0, 184)
+	receiptScroll.Size = UDim2.new(1, -28, 0, 158)
 	receiptScroll.Position = UDim2.fromOffset(14, 134)
 	receiptScroll.BackgroundColor3 = Color3.fromHex("#130b09")
 	receiptScroll.BorderSizePixel = 0
@@ -389,11 +390,46 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 	receiptScroll.ZIndex = 27
 	receiptScroll.Parent = ledgerSheet
 
-	local nextShiftBox = HKNeonTheme.createSignbox(
-		"NextShiftButtonBox",
-		UDim2.new(1, -28, 0, 44),
+	local metaCoinsLbl = Instance.new("TextLabel")
+	metaCoinsLbl.Size = UDim2.new(1, -28, 0, 22)
+	metaCoinsLbl.Position = UDim2.fromOffset(14, 296)
+	metaCoinsLbl.BackgroundTransparency = 1
+	metaCoinsLbl.Font = Enum.Font.GothamBold
+	metaCoinsLbl.TextSize = 12
+	metaCoinsLbl.TextXAlignment = Enum.TextXAlignment.Left
+	metaCoinsLbl.TextColor3 = UI.AmberTube
+	metaCoinsLbl.ZIndex = 28
+	metaCoinsLbl.Text = "🪙 本更入袋代幣 META COINS: +0"
+	metaCoinsLbl.Parent = ledgerSheet
+
+	local shopQuickBox = HKNeonTheme.createSignbox(
+		"PostShiftShopBtnBox",
+		UDim2.fromOffset(132, 44),
 		UDim2.new(0, 14, 1, -14),
 		Vector2.new(0, 1),
+		"Amber",
+		ledgerSheet
+	)
+	shopQuickBox.ZIndex = 27
+
+	local shopQuickBtn = Instance.new("TextButton")
+	shopQuickBtn.Size = UDim2.fromScale(1, 1)
+	shopQuickBtn.BackgroundTransparency = 1
+	shopQuickBtn.Font = Enum.Font.GothamBold
+	shopQuickBtn.TextSize = 13
+	shopQuickBtn.TextColor3 = UI.AmberTube
+	shopQuickBtn.ZIndex = 28
+	shopQuickBtn.Text = "🛍️ 城寨百貨 [B]"
+	shopQuickBtn.Parent = shopQuickBox
+	shopQuickBtn.Activated:Connect(function()
+		PodiumAndCosmeticShopUI.toggleShopModal(true)
+	end)
+
+	local nextShiftBox = HKNeonTheme.createSignbox(
+		"NextShiftButtonBox",
+		UDim2.new(1, -168, 0, 44),
+		UDim2.new(1, -14, 1, -14),
+		Vector2.new(1, 1),
 		"Jade",
 		ledgerSheet
 	)
@@ -406,7 +442,7 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 	nextShiftLbl.TextSize = 15
 	nextShiftLbl.TextColor3 = UI.JadeTube
 	nextShiftLbl.ZIndex = 28
-	nextShiftLbl.Text = "繼續開工 · NEXT SHIFT IN 15s"
+	nextShiftLbl.Text = "繼續開工 · NEXT SHIFT IN 20s"
 	nextShiftLbl.Parent = nextShiftBox
 
 	-- =========================================================================
@@ -460,6 +496,12 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 		kpiValues[1].Text = tostring(sum.myDeliveries)
 		kpiValues[2].Text = string.format("×%.2f", sum.myPeakStreak)
 		kpiValues[3].Text = `${sum.myTotalCash}`
+
+		local coins = sum.metaCoinsEarned or 0
+		local fPct = sum.friendBonusPct or 0
+		local vipTxt = if sum.vipMultiplierApplied == true then " · VIP ×1.5" else ""
+		local friendTxt = if fPct > 0 then ` · 好友同場 +{fPct}%` else ""
+		metaCoinsLbl.Text = `🪙 本更入袋代幣 META COINS: +{coins}{friendTxt}{vipTxt}`
 
 		for _, child in receiptScroll:GetChildren() do
 			child:Destroy()

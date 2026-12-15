@@ -1,9 +1,14 @@
 --!strict
--- Polished 1987 Hong Kong Hand-Bent Glass Neon & Wrought-Iron Signbox UI Builder
--- Mirrors the exact tokens of styles/tokens.css, hud.css, boot-crt.css & delivery.json
+-- Task P5.1 — Polished 1987 Hong Kong Hand-Bent Glass Neon & Wrought-Iron Signbox UI Builder
+-- Mirrors the exact tokens of styles/tokens.css, hud.css, boot-crt.css & delivery.json:
+--   - 3-Layer Bent-Glass Neon Tubes (Jade #3dff88, Amber #ffc56a, Vermilion #ff4a38, TriTube 0-deg gradient)
+--   - Black Ceramic Electrode Bend-Gaps + Notched Antique-Brass Inner Corner Fillets (`傳統招牌凹角金線`)
+--   - Unlit Dark-Glass Ghost Filaments (`#261814`) for zero-jitter tabular readouts
+--   - Optional 1987 `#crt` Wet-Glass / Trinitron Edge Vignette (`Off` by default on `< 750px` mobile handsets)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Constants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Constants"))
 local UI = Constants.UI
@@ -77,7 +82,7 @@ function HKNeonTheme.createSignbox(
 		triGrad.Parent = outerHalo
 	end
 
-	-- Layer 2 & 3: Inner White-Hot Filament Core & Antique Brass Corner Electrode Caps
+	-- Layer 2 & 3: Inner White-Hot Filament Core, Ceramic Bend-Gap Caps & Brass Corner Fillets
 	if style ~= "Iron" then
 		local innerCore = Instance.new("Frame")
 		innerCore.Name = "GlassFilamentCore"
@@ -95,12 +100,12 @@ function HKNeonTheme.createSignbox(
 		coreStroke.Transparency = 0.25
 		coreStroke.Parent = innerCore
 
-		-- 4 Corner Wrought-Iron / Black Ceramic Electrode Sleeves (屈管黑膠電極套)
+		-- 4 Corner Black Ceramic Electrode Sleeves (`屈管黑膠電極套`) + Antique Brass Inner Fillets (`凹角金線`)
 		local corners = {
-			{ Vector2.new(0, 0), UDim2.fromScale(0, 0) },
-			{ Vector2.new(1, 0), UDim2.fromScale(1, 0) },
-			{ Vector2.new(0, 1), UDim2.fromScale(0, 1) },
-			{ Vector2.new(1, 1), UDim2.fromScale(1, 1) },
+			{ Vector2.new(0, 0), UDim2.fromScale(0, 0), UDim2.fromOffset(4, 4) },
+			{ Vector2.new(1, 0), UDim2.fromScale(1, 0), UDim2.new(1, -4, 0, 4) },
+			{ Vector2.new(0, 1), UDim2.fromScale(0, 1), UDim2.new(0, 4, 1, -4) },
+			{ Vector2.new(1, 1), UDim2.fromScale(1, 1), UDim2.new(1, -4, 1, -4) },
 		}
 		for idx, c in corners do
 			local cap = Instance.new("Frame")
@@ -111,12 +116,74 @@ function HKNeonTheme.createSignbox(
 			cap.BackgroundColor3 = UI.IronDivider
 			cap.BorderSizePixel = 0
 			cap.Parent = box
+
+			local fillet = Instance.new("Frame")
+			fillet.Name = `BrassFillet_{idx}`
+			fillet.Size = UDim2.fromOffset(4, 4)
+			fillet.AnchorPoint = c[1]
+			fillet.Position = c[3]
+			fillet.BackgroundTransparency = 0.35
+			fillet.BackgroundColor3 = UI.BrassFillet
+			fillet.BorderSizePixel = 0
+			fillet.Parent = box
 		end
 	else
 		local _ = haloCol
 	end
 
 	return box
+end
+
+-- Places a faint `#261814` unlit dark-glass ghost filament behind tabular numbers (zero-jitter width lock)
+function HKNeonTheme.attachGhostFilament(targetLabel: TextLabel, ghostSample: string): TextLabel
+	local ghost = Instance.new("TextLabel")
+	ghost.Name = "UnlitGhostFilament"
+	ghost.Size = targetLabel.Size
+	ghost.Position = targetLabel.Position
+	ghost.AnchorPoint = targetLabel.AnchorPoint
+	ghost.BackgroundTransparency = 1
+	ghost.Font = targetLabel.Font
+	ghost.TextSize = targetLabel.TextSize
+	ghost.TextXAlignment = targetLabel.TextXAlignment
+	ghost.TextYAlignment = targetLabel.TextYAlignment
+	ghost.TextColor3 = Color3.fromHex("#261814")
+	ghost.TextTransparency = 0.22
+	ghost.ZIndex = math.max(1, targetLabel.ZIndex - 1)
+	ghost.Text = ghostSample
+	ghost.Parent = targetLabel.Parent
+	targetLabel.ZIndex = ghost.ZIndex + 1
+	return ghost
+end
+
+-- Optional 1987 Wet-Glass / Trinitron Edge Vignette (`#crt`, Off by default on `< 750px` mobile handsets; `[V]` toggle)
+function HKNeonTheme.createWetGlassVignette(parentGui: ScreenGui): Frame
+	local vignette = Instance.new("Frame")
+	vignette.Name = "WetGlassCRTVignette"
+	vignette.Size = UDim2.fromScale(1, 1)
+	vignette.BackgroundTransparency = 1
+	vignette.BorderSizePixel = 0
+	vignette.ZIndex = 2
+	vignette.Parent = parentGui
+
+	local bezelStroke = Instance.new("UIStroke")
+	bezelStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	bezelStroke.Thickness = 14
+	bezelStroke.Color = Color3.fromHex("#070504")
+	bezelStroke.Transparency = 0.55
+	bezelStroke.Parent = vignette
+
+	local cam = workspace.CurrentCamera
+	local vpHeight = if cam then cam.ViewportSize.Y else 900
+	local isSmallHandset = UserInputService.TouchEnabled and vpHeight < 750
+	vignette.Visible = not isSmallHandset
+
+	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
+		if not gameProcessed and input.KeyCode == Enum.KeyCode.V then
+			vignette.Visible = not vignette.Visible
+		end
+	end)
+
+	return vignette
 end
 
 -- Plays the 0.18s 50Hz Transformer Starter-Switch Ignition Flicker ("啪掣著燈")

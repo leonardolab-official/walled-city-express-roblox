@@ -18,6 +18,8 @@ local NavGraphPathfinder = require(Shared:WaitForChild("NavGraphPathfinder"))
 local NavMarkersConfig = require(Shared:WaitForChild("Config"):WaitForChild("NavMarkersConfig"))
 
 local OrderManager = require(script.Parent:WaitForChild("OrderManager"))
+local MetaProgressionService = require(script.Parent:WaitForChild("MetaProgressionService"))
+local Telemetry = require(script.Parent:WaitForChild("TelemetryAndLocalizationService"))
 
 local RelayAndTandemService = {}
 
@@ -367,6 +369,9 @@ local function tryAwardParcelToRunner(player: Player, entry: InternalParcel): bo
 		local ok = OrderManager.giveOrderToPlayer(player, ord, "CLUTCH_SAVE")
 		if ok then
 			OrderManager.grantSpeedBoost(player, 1.16, 2.2)
+			MetaProgressionService.incrementShiftStat(player, "ShiftClutchSaves", 1)
+			MetaProgressionService.incrementShiftStat(player, "ShiftRelaysAndSaves", 1)
+			Telemetry.logFunnelEvent(player, "Relay_ClutchSaveRate", 1, ord.tier)
 			destroyParcel(dto.parcelId)
 			broadcastParcels()
 			return true
@@ -393,6 +398,7 @@ local function tryAwardParcelToRunner(player: Player, entry: InternalParcel): bo
 		if ok then
 			if kind == "RELAY_CATCH" then
 				OrderManager.grantSpeedBoost(player, 1.14, 2.0)
+				MetaProgressionService.incrementShiftStat(player, "ShiftRelaysAndSaves", 1)
 			end
 			destroyParcel(dto.parcelId)
 			broadcastParcels()
@@ -420,6 +426,7 @@ local function tryAwardParcelToRunner(player: Player, entry: InternalParcel): bo
 			local ok = OrderManager.giveOrderToPlayer(player, ord, "VIP_INTERCEPT")
 			if ok then
 				OrderManager.grantSpeedBoost(player, 1.18, 2.5)
+				Telemetry.logFunnelEvent(player, "VIP_InterceptCount", 1, ord.orderId)
 				destroyParcel(dto.parcelId)
 				broadcastParcels()
 				return true
@@ -493,6 +500,7 @@ local function handleUseWallBoost(player: Player, boostIdRaw: unknown)
 			local groundAnchor = Vector3.new(wb.xSt, 3.0, wb.zSt)
 			if (Vector3.new(root.Position.X, 3.0, root.Position.Z) - groundAnchor).Magnitude <= 14.0 then
 				lastWallBoostAt[player.UserId] = now
+				MetaProgressionService.incrementShiftStat(player, "ShiftRoofActions", 1)
 
 				-- Check if an ally bracer is standing within 8.5 studs for instant Two-Man Wall Boost!
 				local hasAllyBracer = false

@@ -422,7 +422,7 @@ def build_enriched_zones_payload(site: dict[str, Any], zl: dict[str, Any]) -> di
     }
 
 
-def export_localization_csv(compliant: dict[str, Any], out_csv: pathlib.Path) -> int:
+def export_localization_csv(compliant: dict[str, Any], out_csv: pathlib.Path) -> list[dict[str, str]]:
     en = compliant.get("i18n/en.json", {})
     zh = compliant.get("i18n/zh.json", {})
     ja = compliant.get("i18n/ja.json", {})
@@ -462,6 +462,16 @@ def export_localization_csv(compliant: dict[str, Any], out_csv: pathlib.Path) ->
         ("mode.ffa", "街頭爭霸 · TURF SCRAMBLE", "TURF SCRAMBLE (FFA)", "縄張り争奪戦"),
         ("mode.relay4v4", "4v4 街坊接力 · SYNDICATE RELAY", "4v4 SYNDICATE RELAY", "4v4 街坊リレー"),
         ("mode.coop", "啟德趕貨 · KAI TAK RUSH", "CO-OP KAI TAK RUSH", "啓徳ラッシュ協力"),
+        ("ftue.grabFirst", "新手首單 · 跟琥珀光帶接綠單 [F]", "FOLLOW AMBER RIBBON & CLAIM [F]", "琥珀の案内線に沿って注文を受注 [F]"),
+        ("ftue.deliverFirst", "響銅鈴 [Q] 開路，送去目標舖頭 [F]", "RING BELL [Q] & DELIVER [F]", "ベル [Q] を鳴らして配達先へ [F]"),
+        ("ftue.rookieBonus", "開工大吉 +$50 新手利是！", "+$50 ROOKIE FIRST-RUN BONUS!", "+$50 新人配達ボーナス獲得！"),
+        ("shop.header", "城寨百貨 · COSMETIC STALL", "WALLED CITY COSMETIC STALL", "九龍城砦百貨店"),
+        ("shop.zeroRngNotice", "100% 透明直購 · 無隨機抽獎", "100% DIRECT BUY · ZERO LOOTBOXES", "100% 直接購入 · ガチャなし"),
+        ("award.tycoon", "城寨送貨王", "Walled City Tycoon", "城砦配達王"),
+        ("award.menace", "光明街整蠱王", "Kwong Ming Menace", "光明街イタズラ王"),
+        ("award.relayDuo", "黃金義氣拍檔", "Golden Relay Duo", "黄金リレーコンビ"),
+        ("award.butterfingers", "滑手蝦碌王", "Butterfingers", "うっかり滑り王"),
+        ("award.parkourKing", "天台飛躍王", "Rooftop Parkour King", "屋上パルクール王"),
     ]
     for key, zh_v, en_v, ja_v in multiplayer_entries:
         rows.append({
@@ -478,7 +488,7 @@ def export_localization_csv(compliant: dict[str, Any], out_csv: pathlib.Path) ->
         writer = csv.DictWriter(f, fieldnames=["Key", "Context", "Example", "Source", "zh-hant", "ja"])
         writer.writeheader()
         writer.writerows(rows)
-    return len(rows)
+    return rows
 
 
 def run_compliance_audit(repo_root: pathlib.Path) -> list[str]:
@@ -627,12 +637,32 @@ def main() -> int:
         },
     )
 
-    csv_count = export_localization_csv(compliant_data, compliant_dir / "Localization_EN_ZH_JA.csv")
+    loc_rows = export_localization_csv(compliant_data, compliant_dir / "Localization_EN_ZH_JA.csv")
+    write_luau_module(
+        cfg_out / "LocalizationConfig.luau",
+        "Trilingual LocalizationTable Entries (EN / ZH-HK / JA) for LocalizationService",
+        {
+            "entries": [
+                {
+                    "Key": r["Key"],
+                    "Context": r["Context"],
+                    "Example": r["Example"],
+                    "Source": r["Source"],
+                    "Values": {
+                        "en": r["Source"],
+                        "zh-hant": r["zh-hant"],
+                        "ja": r["ja"],
+                    },
+                }
+                for r in loc_rows
+            ],
+        },
+    )
 
     print(
         f"[export_roblox_data] Exported {len(zones_payload['lots'])} lots across "
-        f"{len(zones_payload['sectorLotCounts'])} sectors, 5 Luau Config modules, "
-        f"and {csv_count} LocalizationTable rows."
+        f"{len(zones_payload['sectorLotCounts'])} sectors, 6 Luau Config modules, "
+        f"and {len(loc_rows)} LocalizationTable rows."
     )
 
     violations = run_compliance_audit(repo_root)

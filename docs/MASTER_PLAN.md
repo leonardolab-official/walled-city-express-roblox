@@ -768,13 +768,13 @@ flowchart LR
 
 ---
 
-### 8.5 Build Execution Progress (`Phases 0–4 / Gates M0–M4` COMPLETE)
+### 8.5 Build Execution Progress (`Phases 0–5 / Gates M0–M5` COMPLETE)
 
 Implemented and verified inside `leonardolab-official/walled-city-express-roblox` (keeping `/home/antigravity/leonardolab-official/walled-city-deliver` 100% untouched):
 
 #### Phase 0 (`Gate M0` — Complete)
 - [x] **`Task P0.1` — Scaffold `walled-city-express-roblox` Rojo 7 Project:** Created `default.project.json`, `rokit.toml`, `selene.toml`, `stylua.toml`, `.github/workflows/ci.yml`, 19-group `CollisionGroupService.luau`, `SmartAlleyCam.luau`, and `HKNeonTheme.luau`.
-- [x] **`Task P0.2` — Build Compliant JSON → Luau Data Exporter (`tools/export_roblox_data.py`):** Parsed all 289 lots & 12 sectors, applied all 11 locked compliance & IP replacements + phone-number PII scrubber (`0` violations), and generated 5 `--!strict` Luau config modules + `Localization_EN_ZH_JA.csv` (`202` rows).
+- [x] **`Task P0.2` — Build Compliant JSON → Luau Data Exporter (`tools/export_roblox_data.py`):** Parsed all 289 lots & 12 sectors, applied all 11 locked compliance & IP replacements + phone-number PII scrubber (`0` violations), and generated 6 `--!strict` Luau config modules + `Localization_EN_ZH_JA.csv` (`212` rows).
 - [x] **`Task P0.3` — Generate Pre-Baked 3D Luau `buffer` A* Navgraph (`tools/build_navgraph.py`):** Packed `2,617` nodes & `15,912` directed CSR edges (`126 KB` binary buffer) + `NavGraphPathfinder.luau` & `NavMarkersConfig.luau` with `100%` verified reachability.
 - [x] **`Task P0.4` — Generate Studio 289-Lot Greybox & Beveled `CollisionShell` (`places/WalledCity_Greybox.rbxlx`):** Generated turnkey Roblox Studio XML place file (`806` parts, `Future` `ShadowSoftness = 0.18`, `StreamingTargetRadius = 1024`).
 - [x] **`Task P0.5` — Build Blender 4.x 12-Sector Layout & `NG_CityOfDarkness_PBR` Scripts (`tools/blender_build_city_layout.py` & `tools/blender_export_sectors.py`):** Built automated 289-lot `Sector_01..12` scene builder + 1-click Sector × Material Super-Mesh FBX exporter.
@@ -786,7 +786,7 @@ Implemented and verified inside `leonardolab-official/walled-city-express-roblox
 - [x] **`Task P1.5` — Server `OrderManager` v1, `6.6 Hz` A* Arrow & Stone-on-Soot `ArchitecturalRadar`:** Shipped `OrderManager.luau`, `GuidanceController.luau`, and `ArchitecturalRadar.luau`.
 
 #### Phase 2 (`Gate M2` — Complete)
-- [x] **`Task P2.1` — `MatchManager`, 3-Mode Ballot, Party Lock, Late-Join Pack & `35 s` AFK Scaling:** Built `src/server/MatchManager.luau` and `src/client/MatchModalsUI.luau` (15s 3-Card HK Neon Ballot, `"Keep Friends Together"` `IsFriendsWith` crew grouping, `SocialService` invite button, `>= 90 s` `+$40` Late-Join Starter Pack vs. `< 90 s` Rooftop Spectator, `35 s` `"On Tea Break" 🍵` dynamic Co-Op quota scaling, and 15s Red→Amber→Jade Tri-Tube Shift Ledger `收工結算單`).
+- [x] **`Task P2.1` — `MatchManager`, 3-Mode Ballot, Party Lock, Late-Join Pack & `35 s` AFK Scaling:** Built `src/server/MatchManager.luau` and `src/client/MatchModalsUI.luau` (15s 3-Card HK Neon Ballot, `"Keep Friends Together"` `IsFriendsWith` crew grouping, `SocialService` invite button, `>= 90 s` `+$40` Late-Join Starter Pack vs. `< 90 s` Rooftop Spectator, `35 s` `"On Tea Break" 🍵` dynamic Co-Op quota scaling, and Red→Amber→Jade Tri-Tube Shift Ledger `收工結算單`).
 - [x] **`Task P2.2` — Scarcity Spawner, `60 s` Rush Waves, Rival Radar & `1.6 s` Call-Dibs Showdowns:** Upgraded `OrderManager.luau`, `ArchitecturalRadar.luau`, and `src/client/ShowdownAndDibsUI.luau` (`60%` high-tier Rush concentration, `45-stud` Vermilion Rival Closing alert, `25-stud` `[Q]` Dibs Bell `2.5 s` telegraph, and `1.6 s` `<= 10 taps/s` Bell-Mash Counter Showdowns with winner adrenaline burst & runner-up `+$10` rebound sprint).
 - [x] **`Task P2.3` — 1-Player Cold-Start AI Courier Rivals:** Built `src/server/AICourierController.luau` spawning *Little Kwok*, *Auntie May*, and *Ah Piu* on real 3D A* street/rooftop routes in 1-player lobbies and hot-swapping them out as human players join.
 - [x] **`Task P2.4` — Remaining 6 Trim Sheets (`14` Total), Modular Kits, `KCB` Fleet & 22 Micro-Rimmed Parcels:** Built `tools/blender_modular_kits_and_props.py` generating `TRIM_09..14`, 10 modular tenement/rooftop/sabotage prefabs, `KCB` 7-vehicle compliant fleet + Kai Tak 747 widebody, and all 22 `-0.018 stud` charcoal-rimmed delivery parcels.
@@ -802,6 +802,12 @@ Implemented and verified inside `leonardolab-official/walled-city-express-roblox
 - [x] **`Task P4.2` — Synced 24h Diurnal Cycle & 4-Weather Monsoon Choreography:** Built `src/server/WorldClockService.luau` and `src/client/AtmosphereController.luau` interpolating Morning Mist, Amber Sunset Ignition, and Noir Neon Night across `ClearNeon`, `HumidHaze`, `LightRain`, and `MonsoonStorm` (`LightInfluence = 0.80` camera-sheltered rain curtain + `+0.22` contrast chiaroscuro lightning double-flashes).
 - [x] **`Task P4.3` — Deterministic `BulkMoveTo` Client Crowds, `KCB` Fleet & Kai Tak 747:** Built `src/client/AmbientTrafficAndCrowdSim.luau` synchronizing `32` compliant citizens (with dry-afternoon `rooftopKids` and `[Q]` Courier Bell lane-dodge), the `7`-vehicle `KCB` Route 5C / `KOWLOON` Route 14 / Red Taxi perimeter fleet, and `56 s` banking **Kai Tak Runway 13 Boeing 747** flyovers via a single `workspace:BulkMoveTo()` batch per frame.
 - [x] **`Task P4.4` — Roblox New Audio API Shelter Rain, Foley & Spatial Callout Wheel:** Built `src/client/AudioAndVoiceController.luau` (`AudioPlayer → AudioFilter [Lowpass] → AudioDeviceOutput` dynamic `18 kHz → 950 Hz` shelter-muffled rain, 3D Doppler 747 roar, material footsteps, `VoiceChatService` proximity roll-off) and `src/client/CalloutWheelUI.luau` (`[C]` 6-phrase bilingual `EN`/`ZH-HK`/`JA` HK Neon Callout Wheel wired into 1P AI squadmate handoffs).
+
+#### Phase 5 (`Gate M5` — Complete)
+- [x] **`Task P5.1` — Polished HK Bent-Glass Neon HUD, `#crt` Vignette, Rooftop Podium & 5 Superlative Plaques:** Upgraded `src/client/HKNeonTheme.luau` (notched antique-brass corner fillets `傳統招牌凹角金線`, `#261814` unlit dark-glass ghost filaments, mobile-safe `[V]` `#crt` wet-glass edge vignette) and built the `20 s` 3D **Rooftop Podium Stage** + **5 Post-Match Superlative Neon Plaques (`+50 🪙` each)** in `src/client/PodiumAndCosmeticShopUI.luau` & `src/server/MatchManager.luau`.
+- [x] **`Task P5.2` — 30-Second Non-Blocking Interactive FTUE ("Rookie First Run"):** Built `src/client/FTUEController.luau` projecting an **Amber-Gold `#ffc56a` Neon Floor Guide Ribbon (`Beam`)** from first-time couriers directly to a nearby Green slip and its dropoff counter, celebrating with the **`+$50` Rookie First-Delivery Bonus (`"利是!"`)**.
+- [x] **`Task P5.3` — `ProfileStore` Session-Locked Persistence, `PolicyService` Deterministic Stall, 10 Badges, `LocalizationTable` & `AnalyticsService`:** Built `src/shared/CosmeticCatalogConfig.luau`, `src/server/MetaProgressionService.luau`, `src/server/TelemetryAndLocalizationService.luau`, and `tools/audit_phase5_compliance_and_persistence.py` (`UpdateAsync` atomic session locks + `180 s` stale recovery + `game:BindToClose` flush, `PolicyService:GetPolicyInfoForPlayerAsync` `12`-item `0`-RNG direct-buy Cosmetic Stall `[B]` + `3` zero-P2W Gamepasses, `+10%..+30%` Friend Squad Bonus, `2` physical Yamen `OrderedDataStore` Split-Flap Boards, `10` `BadgeService` milestones, `212`-entry `EN`/`ZH-HK`/`JA` `LocalizationTable`, and `9` `AnalyticsService` funnels).
+
 
 
 

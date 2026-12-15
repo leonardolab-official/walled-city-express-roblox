@@ -21,12 +21,14 @@ local AICourierController = require(script.Parent:WaitForChild("AICourierControl
 local RelayAndTandemService = require(script.Parent:WaitForChild("RelayAndTandemService"))
 local GadgetAndPrankService = require(script.Parent:WaitForChild("GadgetAndPrankService"))
 local WorldClockService = require(script.Parent:WaitForChild("WorldClockService"))
+local MetaProgressionService = require(script.Parent:WaitForChild("MetaProgressionService"))
+local Telemetry = require(script.Parent:WaitForChild("TelemetryAndLocalizationService"))
 
 local MatchManager = {}
 
 local VOTING_SECS = 15
 local SHIFT_SECS = DeliveryConfig.shiftSecs -- 270s (4m 30s)
-local POST_SHIFT_SECS = 15
+local POST_SHIFT_SECS = 20 -- 20s Rooftop Podium + 5 Superlative Plaques + Tri-Tube Shift Ledger
 local LATE_JOIN_CUTOFF_SECS = 90
 local AFK_TEA_BREAK_SECS = 35
 local COOP_QUOTA_PER_ACTIVE_RUNNER = 420
@@ -308,11 +310,17 @@ local function beginActiveShift()
 	WorldClockService.onShiftStarted(SHIFT_SECS)
 
 	local now = os.clock()
-	for _, p in Players:GetPlayers() do
+	local roster = Players:GetPlayers()
+	for _, p in roster do
 		p:SetAttribute("IsSpectator", false)
 		onTeaBreak[p.UserId] = false
 		p:SetAttribute("OnTeaBreak", false)
 		lastMovedClock[p.UserId] = now
+		MetaProgressionService.resetShiftCounters(p)
+	end
+
+	if #roster == 1 then
+		Telemetry.logFunnelEvent(roster[1], "AICourier_SoloRetention", 1, selectedMode)
 	end
 
 	assignTeamsForMode(selectedMode)
@@ -324,6 +332,111 @@ local function beginActiveShift()
 	RelayAndTandemService.resetForShift()
 	GadgetAndPrankService.resetForShift()
 	broadcastStandings()
+end
+
+local function computeFiveSuperlatives(
+	standings: { Types.RivalLeaderboardEntryDTO }
+): ({ Types.SuperlativeAwardDTO }, { [number]: number })
+	local awards: { Types.SuperlativeAwardDTO } = {}
+	local winsByUserId: { [number]: number } = {}
+
+	local function creditIfHuman(idKey: string?)
+		if not idKey then
+			return
+		end
+		local uid = tonumber(string.match(idKey, "^P_(%d+)$"))
+		if uid then
+			winsByUserId[uid] = (winsByUserId[uid] or 0) + 1
+		end
+	end
+
+	local fallbackName = if #standings > 0 then standings[1].displayName else "細郭 Little Kwok"
+	local fallbackId = if #standings > 0 then standings[1].id else nil
+
+	-- 1. 🏆 Walled City Tycoon (Top Cash Earner)
+	local tycoonCash = if #standings > 0 then standings[1].cash else 0
+	table.insert(awards, {
+		id = "TYCOON",
+		icon = "🏆",
+		titleZh = "城寨送貨王",
+		titleEn = "Walled City Tycoon",
+		winnerName = fallbackName,
+		statText = `${tycoonCash} HK$`,
+		metaCoinBonus = 50,
+	})
+	creditIfHuman(fallbackId)
+
+	local function pickTopHumanAttr(attrName: string, unitZh: string): (string, string?, string)
+		local bestPlayer: Player? = nil
+		local bestVal = 0
+		for _, p in Players:GetPlayers() do
+			local v = tonumber(p:GetAttribute(attrName)) or 0
+			if v > bestVal then
+				bestVal = v
+				bestPlayer = p
+			end
+		end
+		if bestPlayer and bestVal > 0 then
+			return bestPlayer.DisplayName, `P_{bestPlayer.UserId}`, `{bestVal} {unitZh}`
+		end
+		local altIdx = math.min(#standings, 2)
+		local altName = if altIdx >= 1 then standings[altIdx].displayName else fallbackName
+		return altName, nil, `1 {unitZh}`
+	end
+
+	-- 2. 😈 Kwong Ming Menace
+	local mName, mId, mStat = pickTopHumanAttr("ShiftPranksTriggered", "次整蠱")
+	table.insert(awards, {
+		id = "MENACE",
+		icon = "😈",
+		titleZh = "光明街整蠱王",
+		titleEn = "Kwong Ming Menace",
+		winnerName = mName,
+		statText = mStat,
+		metaCoinBonus = 50,
+	})
+	creditIfHuman(mId)
+
+	-- 3. 🤝 Golden Relay Duo
+	local rName, rId, rStat = pickTopHumanAttr("ShiftRelaysAndSaves", "次接力")
+	table.insert(awards, {
+		id = "RELAY_DUO",
+		icon = "🤝",
+		titleZh = "黃金義氣拍檔",
+		titleEn = "Golden Relay Duo",
+		winnerName = rName,
+		statText = rStat,
+		metaCoinBonus = 50,
+	})
+	creditIfHuman(rId)
+
+	-- 4. 🧈 Butterfingers
+	local bName, bId, bStat = pickTopHumanAttr("ShiftSkidsSurvived", "次跣腳")
+	table.insert(awards, {
+		id = "BUTTERFINGERS",
+		icon = "🧈",
+		titleZh = "滑手蝦碌王",
+		titleEn = "Butterfingers",
+		winnerName = bName,
+		statText = bStat,
+		metaCoinBonus = 50,
+	})
+	creditIfHuman(bId)
+
+	-- 5. 🦅 Rooftop Parkour King
+	local pName, pId, pStat = pickTopHumanAttr("ShiftRoofActions", "次飛躍")
+	table.insert(awards, {
+		id = "PARKOUR_KING",
+		icon = "🦅",
+		titleZh = "天台飛躍王",
+		titleEn = "Rooftop Parkour King",
+		winnerName = pName,
+		statText = pStat,
+		metaCoinBonus = 50,
+	})
+	creditIfHuman(pId)
+
+	return awards, winsByUserId
 end
 
 local function beginPostShiftSummary()
@@ -362,8 +475,30 @@ local function beginPostShiftSummary()
 		winEn = `TOP COURIER: {standings[1].displayName}`
 	end
 
+	local superlatives, supWinsByUid = computeFiveSuperlatives(standings)
+	local topId = if #standings > 0 then standings[1].id else ""
+	local dragonWon = teamScores.DragonRed >= teamScores.JadeGreen
+
 	for _, p in Players:GetPlayers() do
 		local delivs, peakStreak, totalCash, receipts = OrderManager.getPlayerShiftStats(p)
+		local isWinner = false
+		if selectedMode == "CoOpKaiTakRush" then
+			isWinner = coopCleared
+		elseif selectedMode == "SyndicateRelay4v4" then
+			isWinner = (dragonWon and p.Team == dragonTeam) or ((not dragonWon) and p.Team == jadeTeam)
+		else
+			isWinner = (`P_{p.UserId}` == topId and totalCash > 0)
+		end
+
+		local coinsEarned, friendPct, vipApplied = MetaProgressionService.recordShiftCompletion(
+			p,
+			totalCash,
+			delivs,
+			isWinner,
+			selectedMode == "CoOpKaiTakRush" and coopCleared,
+			supWinsByUid[p.UserId] or 0
+		)
+
 		local summary: Types.ShiftSummaryDTO = {
 			mode = selectedMode,
 			winnerHeadlineZh = winZh,
@@ -376,6 +511,10 @@ local function beginPostShiftSummary()
 			myTotalCash = totalCash,
 			standings = standings,
 			myReceipts = receipts,
+			superlatives = superlatives,
+			metaCoinsEarned = coinsEarned,
+			friendBonusPct = friendPct,
+			vipMultiplierApplied = vipApplied,
 		}
 		syncShiftSummaryRemote:FireClient(p, summary)
 	end
@@ -426,6 +565,7 @@ function MatchManager.init(remotesFolder: Folder)
 		end
 		if modeRaw == "TurfScrambleFFA" or modeRaw == "SyndicateRelay4v4" or modeRaw == "CoOpKaiTakRush" then
 			playerVotes[player.UserId] = modeRaw :: Types.MatchMode
+			Telemetry.logFunnelEvent(player, "ModeVote_Selected", 1, tostring(modeRaw))
 			broadcastMatchState()
 		end
 	end)
