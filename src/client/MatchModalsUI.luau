@@ -459,7 +459,7 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 		winnerBanner.Text = `{sum.winnerHeadlineZh} · {sum.winnerHeadlineEn}`
 		kpiValues[1].Text = tostring(sum.myDeliveries)
 		kpiValues[2].Text = string.format("×%.2f", sum.myPeakStreak)
-		kpiValues[3].Text = `$${sum.myTotalCash}`
+		kpiValues[3].Text = `${sum.myTotalCash}`
 
 		for _, child in receiptScroll:GetChildren() do
 			child:Destroy()
@@ -494,7 +494,11 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 				left.TextXAlignment = Enum.TextXAlignment.Left
 				left.TextColor3 = UI.WarmCreamInk
 				left.ZIndex = 28
-				local mark = if r.status == "DONE" then "✓" elseif r.status == "STARTER" then "★" else "✕"
+				local mark = if r.status == "DONE"
+					then "✓"
+					elseif r.status == "RELAY_SPLIT" then "🤝"
+					elseif r.status == "STARTER" then "★"
+					else "✕"
 				left.Text = `{mark} {r.titleZh} · {r.titleEn}`
 				left.Parent = rowFrame
 
@@ -508,7 +512,7 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 				right.TextXAlignment = Enum.TextXAlignment.Right
 				right.TextColor3 = if r.cashDelta >= 0 then UI.JadeTube else UI.VermilionTube
 				right.ZIndex = 28
-				right.Text = if r.cashDelta >= 0 then `+$${r.cashDelta}` else `-$${math.abs(r.cashDelta)}`
+				right.Text = if r.cashDelta >= 0 then `+${r.cashDelta}` else `-${math.abs(r.cashDelta)}`
 				right.Parent = rowFrame
 			end
 			receiptScroll.CanvasSize = UDim2.fromOffset(0, #rows * 30 + 8)

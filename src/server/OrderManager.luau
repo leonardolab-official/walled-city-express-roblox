@@ -33,6 +33,7 @@ type PlayerOrderState = {
 	speedBoostUntil: number,
 	speedBoostMult: number,
 	isSprinting: boolean,
+	tandemDragSlow: boolean,
 }
 
 type ContenderRef = {
@@ -145,7 +146,9 @@ local function applyEffectiveWalkSpeed(player: Player)
 	end
 	local base = if st.isSprinting then Constants.SPRINT_SPEED_STUDS else Constants.WALK_SPEED_STUDS
 	local boost = if os.clock() < st.speedBoostUntil then st.speedBoostMult else 1.0
-	hum.WalkSpeed = base * boost
+	local drag = if st.tandemDragSlow then 0.72 else 1.0
+	local draft = if player:GetAttribute("InDryUmbrellaCone") == true then Constants.SHARED_UMBRELLA_DRAFT_MULT else 1.0
+	hum.WalkSpeed = base * boost * drag * draft
 end
 
 function OrderManager.setPlayerSprinting(player: Player, sprinting: boolean)
@@ -312,19 +315,21 @@ local function spawnOneWorldSlip()
 	local shiftLeft = tonumber(ReplicatedStorage:GetAttribute("ShiftRemainingSecs")) or 270
 	local roll = rng:NextNumber()
 	local tier: Types.OrderTier
-	if shiftLeft <= 60 and roll < 0.25 then
+	if #Players:GetPlayers() >= 2 and shiftLeft > 45 and roll < 0.08 then
+		tier = "tandem"
+	elseif shiftLeft <= 60 and roll < 0.25 then
 		tier = "vip"
-	elseif roll < 0.10 then
+	elseif roll < 0.14 then
 		tier = "vip"
-	elseif roll < 0.32 and #roofs > 0 then
+	elseif roll < 0.34 and #roofs > 0 then
 		tier = "red"
-	elseif roll < 0.64 then
+	elseif roll < 0.65 then
 		tier = "yellow"
 	else
 		tier = "green"
 	end
 
-	-- 60% of high-tier (Yellow/Red/VIP) orders concentrate in the active 60s Hot-Street Rush District!
+	-- 60% of high-tier (Yellow/Red/VIP/Tandem) orders concentrate in the active 60s Hot-Street Rush District!
 	local preferRush = (tier ~= "green") and (rng:NextNumber() < 0.60)
 	local pickupShop: any = nil
 
@@ -401,6 +406,9 @@ local function spawnOneWorldSlip()
 	if tier == "vip" then
 		itemKey = "claypot"
 		itemMeta = (DeliveryConfig.runItem :: any).claypot or itemMeta
+	elseif tier == "tandem" then
+		itemKey = "ice"
+		itemMeta = (DeliveryConfig.runItem :: any).ice or itemMeta
 	end
 
 	local baseFare: number
@@ -414,6 +422,9 @@ local function spawnOneWorldSlip()
 	elseif tier == "red" then
 		baseFare = rng:NextInteger(46, 68)
 		bonusSecs = 38
+	elseif tier == "tandem" then
+		baseFare = 155
+		bonusSecs = 44
 	else
 		baseFare = rng:NextInteger(75, 95)
 		bonusSecs = 34
@@ -431,18 +442,27 @@ local function spawnOneWorldSlip()
 		routeBonus += 8
 	end
 
-	local windowSecs = math.clamp(math.floor((pathDist / 21.0) * 1.35 + bonusSecs), 24, 110)
+	local windowSecs = math.clamp(math.floor((pathDist / 21.0) * 1.35 + bonusSecs), 24, 115)
 
 	nextOrderSeq += 1
 	local orderId = string.format("ORD_%04d", nextOrderSeq)
 
+	local slipTitleZh = if tier == "vip"
+		then `★御宴{itemMeta.zh}`
+		elseif tier == "tandem" then "雙人擔挑大冰磚"
+		else tostring(itemMeta.zh)
+	local slipTitleEn = if tier == "vip"
+		then `VIP {itemMeta.en}`
+		elseif tier == "tandem" then "Heavy Tandem Ice Crate"
+		else tostring(itemMeta.en)
+
 	local slip: Types.WorldSlipDTO = {
 		orderId = orderId,
 		itemKey = itemKey,
-		titleZh = if tier == "vip" then `★御宴{itemMeta.zh}` else tostring(itemMeta.zh),
-		titleEn = if tier == "vip" then `VIP {itemMeta.en}` else tostring(itemMeta.en),
+		titleZh = slipTitleZh,
+		titleEn = slipTitleEn,
 		tier = tier,
-		slotsRequired = math.clamp(tonumber(itemMeta.slots) or 1, 1, 2),
+		slotsRequired = if tier == "tandem" then 2 else math.clamp(tonumber(itemMeta.slots) or 1, 1, 2),
 		pickupShopId = pickupShop.shopId,
 		pickupSector = pickupShop.sector,
 		pickupZone = tostring(pickupShop.zone),
@@ -493,9 +513,13 @@ local function replenishWorldSlips()
 	end
 end
 
-local function slipToActiveOrder(slip: Types.WorldSlipDTO): Types.ActiveOrderDTO
+local function slipToActiveOrder(slip: Types.WorldSlipDTO, initialUserId: number?): Types.ActiveOrderDTO
 	local age = workspace:GetServerTimeNow() - slip.spawnedAt
 	local finalBase = if age >= 20.0 then math.round(slip.baseFare * 1.25) else slip.baseFare
+	local contribs: { number } = {}
+	if initialUserId then
+		table.insert(contribs, initialUserId)
+	end
 	return {
 		orderId = slip.orderId,
 		itemKey = slip.itemKey,
@@ -514,6 +538,10 @@ local function slipToActiveOrder(slip: Types.WorldSlipDTO): Types.ActiveOrderDTO
 		rainSensitive = slip.rainSensitive,
 		isRainBleeding = false,
 		itemCost = slip.itemCost,
+		relayPasses = 0,
+		contributors = contribs,
+		isTandem = slip.tier == "tandem",
+		tandemPartnerUserId = nil,
 	}
 end
 
@@ -522,7 +550,7 @@ local function awardSlipToHuman(player: Player, slip: Types.WorldSlipDTO, fromSh
 	if not st then
 		return
 	end
-	local activeOrd = slipToActiveOrder(slip)
+	local activeOrd = slipToActiveOrder(slip, player.UserId)
 	table.insert(st.active, activeOrd)
 	CollisionGroupService.updateVisualCarryStack(player.Character, st.active)
 	sendActiveOrders(player)
@@ -780,7 +808,7 @@ function OrderManager.attemptClaimByRunner(
 	end
 
 	removeWorldSlip(orderId)
-	local activeOrd = slipToActiveOrder(slip)
+	local activeOrd = slipToActiveOrder(slip, if player then player.UserId else nil)
 
 	if player then
 		local st = playerStates[player.UserId]
@@ -824,6 +852,184 @@ local function creditCashToHuman(player: Player, amount: number)
 	end
 end
 
+function OrderManager.deductPurseCash(player: Player, cost: number): boolean
+	local curCash = tonumber(player:GetAttribute("PurseCash")) or 0
+	if curCash < cost then
+		return false
+	end
+	local newCash = curCash - cost
+	player:SetAttribute("PurseCash", newCash)
+	local ls = player:FindFirstChild("leaderstats")
+	local cashStat = if ls then ls:FindFirstChild("HK$") :: IntValue? else nil
+	if cashStat then
+		cashStat.Value = newCash
+	end
+	return true
+end
+
+function OrderManager.sendFeedback(player: Player, fb: Types.OrderFeedbackDTO)
+	orderFeedbackRemote:FireClient(player, fb)
+end
+
+function OrderManager.grantSpeedBoost(player: Player, mult: number, durationSecs: number)
+	grantTemporarySpeedBoost(player, mult, durationSecs)
+end
+
+-- Applies 1.4s non-ragdoll banana-skid slow AND automatic 6.0s "Grumpy Focus" Prank Immunity Shield
+function OrderManager.applyPrankSkid(player: Player): boolean
+	local nowSrv = workspace:GetServerTimeNow()
+	local shieldUntil = tonumber(player:GetAttribute("PrankShieldUntil")) or 0
+	local glovesUntil = tonumber(player:GetAttribute("GripGlovesUntil")) or 0
+	if nowSrv < shieldUntil then
+		return false
+	end
+	player:SetAttribute("PrankShieldUntil", nowSrv + Constants.PRANK_IMMUNITY_SHIELD_SECS)
+	grantTemporarySpeedBoost(player, 0.42, Constants.PRANK_SKID_DURATION_SECS)
+	orderFeedbackRemote:FireClient(player, {
+		kind = "PRANK_SKID",
+		cashDelta = 0,
+		titleZh = "跣腳！6秒免整蠱護盾",
+		titleEn = "SKID! 6s IMMUNITY SHIELD",
+		multiplier = 1.0,
+	})
+	-- Grip Gloves protect carried cargo from fumbling even when skidding!
+	return nowSrv >= glovesUntil
+end
+
+function OrderManager.getPlayerFreeSlots(player: Player): number
+	local st = playerStates[player.UserId]
+	if not st then
+		return 0
+	end
+	return math.max(0, Constants.MAX_PARCEL_SLOTS - getUsedSlots(st.active))
+end
+
+function OrderManager.getPlayerActiveCount(player: Player): number
+	local st = playerStates[player.UserId]
+	return if st then #st.active else 0
+end
+
+function OrderManager.peekTopActiveOrder(player: Player): Types.ActiveOrderDTO?
+	local st = playerStates[player.UserId]
+	if not st or #st.active == 0 then
+		return nil
+	end
+	return st.active[#st.active]
+end
+
+function OrderManager.hasActiveTandemOrder(player: Player): boolean
+	local st = playerStates[player.UserId]
+	if not st then
+		return false
+	end
+	for _, ord in st.active do
+		if ord.isTandem == true then
+			return true
+		end
+	end
+	return false
+end
+
+function OrderManager.setTandemPartner(pioneer: Player, partnerUserId: number?, soloDragSlow: boolean)
+	local st = playerStates[pioneer.UserId]
+	if not st then
+		return
+	end
+	st.tandemDragSlow = soloDragSlow
+	local changed = false
+	for _, ord in st.active do
+		if ord.isTandem == true then
+			ord.tandemPartnerUserId = partnerUserId
+			changed = true
+		end
+	end
+	applyEffectiveWalkSpeed(pioneer)
+	if changed then
+		sendActiveOrders(pioneer)
+	end
+end
+
+function OrderManager.refreshWalkSpeed(player: Player)
+	applyEffectiveWalkSpeed(player)
+end
+
+function OrderManager.popTopActiveOrder(player: Player): Types.ActiveOrderDTO?
+	local st = playerStates[player.UserId]
+	if not st or #st.active == 0 then
+		return nil
+	end
+	local top = table.remove(st.active, #st.active)
+	CollisionGroupService.updateVisualCarryStack(player.Character, st.active)
+	sendActiveOrders(player)
+	return top
+end
+
+function OrderManager.giveOrderToPlayer(
+	player: Player,
+	ord: Types.ActiveOrderDTO,
+	feedbackKind: "CLAIMED" | "RELAY_CATCH" | "CLUTCH_SAVE" | "VIP_INTERCEPT"
+): boolean
+	local st = playerStates[player.UserId]
+	if not st then
+		return false
+	end
+	if getUsedSlots(st.active) + ord.slotsRequired > Constants.MAX_PARCEL_SLOTS then
+		return false
+	end
+
+	local alreadyListed = false
+	for _, uid in ord.contributors do
+		if uid == player.UserId then
+			alreadyListed = true
+			break
+		end
+	end
+	if not alreadyListed then
+		table.insert(ord.contributors, player.UserId)
+	end
+
+	table.insert(st.active, ord)
+	CollisionGroupService.updateVisualCarryStack(player.Character, st.active)
+	sendActiveOrders(player)
+	orderFeedbackRemote:FireClient(player, {
+		kind = feedbackKind,
+		cashDelta = 0,
+		titleZh = ord.titleZh,
+		titleEn = ord.titleEn,
+		multiplier = STREAK_STEPS[st.streakIndex],
+		tier = ord.tier,
+	})
+	return true
+end
+
+function OrderManager.addFreshnessToAll(player: Player, addSecs: number)
+	local st = playerStates[player.UserId]
+	if not st or #st.active == 0 then
+		return
+	end
+	for _, ord in st.active do
+		ord.remainingSecs = math.min(ord.maxWindowSecs, ord.remainingSecs + addSecs)
+	end
+	sendActiveOrders(player)
+end
+
+-- Tall-Poppy Leader Heat (B3): true when holding 3/3 slots, a ★ VIP order, or >= 1.4x streak
+function OrderManager.hasLeaderHeat(player: Player): boolean
+	local st = playerStates[player.UserId]
+	if not st then
+		return false
+	end
+	if getUsedSlots(st.active) >= 3 or (STREAK_STEPS[st.streakIndex] or 1.0) >= 1.4 then
+		return true
+	end
+	for _, ord in st.active do
+		if ord.tier == "vip" or ord.isTandem then
+			return true
+		end
+	end
+	return false
+end
+
 function OrderManager.grantLateJoinStarterPack(player: Player)
 	local st = playerStates[player.UserId]
 	if not st then
@@ -861,7 +1067,6 @@ function OrderManager.resetForNewShift(active: boolean, mode: Types.MatchMode, z
 	currentRushZone = zoneId
 	currentRushSector = sectorId
 
-	-- Clear existing slips & showdowns
 	for id in worldSlips do
 		removeWorldSlip(id)
 	end
@@ -917,6 +1122,14 @@ local function isPlayerExposedToRain(player: Player): boolean
 	if ReplicatedStorage:GetAttribute("IsRaining") ~= true then
 		return false
 	end
+	-- Shared Monsoon Umbrella Cone or Waxed Rain Poncho cancels 100% of rain bleed!
+	if player:GetAttribute("InDryUmbrellaCone") == true then
+		return false
+	end
+	local ponchoUntil = tonumber(player:GetAttribute("RainPonchoUntil")) or 0
+	if workspace:GetServerTimeNow() < ponchoUntil then
+		return false
+	end
 	local char = player.Character
 	local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
 	if not root then
@@ -924,6 +1137,17 @@ local function isPlayerExposedToRain(player: Player): boolean
 	end
 	local hit = workspace:Raycast(root.Position, Vector3.new(0, 45, 0), shelterRayParams)
 	return hit == nil
+end
+
+local function getRelayMultiplier(passes: number): number
+	if passes >= 3 then
+		return 2.0
+	elseif passes == 2 then
+		return 1.6
+	elseif passes == 1 then
+		return 1.3
+	end
+	return 1.0
 end
 
 local function handleDeliverOrder(player: Player)
@@ -958,14 +1182,15 @@ local function handleDeliverOrder(player: Player)
 		if (root.Position - ord.dropoffPos).Magnitude <= 16.5 then
 			deliveredAny = true
 			local streakMult = STREAK_STEPS[st.streakIndex] or 1.0
-			local combinedMult = math.min(batchMult * streakMult * phaseMult, Constants.MAX_PAYOUT_MULTIPLIER)
+			local relayMult = getRelayMultiplier(ord.relayPasses)
+			local combinedMult = math.min(batchMult * relayMult * streakMult * phaseMult, Constants.MAX_PAYOUT_MULTIPLIER)
 			local speedTip = math.floor(math.max(0, ord.remainingSecs) * 0.75)
-			local payout = math.round((ord.baseFare + ord.routeBonus + speedTip) * combinedMult)
+			local fullPayout = math.round((ord.baseFare + ord.routeBonus + speedTip) * combinedMult)
 
 			st.deliveriesCompleted += 1
 			st.lifetimeDeliveries += 1
 			if st.lifetimeDeliveries == 1 then
-				payout += 50 -- First-ever Rookie Bonus
+				fullPayout += 50
 			end
 
 			st.streakIndex = math.min(#STREAK_STEPS, st.streakIndex + 1)
@@ -974,19 +1199,62 @@ local function handleDeliverOrder(player: Player)
 
 			player:SetAttribute("StreakMultiplier", nextStreak)
 			player:SetAttribute("DeliveriesDone", st.deliveriesCompleted)
-			creditCashToHuman(player, payout)
+
+			-- Win-Win 85% FFA Brotherhood Split (C1) or Tandem Co-Op Split (C4)
+			local partnerPlayer: Player? = nil
+			if ord.tandemPartnerUserId and ord.tandemPartnerUserId ~= player.UserId then
+				partnerPlayer = Players:GetPlayerByUserId(ord.tandemPartnerUserId)
+			elseif #ord.contributors >= 2 then
+				for _, uid in ord.contributors do
+					if uid ~= player.UserId then
+						partnerPlayer = Players:GetPlayerByUserId(uid)
+						if partnerPlayer then
+							break
+						end
+					end
+				end
+			end
+
+			local myPay = fullPayout
+			if partnerPlayer then
+				local splitRatio = if ord.isTandem then 0.55 else Constants.FFA_BROTHERHOOD_SPLIT_RATIO -- 85% each!
+				myPay = if currentMode == "TurfScrambleFFA" then math.round(fullPayout * splitRatio) else fullPayout
+				local partnerPay = math.round(fullPayout * splitRatio)
+				creditCashToHuman(partnerPlayer, partnerPay)
+
+				local pSt = playerStates[partnerPlayer.UserId]
+				if pSt then
+					table.insert(pSt.receipts, {
+						titleZh = `義氣接力：{ord.titleZh}`,
+						titleEn = `Relay Split: {ord.titleEn}`,
+						tier = ord.tier,
+						cashDelta = partnerPay,
+						status = "RELAY_SPLIT",
+					})
+				end
+				orderFeedbackRemote:FireClient(partnerPlayer, {
+					kind = "RELAY_SPLIT_BONUS",
+					cashDelta = partnerPay,
+					titleZh = `義氣分紅：{ord.titleZh}`,
+					titleEn = `BROTHERHOOD SPLIT: {ord.titleEn}`,
+					multiplier = combinedMult,
+					tier = ord.tier,
+				})
+			end
+
+			creditCashToHuman(player, myPay)
 
 			table.insert(st.receipts, {
 				titleZh = ord.titleZh,
 				titleEn = ord.titleEn,
 				tier = ord.tier,
-				cashDelta = payout,
+				cashDelta = myPay,
 				status = "DONE",
 			})
 
 			orderFeedbackRemote:FireClient(player, {
 				kind = "DELIVERED",
-				cashDelta = payout,
+				cashDelta = myPay,
 				titleZh = ord.titleZh,
 				titleEn = ord.titleEn,
 				multiplier = combinedMult,
@@ -1153,6 +1421,7 @@ function OrderManager.init(remotesFolder: Folder)
 			speedBoostUntil = 0,
 			speedBoostMult = 1.0,
 			isSprinting = false,
+			tandemDragSlow = false,
 		}
 
 		local ls = Instance.new("Folder")

@@ -12,6 +12,8 @@ local NavGraphPathfinder = require(Shared:WaitForChild("NavGraphPathfinder"))
 
 local CollisionGroupService = require(script:WaitForChild("CollisionGroupService"))
 local OrderManager = require(script:WaitForChild("OrderManager"))
+local RelayAndTandemService = require(script:WaitForChild("RelayAndTandemService"))
+local GadgetAndPrankService = require(script:WaitForChild("GadgetAndPrankService"))
 local MatchManager = require(script:WaitForChild("MatchManager"))
 
 CollisionGroupService.init()
@@ -36,6 +38,8 @@ unstuckRemote.Name = "RequestUnstuck"
 unstuckRemote.Parent = remotesFolder
 
 OrderManager.init(remotesFolder)
+RelayAndTandemService.init(remotesFolder)
+GadgetAndPrankService.init(remotesFolder)
 MatchManager.init(remotesFolder)
 
 local lastUnstuckAt: { [number]: number } = {}
@@ -88,7 +92,7 @@ end)
 
 print(
 	string.format(
-		"[WalledCityExpress Server] Phase 2 Ready (%d Lots, 3-Mode Ballot, 60s Rush Waves, Dibs Showdowns & 1P AI Rivals).",
+		"[WalledCityExpress Server] Phase 3 Ready (%d Lots, 19-Group Pranks, Alley Sabotage, 85%% Relays, Clutch Saves & Tandems).",
 		#ZonesConfig.lots
 	)
 )

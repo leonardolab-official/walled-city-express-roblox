@@ -1,11 +1,11 @@
 --!strict
--- Phase 1B 6-Priority Single-Prompt Arbiter & Tactile HK Neon `#run-prompt` Signbox
+-- Phase 3 Complete 6-Priority Single-Prompt Arbiter & Tactile HK Neon `#run-prompt` Signbox
 -- Displays AT MOST 1 highest-priority action at any time to eliminate dense-alley mobile misfires:
---   Priority 1: Clutch Mid-Air Save / Catch Incoming Relay Parcel (Phase 3 hook)
+--   Priority 1: Clutch Mid-Air Save (`0.9s`) / Catch Incoming Relay Parcel (`[E]` instant tap)
 --   Priority 2: Deliver Active Order at Target Counter / Rooftop (`[F]` instant tap)
---   Priority 3: Intercept ★ VIP (>1.5s) / Scoop Dropped Parcel (Phase 2/3 hook)
+--   Priority 3: Intercept `★` Golden VIP (`> 1.5s`) / Scoop Ground-Dropped Parcel (`[E]` instant tap)
 --   Priority 4: Claim Open Shop Order Slip (`[F]` 0.35s hold)
---   Priority 5: Two-Man Wall-Boost / Alley Sabotage Prop (Phase 3 hook)
+--   Priority 5: Join Heavy Tandem (`👥`) / Trigger Alley Sabotage Prop / Two-Man Wall-Boost (`[E]` instant tap)
 --   Priority 6: Stairwell Ground <-> Rooftop Portal (`[E]` instant tap)
 
 local Players = game:GetService("Players")
@@ -23,10 +23,22 @@ local HKNeonTheme = require(script.Parent:WaitForChild("HKNeonTheme"))
 
 local PromptArbiter = {}
 
+type ActionKind =
+	"CATCH_PARCEL"
+	| "DELIVER"
+	| "SCOOP_OR_VIP"
+	| "CLAIM"
+	| "JOIN_TANDEM"
+	| "SABOTAGE"
+	| "WALL_BOOST"
+	| "STAIR_ROOF"
+	| "STAIR_GROUND"
+
 type CandidateAction = {
-	kind: "DELIVER" | "CLAIM" | "STAIR_ROOF" | "STAIR_GROUND",
+	kind: ActionKind,
 	priority: number,
 	targetId: string,
+	targetUserId: number?,
 	labelText: string,
 	keyCode: Enum.KeyCode,
 	keyGlyph: string,
@@ -36,9 +48,20 @@ type CandidateAction = {
 
 local CLAIM_HOLD_SECS = 0.35
 local ACTIVATE_RADIUS_STUDS = 13.5
+local CATCH_CONE_STUDS = 9.5 + Constants.PARCEL_CATCH_CONE_PADDING_STUDS
+
+local SABOTAGE_NAMES_ZH: { [Types.SabotageKind]: string } = {
+	RollingShutter = "拉閘封巷 · DROP SHUTTER",
+	WashbasinStack = "踢翻紅膠盆 · KICK BASINS",
+	CoreFuseBox = "拉電箱跳掣 · BLOW FUSE",
+	CrookedSign = "扭歪路牌 · SPIN SIGN",
+}
 
 local worldSlips: { Types.WorldSlipDTO } = {}
 local activeOrders: { Types.ActiveOrderDTO } = {}
+local airborneParcels: { Types.AirborneOrDroppedParcelDTO } = {}
+local sabotageStates: { Types.SabotageStateDTO } = {}
+
 local currentAction: CandidateAction? = nil
 local isHoldingKey = false
 local holdElapsed = 0
@@ -51,6 +74,14 @@ function PromptArbiter.setActiveOrders(orders: { Types.ActiveOrderDTO })
 	activeOrders = orders
 end
 
+function PromptArbiter.setAirborneParcels(parcels: { Types.AirborneOrDroppedParcelDTO })
+	airborneParcels = parcels
+end
+
+function PromptArbiter.setSabotageStates(states: { Types.SabotageStateDTO })
+	sabotageStates = states
+end
+
 local function tierToTubeStyle(tier: Types.OrderTier): HKNeonTheme.TubeStyle
 	if tier == "green" then
 		return "Jade"
@@ -61,7 +92,57 @@ local function tierToTubeStyle(tier: Types.OrderTier): HKNeonTheme.TubeStyle
 	end
 end
 
-local function evaluateBestAction(myPos: Vector3): CandidateAction?
+local function getUsedSlots(): number
+	local used = 0
+	for _, ord in activeOrders do
+		used += ord.slotsRequired
+	end
+	return used
+end
+
+local function isFriendlyOwner(localPlayer: Player, ownerUserId: number): boolean
+	if localPlayer.UserId == ownerUserId then
+		return true
+	end
+	local mode = ReplicatedStorage:GetAttribute("MatchMode")
+	if mode == "CoOpKaiTakRush" then
+		return true
+	end
+	if mode == "SyndicateRelay4v4" then
+		local ownerPlayer = Players:GetPlayerByUserId(ownerUserId)
+		return ownerPlayer ~= nil and localPlayer.Team ~= nil and ownerPlayer.Team == localPlayer.Team
+	end
+	return false
+end
+
+local function evaluateBestAction(localPlayer: Player, myPos: Vector3): CandidateAction?
+	local freeSlots = Constants.MAX_PARCEL_SLOTS - getUsedSlots()
+	local nowSrv = workspace:GetServerTimeNow()
+	local mode = tostring(ReplicatedStorage:GetAttribute("MatchMode") or "TurfScrambleFFA")
+
+	-- Priority 1: Mid-Air Clutch Fumble Save (`0.9s`) or Relay Lob Catch (`[E]` instant tap)
+	for _, pcl in airborneParcels do
+		if
+			(pcl.state == "FUMBLE_AIR" or pcl.state == "RELAY_LOB")
+			and freeSlots >= pcl.order.slotsRequired
+			and (pcl.currentPos - myPos).Magnitude <= CATCH_CONE_STUDS
+		then
+			local isClutch = pcl.state == "FUMBLE_AIR"
+			return {
+				kind = "CATCH_PARCEL",
+				priority = 1,
+				targetId = pcl.parcelId,
+				labelText = if isClutch
+					then `⚡半空救貨 · CLUTCH SAVE {pcl.order.titleZh}!`
+					else `📦義氣接力 · CATCH {pcl.order.titleZh}!`,
+				keyCode = Enum.KeyCode.E,
+				keyGlyph = "E",
+				holdDuration = 0,
+				style = if isClutch then "Vermilion" else "Jade",
+			}
+		end
+	end
+
 	-- Priority 2: Deliver Active Order
 	for _, ord in activeOrders do
 		if (ord.dropoffPos - myPos).Magnitude <= ACTIVATE_RADIUS_STUDS then
@@ -75,6 +156,35 @@ local function evaluateBestAction(myPos: Vector3): CandidateAction?
 				holdDuration = 0,
 				style = "Jade",
 			}
+		end
+	end
+
+	-- Priority 3: Intercept `★` Golden VIP (> 1.5s on ground) or Scoop Own/Team Dropped Parcel
+	for _, pcl in airborneParcels do
+		if
+			pcl.state == "GROUND_DROPPED"
+			and freeSlots >= pcl.order.slotsRequired
+			and (pcl.currentPos - myPos).Magnitude <= 12.5
+		then
+			local friendly = isFriendlyOwner(localPlayer, pcl.ownerUserId)
+			local canStealVip = (pcl.order.tier == "vip")
+				and (not friendly)
+				and (nowSrv >= pcl.vipStealableAtServer)
+				and (mode ~= "CoOpKaiTakRush")
+			if friendly or canStealVip then
+				return {
+					kind = "SCOOP_OR_VIP",
+					priority = 3,
+					targetId = pcl.parcelId,
+					labelText = if canStealVip
+						then `★截劫御宴 · INTERCEPT {pcl.order.titleZh}!`
+						else `執返包裹 · SCOOP {pcl.order.titleZh}`,
+					keyCode = Enum.KeyCode.E,
+					keyGlyph = "E",
+					holdDuration = 0,
+					style = if canStealVip then "Vermilion" else "Amber",
+				}
+			end
 		end
 	end
 
@@ -99,6 +209,69 @@ local function evaluateBestAction(myPos: Vector3): CandidateAction?
 			holdDuration = CLAIM_HOLD_SECS,
 			style = tierToTubeStyle(bestSlip.tier),
 		}
+	end
+
+	-- Priority 5A: Latch onto Nearby Solo Pioneer's Heavy Tandem Bamboo-Pole Crate (`👥`)
+	if localPlayer:GetAttribute("TandemRole") == nil then
+		for _, other in Players:GetPlayers() do
+			if other ~= localPlayer and other:GetAttribute("TandemRole") == "SOLO_PIONEER" then
+				local sameSide = (mode ~= "SyndicateRelay4v4")
+					or (localPlayer.Team ~= nil and localPlayer.Team == other.Team)
+				local oRoot = if other.Character
+					then other.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+					else nil
+				if sameSide and oRoot and (oRoot.Position - myPos).Magnitude <= 11.5 then
+					return {
+						kind = "JOIN_TANDEM",
+						priority = 5,
+						targetId = `TANDEM_{other.UserId}`,
+						targetUserId = other.UserId,
+						labelText = `👥合抬重貨 · JOIN {string.sub(other.DisplayName, 1, 8)} TANDEM`,
+						keyCode = Enum.KeyCode.E,
+						keyGlyph = "E",
+						holdDuration = 0,
+						style = "Jade",
+					}
+				end
+			end
+		end
+	end
+
+	-- Priority 5B: Free Environmental Alley Sabotage Prop (`[E]` in stride, disabled in Co-Op)
+	if mode ~= "CoOpKaiTakRush" then
+		for _, sab in sabotageStates do
+			if nowSrv >= sab.cooldownUntilServer and (sab.position - myPos).Magnitude <= 12.0 then
+				return {
+					kind = "SABOTAGE",
+					priority = 5,
+					targetId = sab.sabotageId,
+					labelText = SABOTAGE_NAMES_ZH[sab.kind] or "整蠱機關 · SABOTAGE",
+					keyCode = Enum.KeyCode.E,
+					keyGlyph = "E",
+					holdDuration = 0,
+					style = "Vermilion",
+				}
+			end
+		end
+	end
+
+	-- Priority 5C: Two-Man Wall-Boost Shortcut Ledge (`[E]` at street level)
+	if myPos.Y <= 9.0 then
+		for _, wb in (NavMarkersConfig.wallBoosts :: { any }) do
+			local anchor = Vector3.new(wb.xSt, myPos.Y, wb.zSt)
+			if (anchor - myPos).Magnitude <= 11.5 then
+				return {
+					kind = "WALL_BOOST",
+					priority = 5,
+					targetId = wb.boostId,
+					labelText = "托上平台捷徑 · WALL BOOST",
+					keyCode = Enum.KeyCode.E,
+					keyGlyph = "E",
+					holdDuration = 0,
+					style = "Amber",
+				}
+			end
+		end
 	end
 
 	-- Priority 6: Stairwell Ground <-> Rooftop Portal
@@ -140,13 +313,17 @@ function PromptArbiter.init(parentGui: ScreenGui)
 	local claimRemote = remotes:WaitForChild("ClaimOrder") :: RemoteEvent
 	local deliverRemote = remotes:WaitForChild("DeliverOrder") :: RemoteEvent
 	local stairRemote = remotes:WaitForChild("UseStairPortal") :: RemoteEvent
+	local catchParcelRemote = remotes:WaitForChild("CatchAirborneParcel") :: RemoteEvent
+	local useWallBoostRemote = remotes:WaitForChild("UseWallBoost") :: RemoteEvent
+	local joinTandemRemote = remotes:WaitForChild("JoinTandem") :: RemoteEvent
+	local triggerSabotageRemote = remotes:WaitForChild("TriggerSabotage") :: RemoteEvent
 
 	local UI = Constants.UI
 
 	-- Tactile HK Neon Prompt Signbox (#run-prompt)
 	local promptBox = HKNeonTheme.createSignbox(
 		"SinglePriorityPrompt",
-		UDim2.fromOffset(274, 46),
+		UDim2.fromOffset(292, 46),
 		UDim2.new(0.5, 0, 1, -92),
 		Vector2.new(0.5, 1),
 		"Jade",
@@ -212,10 +389,18 @@ function PromptArbiter.init(parentGui: ScreenGui)
 		holdElapsed = 0
 		holdFill.Size = UDim2.fromScale(0, 1)
 
-		if act.kind == "DELIVER" then
+		if act.kind == "CATCH_PARCEL" or act.kind == "SCOOP_OR_VIP" then
+			catchParcelRemote:FireServer(act.targetId)
+		elseif act.kind == "DELIVER" then
 			deliverRemote:FireServer()
 		elseif act.kind == "CLAIM" then
 			claimRemote:FireServer(act.targetId)
+		elseif act.kind == "JOIN_TANDEM" then
+			joinTandemRemote:FireServer(act.targetUserId)
+		elseif act.kind == "SABOTAGE" then
+			triggerSabotageRemote:FireServer(act.targetId)
+		elseif act.kind == "WALL_BOOST" then
+			useWallBoostRemote:FireServer(act.targetId)
 		elseif act.kind == "STAIR_ROOF" or act.kind == "STAIR_GROUND" then
 			stairRemote:FireServer(act.targetId)
 		end
@@ -283,7 +468,7 @@ function PromptArbiter.init(parentGui: ScreenGui)
 			return
 		end
 
-		local best = evaluateBestAction(root.Position)
+		local best = evaluateBestAction(localPlayer, root.Position)
 		currentAction = best
 
 		if not best then

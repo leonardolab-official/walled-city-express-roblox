@@ -217,17 +217,18 @@ function ArchitecturalRadar.mount(radarFrame: Frame, compassLabel: TextLabel)
 			math.round(math.sin(nAngle) * rimR) - 9
 		)
 
-		-- Render Rival & AI Courier Pips (Rank #1 leader glows bright Gold!)
+		-- Render Rival & AI Courier Pips (Rank #1 leader or Tall-Poppy Leader Heat `👑` glows pulsing Gold!)
 		local myId = `P_{localPlayer.UserId}`
+		local pulse = 1.85 + 0.30 * math.sin(os.clock() * 6.5)
 		local pipUsed = 0
 		for rankIdx, entry in latestStandings do
 			if entry.id ~= myId and entry.worldPos and pipUsed < MAX_RIVAL_PIPS then
 				pipUsed += 1
 				local pip = rivalPips[pipUsed]
 				pip.Transparency = 0.05
-				if rankIdx == 1 and entry.cash > 0 then
-					pip.Color = Color3.fromHex("#ffe066") -- Crown Leader Pin
-					pip.Size = Vector3.new(2.0, 2.0, 2.0)
+				if (rankIdx == 1 and entry.cash > 0) or entry.hasLeaderHeat == true then
+					pip.Color = Color3.fromHex("#ffe066") -- Crown / Tall-Poppy Heat Pin
+					pip.Size = Vector3.new(pulse, pulse, pulse)
 				elseif localPlayer.Team and entry.teamName == localPlayer.Team.Name then
 					pip.Color = UI.JadeTube
 					pip.Size = Vector3.new(1.4, 1.4, 1.4)
@@ -275,7 +276,7 @@ function ArchitecturalRadar.mount(radarFrame: Frame, compassLabel: TextLabel)
 			end
 		else
 			targetPip.Transparency = 1.0
-			for i = segUsed + 1, MAX_ROUTE_SEGMENTS do
+			for i = 1, MAX_ROUTE_SEGMENTS do
 				routePool[i].Transparency = 1.0
 			end
 		end

@@ -16,9 +16,25 @@ local UNSHADOWED_RADIUS_STUDS = 165.0
 type EmitterEntry = {
 	part: BasePart,
 	light: PointLight,
+	isNeonSign: boolean,
+}
+
+type BlackoutZone = {
+	center: Vector3,
+	expiresAtClock: number,
 }
 
 local emitters: { EmitterEntry } = {}
+local activeBlackouts: { BlackoutZone } = {}
+
+local function isStreetLampBlackedOut(pos: Vector3, nowClk: number): boolean
+	for _, bz in activeBlackouts do
+		if nowClk < bz.expiresAtClock and (pos - bz.center).Magnitude <= 58.0 then
+			return true
+		end
+	end
+	return false
+end
 
 local function hydrateNeonBladeSigns(signsFolder: Instance)
 	for _, inst in signsFolder:GetChildren() do
@@ -76,7 +92,7 @@ local function hydrateNeonBladeSigns(signsFolder: Instance)
 			pt.Shadows = false
 			pt.Enabled = false
 			pt.Parent = inst
-			table.insert(emitters, { part = inst, light = pt })
+			table.insert(emitters, { part = inst, light = pt, isNeonSign = true })
 		end
 	end
 end
@@ -92,12 +108,25 @@ local function hydrateStreetLamps(lampsFolder: Instance)
 			pt.Shadows = false
 			pt.Enabled = false
 			pt.Parent = inst
-			table.insert(emitters, { part = inst, light = pt })
+			table.insert(emitters, { part = inst, light = pt, isNeonSign = false })
 		end
 	end
 end
 
 function FutureLightPooler.init()
+	task.spawn(function()
+		local remotes = ReplicatedStorage:WaitForChild("Remotes", 15)
+		local blackoutRemote = if remotes then remotes:WaitForChild("LocalBlackoutEvent", 15) :: RemoteEvent? else nil
+		if blackoutRemote then
+			blackoutRemote.OnClientEvent:Connect(function(centerPos: Vector3, durationSecs: number)
+				table.insert(activeBlackouts, {
+					center = centerPos,
+					expiresAtClock = os.clock() + (tonumber(durationSecs) or 7.0),
+				})
+			end)
+		end
+	end)
+
 	local lookDev = workspace:FindFirstChild("VerticalSliceLookDev")
 	if not lookDev then
 		return
@@ -115,10 +144,21 @@ function FutureLightPooler.init()
 
 	local localPlayer = Players.LocalPlayer
 
-	-- 4 Hz spatial distance sort enforcing <= 6 Future shadow lights
+	-- 4 Hz spatial distance sort enforcing <= 6 Future shadow lights (+ 7s Fuse-Box streetlamp blackout)
 	task.spawn(function()
 		while true do
 			task.wait(0.25)
+			local nowClk = os.clock()
+			if #activeBlackouts > 0 then
+				local kept: { BlackoutZone } = {}
+				for _, bz in activeBlackouts do
+					if nowClk < bz.expiresAtClock then
+						table.insert(kept, bz)
+					end
+				end
+				activeBlackouts = kept
+			end
+
 			local char = localPlayer.Character
 			local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
 			local cam = workspace.CurrentCamera
@@ -139,7 +179,11 @@ function FutureLightPooler.init()
 				local shadowBudgetUsed = 0
 				for _, item in scored do
 					local entry = emitters[item.idx]
-					if item.dist <= SHADOW_RADIUS_STUDS and shadowBudgetUsed < MAX_SHADOW_LIGHTS then
+					-- Core Fuse-Box sabotage extinguishes nearby overhead fluorescent streetlamps while keeping HK Neon signs glowing!
+					if not entry.isNeonSign and isStreetLampBlackedOut(entry.part.Position, nowClk) then
+						entry.light.Enabled = false
+						entry.light.Shadows = false
+					elseif item.dist <= SHADOW_RADIUS_STUDS and shadowBudgetUsed < MAX_SHADOW_LIGHTS then
 						shadowBudgetUsed += 1
 						entry.light.Enabled = true
 						entry.light.Shadows = true

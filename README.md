@@ -24,14 +24,23 @@ rokit install   # Installs Rojo 7.4.4, Selene 0.27.1, StyLua 2.0.2
    rojo serve
    ```
 3. In Roblox Studio, open the **Rojo** plugin panel → click **Connect** (`localhost:34872`) → press **Play (`F5`)** (or start a **2–4 Player Local Server** under the *Test* tab)!
-4. **Live Gameplay & Controls Ready (`Phases 0–2 — Gate M2`):**
+4. **Live Gameplay & Controls Ready (`Phases 0–3 — Gate M3`):**
    - **15s 3-Mode HK Neon Ballot (`MatchModalsUI`):** Vote between **街頭爭霸 Turf Scramble (FFA)**, **4v4 街坊接力 Syndicate Relay** (with `好友同隊 Keep Friends Together`), and **啟德趕貨 Co-Op Kai Tak Rush** (with `35 s` `"On Tea Break" 🍵` AFK detection & dynamic Co-Op quota scaling), followed by the **15s Red→Amber→Jade Tri-Tube Shift Ledger (`收工結算單`)**.
    - **1-Player Cold-Start AI Courier Rivals (`AICourierController`):** Solo servers automatically spawn **細郭 Little Kwok**, **梅姐 Auntie May**, and **阿標 Ah Piu** navigating real streets & rooftop skybridges via 3D A* and hot-swapping out when real players join.
    - **Competitive Order-Snatching (`[Q]` Dibs Bell + `1.6 s` Counter Showdowns):**
      - `60 s` rotating **Hot-Street Rush Waves (`🔥`)** concentrate `60%` of high-tier spawns and highlight the active Rush Sector on the 3D Radar.
      - **`45-Stud` Rival Convergence Alert (`對手迫近`)** lights up in Cinnabar Vermilion when a rival closes in on your target counter.
      - Press **`[Q]`** (`🔔` on mobile) within `25 studs` to **Call Dibs (`2.5 s`)** — or contest a rival's Dibs to trigger a **`1.6 s` Dual-Tube Bell-Mash Counter Showdown (`"搶!"`)** (`+15%` winner burst; `+$10` + `+20%` rebound sprint consolation for runner-up!).
-   - **Core Traversal & 3-Slot Loop:** `WASD` + `Left Shift` Sprint (`18 → 26 studs/s`), `[F]` `0.35 s` hold Claim, `[F]` tap Deliver, `[E]` Stairwell Rooftop Portals, `6.6 Hz` A* chevron, `10 Hz` Stone-on-Soot 3D `ViewportFrame` Radar (with Rival & `👑` Leader Pips), and `<= 6`-shadow `FutureLightPooler`.
+   - **Social Mischief, Hybrid Crates/Vending & Alley Sabotage (`GadgetAndPrankService`):**
+     - Run through **`10` Supply Crates** for free mode-filtered gadgets or walk within `11.5 studs` of **`6` Cash Vending Machines** to auto-slide the Amber `#ffc56a` **`[1]..[4]` Quick-Buy Strip** (`-20%` Underdog Discount in 4v4).
+     - Press **`[R]`** (`⚡` on mobile) to deploy 19-group `PhysicsService` pranks (**Bamboo Sawhorse**, **Soapy Mop Bucket** `1.4 s` skid + `6.0 s` Cyan Immunity Shield, **Hawker Megaphone** `3 s` nav scramble) or Co-Op utilities (**Crowd-Clearer Bell**, **Grip Gloves**, **Waxed Rain Poncho**, **Hot Milk-Tea Thermos**).
+     - Tap **`[E]`** in stride on **`16` Free Alley Sabotage Props** (`20 s` cooldown: **Rolling Shutters**, **Washbasin Stacks**, **Core Fuse Boxes** `7 s` streetlamp blackout keeping `SurfaceGui` neon signs lit, and **Crooked Signs** `+110°` nav scramble).
+     - **`★` Golden VIP Intercepts (`"截!"`) & `👑` Tall-Poppy Leader Heat:** Fumbled `★` VIP parcels become publicly stealable after `1.5 s` on concrete; stacked couriers pulse Gold on the 3D Radar.
+   - **Brotherhood Relays, Clutch Saves, Wall Boosts, Shared Umbrella & Tandems (`RelayAndTandemService`):**
+     - Hold/release **`[G]`** (`📦` on mobile) to lob your top parcel up to **`28 studs`** along a wall-safe parabolic arc (**Win-Win `85%` FFA Brotherhood Split** + `1.3×..2.0×` Relay Multiplier!).
+     - Tap **`[E]`** (Priority 1) during a teammate's **`0.9 s` Mid-Air Fumble Arc** for a **Clutch Save (`"救!"`)** or at **`12` Wall-Boost Ledges** (`"托!"`) to vault onto `Y = 12.25 st` shortcuts.
+     - Tap **`[U]`** (`☂️`) during Monsoon Rain to project a **`6-Stud` Shared Umbrella Cone** (`100%` rain-bleed immunity + `+8%` draft speed for nearby allies).
+     - Claim **`👥` Heavy Tandem Crates (`$155`)**: Front Pioneer steers (`[Q]`), Rear Anchor latches (`[E]`), deploys rearward tail-guard gadgets (`[R]`), and triggers **`+20%` Sync Sprint (`[T]`)** (`14-stud` elastic break with zero physics fling).
 
 ### 3. Open, Bake & Export the 289-Lot City & Props in Blender 4.x
 1. Open **Blender 4.x** → *Scripting* workspace → run [`tools/blender_build_city_layout.py`](./tools/blender_build_city_layout.py):
@@ -40,11 +49,11 @@ rokit install   # Installs Rojo 7.4.4, Selene 0.27.1, StyLua 2.0.2
    ```
 2. **Phase 1A Kwong Ming Vertical Slice & 8 Core Trim Sheets:** Run [`tools/blender_vertical_slice_setup.py`](./tools/blender_vertical_slice_setup.py) (`TRIM_01..08` + `-- --bake-trims`).
 3. **Phase 2A Remaining 6 Trim Sheets (`14` Total), Modular Kits, `KCB` Fleet & 22 Micro-Rimmed Parcels:** Run [`tools/blender_modular_kits_and_props.py`](./tools/blender_modular_kits_and_props.py) (add `-- --export-props` to batch-export FBX kits/fleet/parcels).
-4. **12-Sector Super-Mesh Export:** Run [`tools/blender_export_sectors.py`](./tools/blender_export_sectors.py) to merge static meshes by `(Sector_ID, Material)` into `blender_exports/Sector_01..12.fbx` (`< 180` total static `MeshPart`s).
+4. **Phase 3A Clearance Sync & 1-Click 12-Sector Super-Mesh Bake:** Run [`tools/blender_sync_clearances_and_bake.py`](./tools/blender_sync_clearances_and_bake.py) (`-- --export-fbx`) to sync all Phase 3 sockets, seal `0.91-stud` party-wall seams in `CollisionShell`, and export `blender_exports/Sector_01..12.fbx` (`545` total production parts, well under `< 1,200` budget).
 
 ---
 
-## Repository Structure (`Phases 0–2 — Gate M2 Complete`)
+## Repository Structure (`Phases 0–3 — Gate M3 Complete`)
 
 | Path | Purpose |
 | :--- | :--- |
@@ -52,10 +61,10 @@ rokit install   # Installs Rojo 7.4.4, Selene 0.27.1, StyLua 2.0.2
 | [`default.project.json`](./default.project.json) | Rojo 7 project mapping `src/shared`, `src/server`, and `src/client`. |
 | [`places/WalledCity_Greybox.rbxlx`](./places/WalledCity_Greybox.rbxlx) | Turnkey 289-Lot Roblox Studio place file (`806` parts, Kwong Ming neon signs & mirror puddles, `Future` `ShadowSoftness = 0.18`, `StreamingTargetRadius = 1024`). |
 | [`src/shared/`](./src/shared) | `--!strict` Luau `Constants`, `Types`, `NavGraphPathfinder` (`< 0.2 ms` binary `buffer` 3D A*), and auto-generated compliant `Config/*.luau` modules. |
-| [`src/server/`](./src/server) | `MatchManager` (3-Mode Ballot, Rush Waves, AFK Quota Scaling, Late-Join Pack), `OrderManager` (Dibs & `1.6 s` Showdowns), `AICourierController` (3 A* NPC Rivals), & 19-group `CollisionGroupService`. |
-| [`src/client/`](./src/client) | `MatchModalsUI` (Mode Ballot + Tri-Tube Shift Ledger), `ShowdownAndDibsUI` (`[Q]` Bell, Rival Alert, Showdown Bar), `ArchitecturalRadar`, `PromptArbiter`, `GuidanceController`, `FutureLightPooler`, `SmartAlleyCam`, `HKNeonTheme`. |
+| [`src/server/`](./src/server) | `MatchManager`, `OrderManager` (`85%` FFA Brotherhood Split + Tandems), `GadgetAndPrankService` (Crates, Vending, 19-Group Pranks, 16 Sabotage Props), `RelayAndTandemService` (`28 st` Lobs, `0.9 s` Clutch Saves, VIP Intercepts, Wall Boosts, Shared Umbrella, Tandems), `AICourierController`, & `CollisionGroupService`. |
+| [`src/client/`](./src/client) | `MatchModalsUI`, `ShowdownAndDibsUI`, `GadgetAndVendingUI` (`[R]` Gadget + `[1-4]` Quick-Buy Strip + `6 s` Shield), `RelayAndTandemUI` (`[G]` Lob Ring + `[U]` `6 st` Umbrella Cone + `[T]` Tandem Bar), 6-Priority `PromptArbiter`, `ArchitecturalRadar`, `GuidanceController`, `FutureLightPooler`, `SmartAlleyCam`, `HKNeonTheme`. |
 | [`data/compliant/`](./data/compliant) | Sanitized standalone JSON data snapshot + `Localization_EN_ZH_JA.csv` (`202` rows ready for Roblox `LocalizationTable` import). |
-| [`tools/`](./tools) | `export_roblox_data.py`, `build_navgraph.py`, `build_studio_greybox.py`, `blender_build_city_layout.py`, `blender_vertical_slice_setup.py`, `blender_modular_kits_and_props.py`, `blender_export_sectors.py`. |
+| [`tools/`](./tools) | `export_roblox_data.py`, `build_navgraph.py`, `build_studio_greybox.py`, `blender_build_city_layout.py`, `blender_vertical_slice_setup.py`, `blender_modular_kits_and_props.py`, `blender_export_sectors.py`, `blender_sync_clearances_and_bake.py`. |
 
 ---
 
@@ -64,4 +73,5 @@ rokit install   # Installs Rojo 7.4.4, Selene 0.27.1, StyLua 2.0.2
 python3 tools/export_roblox_data.py --from-compliant --check
 python3 tools/build_navgraph.py --verify-only
 python3 tools/build_studio_greybox.py --verify-only
+python3 tools/blender_sync_clearances_and_bake.py --verify-only
 ```

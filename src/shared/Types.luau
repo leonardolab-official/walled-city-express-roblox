@@ -1,5 +1,5 @@
 --!strict
--- Shared Strict Luau Domain & Network DTO Types (Phase 2 Competitive Rivals, Modes & AI Fallback)
+-- Shared Strict Luau Domain & Network DTO Types (Phase 3 Social Mischief, Sabotage & Brotherhood Relays)
 -- Walled City Express (城寨快遞)
 
 export type MatchMode = "TurfScrambleFFA" | "SyndicateRelay4v4" | "CoOpKaiTakRush"
@@ -13,10 +13,7 @@ export type SabotageKind = "RollingShutter" | "WashbasinStack" | "CoreFuseBox" |
 export type GadgetId =
 	"BambooSawhorse"
 	| "SoapyMopBucket"
-	| "FirecrackerString"
-	| "RoastDuckDecoy"
 	| "HawkerMegaphone"
-	| "MonsoonUmbrellaGust"
 	| "CrowdClearerBell"
 	| "GripGloves"
 	| "WaxedRainPoncho"
@@ -66,6 +63,42 @@ export type ActiveOrderDTO = {
 	rainSensitive: boolean,
 	isRainBleeding: boolean,
 	itemCost: number,
+	relayPasses: number,
+	contributors: { number }, -- UserIds for 85% Win-Win FFA Brotherhood Split
+	isTandem: boolean?,
+	tandemPartnerUserId: number?,
+}
+
+export type AirborneOrDroppedParcelDTO = {
+	parcelId: string,
+	order: ActiveOrderDTO,
+	ownerUserId: number,
+	ownerName: string,
+	state: "RELAY_LOB" | "FUMBLE_AIR" | "GROUND_DROPPED",
+	originPos: Vector3,
+	landingPos: Vector3,
+	currentPos: Vector3,
+	spawnedAtServer: number,
+	landsAtServer: number,
+	vipStealableAtServer: number,
+}
+
+export type SabotageStateDTO = {
+	sabotageId: string,
+	kind: SabotageKind,
+	position: Vector3,
+	cooldownUntilServer: number,
+	activeUntilServer: number,
+	triggeredByUserId: number?,
+}
+
+export type VendingItemSpecDTO = {
+	slotNum: number,
+	gadgetId: GadgetId,
+	titleZh: string,
+	titleEn: string,
+	price: number,
+	isCoOpSafe: boolean,
 }
 
 export type ShiftReceiptRowDTO = {
@@ -73,7 +106,7 @@ export type ShiftReceiptRowDTO = {
 	titleEn: string,
 	tier: OrderTier,
 	cashDelta: number,
-	status: "DONE" | "EXPIRED" | "STARTER",
+	status: "DONE" | "EXPIRED" | "STARTER" | "RELAY_SPLIT",
 }
 
 export type RivalLeaderboardEntryDTO = {
@@ -85,6 +118,7 @@ export type RivalLeaderboardEntryDTO = {
 	deliveries: number,
 	streakMult: number,
 	onTeaBreak: boolean,
+	hasLeaderHeat: boolean?,
 	worldPos: Vector3?,
 }
 
@@ -140,6 +174,7 @@ export type ShiftSummaryDTO = {
 export type OrderFeedbackDTO = {
 	kind: "CLAIMED"
 		| "DELIVERED"
+		| "RELAY_SPLIT_BONUS"
 		| "EXPIRED"
 		| "SLOTS_FULL"
 		| "PORTAL_ROOF"
@@ -147,7 +182,15 @@ export type OrderFeedbackDTO = {
 		| "DIBS_CALLED"
 		| "SHOWDOWN_WIN"
 		| "SHOWDOWN_CONSOLATION"
-		| "LATE_JOIN_PACK",
+		| "LATE_JOIN_PACK"
+		| "PRANK_SKID"
+		| "CLUTCH_SAVE"
+		| "RELAY_CATCH"
+		| "VIP_INTERCEPT"
+		| "WALL_BOOST"
+		| "GADGET_ACQUIRED"
+		| "BLACKOUT_HIT"
+		| "NAV_SCRAMBLED",
 	cashDelta: number,
 	titleZh: string,
 	titleEn: string,

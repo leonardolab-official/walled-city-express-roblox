@@ -21,6 +21,8 @@ local PromptArbiter = require(script:WaitForChild("PromptArbiter"))
 local ArchitecturalRadar = require(script:WaitForChild("ArchitecturalRadar"))
 local MatchModalsUI = require(script:WaitForChild("MatchModalsUI"))
 local ShowdownAndDibsUI = require(script:WaitForChild("ShowdownAndDibsUI"))
+local GadgetAndVendingUI = require(script:WaitForChild("GadgetAndVendingUI"))
+local RelayAndTandemUI = require(script:WaitForChild("RelayAndTandemUI"))
 
 local UI = Constants.UI
 local localPlayer = Players.LocalPlayer
@@ -115,6 +117,8 @@ local function buildHKNeonHud()
 	end
 
 	ShowdownAndDibsUI.init(gui, triggerDryBrushSlash)
+	GadgetAndVendingUI.init(gui)
+	RelayAndTandemUI.init(gui)
 
 	-- 1. TOP-LEFT: Jade Argon Shift Countdown Signbox (#run-clock)
 	local clockBox = HKNeonTheme.createSignbox(
@@ -407,12 +411,14 @@ local function buildHKNeonHud()
 	local orderFeedback = remotes:WaitForChild("OrderFeedback") :: RemoteEvent
 	local syncMatchState = remotes:WaitForChild("SyncMatchState") :: RemoteEvent
 	local syncStandings = remotes:WaitForChild("SyncStandings") :: RemoteEvent
+	local syncAirborneParcels = remotes:WaitForChild("SyncAirborneParcels") :: RemoteEvent
+	local syncSabotageStates = remotes:WaitForChild("SyncSabotageStates") :: RemoteEvent
 
 	local activeOrdersCache: { Types.ActiveOrderDTO } = {}
 
 	local function showCashPopup(amount: number, multText: string)
 		cashPopLabel.TextColor3 = if amount >= 0 then UI.AmberTube else UI.VermilionTube
-		cashPopLabel.Text = if amount >= 0 then `+$${amount}{multText}` else `-$${math.abs(amount)}`
+		cashPopLabel.Text = if amount >= 0 then `+${amount}{multText}` else `-${math.abs(amount)}`
 		cashPopLabel.Position = UDim2.new(1, -16, 0, 96)
 		cashPopLabel.TextTransparency = 0
 		TweenService:Create(cashPopLabel, TweenInfo.new(1.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
@@ -429,9 +435,10 @@ local function buildHKNeonHud()
 				local col = TIER_COLORS[ord.tier] or UI.JadeTube
 				local rainIcon = if ord.isRainBleeding then " ☔" else ""
 				local roofIcon = if ord.dropoffIsRoof then " [天台]" else ""
+				local relayTag = if ord.relayPasses > 0 then ` 🤝×{ord.relayPasses}` else ""
 				row.stroke.Color = col
 				row.title.TextColor3 = UI.WarmCreamInk
-				row.title.Text = `{ord.titleZh}{roofIcon}{rainIcon}`
+				row.title.Text = `{ord.titleZh}{roofIcon}{relayTag}{rainIcon}`
 				row.fare.TextColor3 = col
 				row.fare.Text = `${ord.baseFare}`
 				local ratio = math.clamp(ord.remainingSecs / math.max(1, ord.maxWindowSecs), 0, 1)
@@ -459,7 +466,16 @@ local function buildHKNeonHud()
 		activeOrdersCache = orders
 		GuidanceController.setActiveOrders(orders)
 		PromptArbiter.setActiveOrders(orders)
+		RelayAndTandemUI.setActiveOrders(orders)
 		refreshSlipCards()
+	end)
+
+	syncAirborneParcels.OnClientEvent:Connect(function(parcels: { Types.AirborneOrDroppedParcelDTO })
+		PromptArbiter.setAirborneParcels(parcels)
+	end)
+
+	syncSabotageStates.OnClientEvent:Connect(function(states: { Types.SabotageStateDTO })
+		PromptArbiter.setSabotageStates(states)
 	end)
 
 	syncMatchState.OnClientEvent:Connect(function(st: Types.MatchStateDTO)
@@ -471,10 +487,10 @@ local function buildHKNeonHud()
 
 		if st.phase == "ACTIVE_SHIFT" and st.selectedMode == "CoOpKaiTakRush" then
 			modeGoalBox.Visible = true
-			modeGoalLbl.Text = `啟德合資 QUOTA: $${st.coopEarnedCash} / $${st.coopTargetQuota}`
+			modeGoalLbl.Text = `啟德合資 QUOTA: ${st.coopEarnedCash} / ${st.coopTargetQuota}`
 		elseif st.phase == "ACTIVE_SHIFT" and st.selectedMode == "SyndicateRelay4v4" then
 			modeGoalBox.Visible = true
-			modeGoalLbl.Text = `紅龍 $${st.teamScores.DragonRed}  vs  翡翠 $${st.teamScores.JadeGreen}`
+			modeGoalLbl.Text = `紅龍 ${st.teamScores.DragonRed}  vs  翡翠 ${st.teamScores.JadeGreen}`
 		else
 			modeGoalBox.Visible = false
 		end
@@ -488,7 +504,7 @@ local function buildHKNeonHud()
 		for i = 1, 4 do
 			local entry = standings[i]
 			if entry then
-				local crown = if (i == 1 and entry.cash > 0) then "👑" else "  "
+				local crown = if ((i == 1 and entry.cash > 0) or entry.hasLeaderHeat == true) then "👑" else "  "
 				local tea = if entry.onTeaBreak then "🍵" else ""
 				local label = if entry.id == myId then "YOU" else string.sub(entry.displayName, 1, 10)
 				rivalRows[i].Text = string.format("%d.%s%-10s $%d%s", i, crown, label, entry.cash, tea)
@@ -515,6 +531,31 @@ local function buildHKNeonHud()
 			HKNeonTheme.playStarterFlicker(purseBox)
 			triggerDryBrushSlash("送!", UI.AmberTube)
 			showCashPopup(fb.cashDelta, string.format(" (×%.2f)", fb.multiplier))
+		elseif fb.kind == "RELAY_SPLIT_BONUS" then
+			HKNeonTheme.playStarterFlicker(purseBox)
+			triggerDryBrushSlash("義!", UI.JadeTube)
+			showCashPopup(fb.cashDelta, " 義氣分紅!")
+		elseif fb.kind == "CLUTCH_SAVE" then
+			HKNeonTheme.playStarterFlicker(slipBoard)
+			triggerDryBrushSlash("救!", UI.JadeTube)
+		elseif fb.kind == "RELAY_CATCH" then
+			HKNeonTheme.playStarterFlicker(slipBoard)
+			triggerDryBrushSlash("接!", UI.JadeTube)
+		elseif fb.kind == "VIP_INTERCEPT" then
+			HKNeonTheme.playStarterFlicker(slipBoard)
+			triggerDryBrushSlash("截!", Color3.fromHex("#ffe066"))
+		elseif fb.kind == "PRANK_SKID" then
+			triggerDryBrushSlash("滑!", UI.VermilionTube)
+		elseif fb.kind == "WALL_BOOST" then
+			triggerDryBrushSlash("托!", UI.AmberTube)
+		elseif fb.kind == "GADGET_ACQUIRED" then
+			if fb.cashDelta < 0 then
+				showCashPopup(fb.cashDelta, "")
+			end
+		elseif fb.kind == "BLACKOUT_HIT" then
+			triggerDryBrushSlash("熄!", UI.VermilionTube)
+		elseif fb.kind == "NAV_SCRAMBLED" then
+			triggerDryBrushSlash("歪!", UI.VermilionTube)
 		elseif fb.kind == "EXPIRED" then
 			triggerDryBrushSlash("超時!", UI.VermilionTube)
 			if fb.cashDelta < 0 then
