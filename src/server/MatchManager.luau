@@ -13,6 +13,7 @@ local Teams = game:GetService("Teams")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared:WaitForChild("Types"))
+local CosmeticCatalogConfig = require(Shared:WaitForChild("CosmeticCatalogConfig"))
 local DeliveryConfig = require(Shared:WaitForChild("Config"):WaitForChild("DeliveryConfig"))
 
 local CollisionGroupService = require(script.Parent:WaitForChild("CollisionGroupService"))
@@ -21,12 +22,13 @@ local AICourierController = require(script.Parent:WaitForChild("AICourierControl
 local RelayAndTandemService = require(script.Parent:WaitForChild("RelayAndTandemService"))
 local GadgetAndPrankService = require(script.Parent:WaitForChild("GadgetAndPrankService"))
 local DiurnalAndWeatherService = require(script.Parent:WaitForChild("DiurnalAndWeatherService"))
+local ProfileAndShopService = require(script.Parent:WaitForChild("ProfileAndShopService"))
 
 local MatchManager = {}
 
 local VOTING_SECS = 15
 local SHIFT_SECS = DeliveryConfig.shiftSecs -- 270s (4m 30s)
-local POST_SHIFT_SECS = 15
+local POST_SHIFT_SECS = 20 -- 20s Rooftop Podium + 5 Superlative Plaques + Tri-Tube Shift Ledger
 local LATE_JOIN_CUTOFF_SECS = 90
 local AFK_TEA_BREAK_SECS = 35
 local COOP_QUOTA_PER_ACTIVE_RUNNER = 420
@@ -276,15 +278,94 @@ local function updateAFKStates()
 	end
 end
 
+local PODIUM_STAND_POSITIONS: { Vector3 } = {
+	Vector3.new(355.0, 135.2, 302.0),
+	Vector3.new(348.8, 134.0, 303.2),
+	Vector3.new(361.2, 133.2, 303.8),
+}
+
+local function evaluateFiveSuperlatives(
+	standings: { Types.RivalLeaderboardEntryDTO }
+): ({ Types.SuperlativeAwardDTO }, { [number]: number })
+	local bonusCoinsByUserId: { [number]: number } = {}
+	local rawResults: { Types.SuperlativeAwardDTO } = {}
+
+	local roster = Players:GetPlayers()
+
+	local function pickTopPlayerByAttr(attrName: string, unitZh: string): (string, number?, string)
+		local bestPlayer: Player? = nil
+		local bestScore = 0
+		for _, p in roster do
+			local val = tonumber(p:GetAttribute(attrName)) or 0
+			if val > bestScore then
+				bestScore = val
+				bestPlayer = p
+			end
+		end
+		if bestPlayer and bestScore > 0 then
+			return bestPlayer.DisplayName, bestPlayer.UserId, `{bestScore} {unitZh}`
+		end
+		return "從缺 · —", nil, `0 {unitZh}`
+	end
+
+	for _, def in CosmeticCatalogConfig.Superlatives do
+		local winName = "從缺 · —"
+		local winUid: number? = nil
+		local statLbl = "—"
+
+		if def.awardId == "KingOfKowloon" then
+			if #standings > 0 and standings[1].cash > 0 then
+				winName = standings[1].displayName
+				statLbl = `${standings[1].cash}`
+				local uidStr = string.match(standings[1].id, "^P_(%d+)$")
+				winUid = if uidStr then tonumber(uidStr) else nil
+			end
+		elseif def.awardId == "RooftopSprinter" then
+			winName, winUid, statLbl = pickTopPlayerByAttr("ShiftRoofActions", "次天台")
+		elseif def.awardId == "BrotherhoodSavior" then
+			winName, winUid, statLbl = pickTopPlayerByAttr("ShiftRelaySaves", "次接救")
+		elseif def.awardId == "CounterShowdownAce" then
+			winName, winUid, statLbl = pickTopPlayerByAttr("ShiftShowdownWins", "次搶截")
+		elseif def.awardId == "AlleyTrickster" then
+			winName, winUid, statLbl = pickTopPlayerByAttr("ShiftTricksterHits", "次整蠱")
+		end
+
+		if winUid then
+			bonusCoinsByUserId[winUid] = (bonusCoinsByUserId[winUid] or 0) + def.metaCoinBonus
+		end
+
+		table.insert(rawResults, {
+			awardId = def.awardId,
+			icon = def.icon,
+			titleZh = def.titleZh,
+			titleEn = def.titleEn,
+			winnerName = winName,
+			statLabel = statLbl,
+			metaCoinBonus = def.metaCoinBonus,
+			didWin = false, -- personalized per recipient below
+			tubeStyle = def.tubeStyle,
+		})
+	end
+
+	return rawResults, bonusCoinsByUserId
+end
+
 local function beginVotingPhase()
 	phase = "VOTING"
 	phaseRemaining = VOTING_SECS
 	table.clear(playerVotes)
 
-	for _, p in Players:GetPlayers() do
+	for idx, p in Players:GetPlayers() do
 		p:SetAttribute("IsSpectator", false)
 		onTeaBreak[p.UserId] = false
 		p:SetAttribute("OnTeaBreak", false)
+
+		-- Return couriers from Rooftop Podium back down to Yamen Courtyard
+		local root = if p.Character then p.Character:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+		if root and root.Position.Y > 120.0 then
+			local spreadX = ((idx - 1) % 4 - 1.5) * 3.0
+			root.CFrame = CFrame.new(Vector3.new(355.0 + spreadX, 4.0, 302.0))
+		end
 	end
 
 	OrderManager.setMatchActive(false)
@@ -308,8 +389,13 @@ local function beginActiveShift()
 	DiurnalAndWeatherService.beginShiftCycle()
 
 	local now = os.clock()
-	for _, p in Players:GetPlayers() do
+	local roster = Players:GetPlayers()
+	for _, p in roster do
 		p:SetAttribute("IsSpectator", false)
+		p:SetAttribute("ShiftRoofActions", 0)
+		p:SetAttribute("ShiftRelaySaves", 0)
+		p:SetAttribute("ShiftShowdownWins", 0)
+		p:SetAttribute("ShiftTricksterHits", 0)
 		onTeaBreak[p.UserId] = false
 		p:SetAttribute("OnTeaBreak", false)
 		lastMovedClock[p.UserId] = now
@@ -319,6 +405,19 @@ local function beginActiveShift()
 	local rush = RUSH_ROTATION[rushIdx]
 	AICourierController.resetForShift(true, selectedMode)
 	OrderManager.resetForNewShift(true, selectedMode, rush.zone, rush.sector)
+
+	-- Task P5.2: Guarantee any Rookie First-Run courier (LifetimeDeliveries == 0) has a nearby Green errand <= 95st
+	for _, p in roster do
+		if (tonumber(p:GetAttribute("LifetimeDeliveries")) or 0) == 0 then
+			local root = if p.Character then p.Character:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+			local refPos = if root then root.Position else Vector3.new(355.0, 3.0, 302.0)
+			OrderManager.ensureRookieGreenSlipNear(refPos)
+		end
+	end
+
+	if #roster == 1 and AICourierController.getActiveCount() > 0 then
+		ProfileAndShopService.logFunnelEvent(roster[1], "AICourier_SoloRetention", AICourierController.getActiveCount())
+	end
 
 	broadcastMatchState()
 	RelayAndTandemService.resetForShift()
@@ -338,6 +437,31 @@ local function beginPostShiftSummary()
 	RelayAndTandemService.resetForShift()
 	GadgetAndPrankService.resetForShift()
 	DiurnalAndWeatherService.setPostShiftMood()
+
+	local podiumTop3: { Types.PodiumWinnerDTO } = {}
+	for rank = 1, math.min(3, #standings) do
+		local entry = standings[rank]
+		table.insert(podiumTop3, {
+			rank = rank,
+			displayName = entry.displayName,
+			cash = entry.cash,
+			deliveries = entry.deliveries,
+			isAI = entry.isAI,
+			teamName = entry.teamName,
+		})
+
+		-- Place human Top 3 finishers onto the 3D Rooftop Neon Podium Stage (`Y = 128+ studs`)
+		local uidStr = string.match(entry.id, "^P_(%d+)$")
+		local winnerPlayer = if uidStr then Players:GetPlayerByUserId(tonumber(uidStr) or 0) else nil
+		local wRoot = if winnerPlayer and winnerPlayer.Character
+			then winnerPlayer.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			else nil
+		if wRoot and PODIUM_STAND_POSITIONS[rank] then
+			wRoot.CFrame = CFrame.lookAt(PODIUM_STAND_POSITIONS[rank], Vector3.new(355.0, 134.0, 322.0))
+		end
+	end
+
+	local baseSuperlatives, superlativeBonusByUid = evaluateFiveSuperlatives(standings)
 
 	local winZh = "收工結算！"
 	local winEn = "SHIFT COMPLETE!"
@@ -362,8 +486,33 @@ local function beginPostShiftSummary()
 		winEn = `TOP COURIER: {standings[1].displayName}`
 	end
 
+	local topId = if #standings > 0 then standings[1].id else ""
+	local winningTeam = if teamScores.DragonRed >= teamScores.JadeGreen then dragonTeam else jadeTeam
+
 	for _, p in Players:GetPlayers() do
 		local delivs, peakStreak, totalCash, receipts = OrderManager.getPlayerShiftStats(p)
+		local didWin = if selectedMode == "CoOpKaiTakRush"
+			then coopCleared
+			elseif selectedMode == "SyndicateRelay4v4" then (p.Team == winningTeam and totalCash > 0)
+			else (`P_{p.UserId}` == topId and totalCash > 0)
+
+		local supBonus = superlativeBonusByUid[p.UserId] or 0
+		local earnedCoins, friendCnt, friendPct, newCoinBal = ProfileAndShopService.settlePlayerShiftRewards(
+			p,
+			totalCash,
+			didWin,
+			supBonus,
+			selectedMode,
+			coopCleared
+		)
+
+		local personalSuperlatives: { Types.SuperlativeAwardDTO } = {}
+		for _, sup in baseSuperlatives do
+			local copy = table.clone(sup)
+			copy.didWin = (sup.winnerName == p.DisplayName)
+			table.insert(personalSuperlatives, copy)
+		end
+
 		local summary: Types.ShiftSummaryDTO = {
 			mode = selectedMode,
 			winnerHeadlineZh = winZh,
@@ -376,10 +525,17 @@ local function beginPostShiftSummary()
 			myTotalCash = totalCash,
 			standings = standings,
 			myReceipts = receipts,
+			podiumTop3 = podiumTop3,
+			superlatives = personalSuperlatives,
+			metaCoinsEarned = earnedCoins,
+			friendCountInServer = friendCnt,
+			friendBonusPct = friendPct,
+			newMetaCoinBalance = newCoinBal,
 		}
 		syncShiftSummaryRemote:FireClient(p, summary)
 	end
 
+	ProfileAndShopService.refreshLeaderboards()
 	AICourierController.resetForShift(false, selectedMode)
 	broadcastMatchState()
 end
@@ -423,6 +579,9 @@ function MatchManager.init(remotesFolder: Folder)
 		end
 		if modeRaw == "TurfScrambleFFA" or modeRaw == "SyndicateRelay4v4" or modeRaw == "CoOpKaiTakRush" then
 			playerVotes[player.UserId] = modeRaw :: Types.MatchMode
+			ProfileAndShopService.logFunnelEvent(player, "ModeVote_Selected", 1, {
+				mode = tostring(modeRaw),
+			})
 			broadcastMatchState()
 		end
 	end)

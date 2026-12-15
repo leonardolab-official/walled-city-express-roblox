@@ -11,6 +11,8 @@ local DeliveryConfig = require(Shared:WaitForChild("Config"):WaitForChild("Deliv
 local NavGraphPathfinder = require(Shared:WaitForChild("NavGraphPathfinder"))
 
 local CollisionGroupService = require(script:WaitForChild("CollisionGroupService"))
+local LocalizationSetupService = require(script:WaitForChild("LocalizationSetupService"))
+local ProfileAndShopService = require(script:WaitForChild("ProfileAndShopService"))
 local OrderManager = require(script:WaitForChild("OrderManager"))
 local RelayAndTandemService = require(script:WaitForChild("RelayAndTandemService"))
 local GadgetAndPrankService = require(script:WaitForChild("GadgetAndPrankService"))
@@ -18,6 +20,7 @@ local DiurnalAndWeatherService = require(script:WaitForChild("DiurnalAndWeatherS
 local MatchManager = require(script:WaitForChild("MatchManager"))
 
 CollisionGroupService.init()
+LocalizationSetupService.init()
 
 ReplicatedStorage:SetAttribute("MatchMode", "TurfScrambleFFA")
 ReplicatedStorage:SetAttribute("MatchPhase", "VOTING")
@@ -41,6 +44,7 @@ local unstuckRemote = Instance.new("RemoteEvent")
 unstuckRemote.Name = "RequestUnstuck"
 unstuckRemote.Parent = remotesFolder
 
+ProfileAndShopService.init(remotesFolder)
 DiurnalAndWeatherService.init(remotesFolder)
 OrderManager.init(remotesFolder)
 RelayAndTandemService.init(remotesFolder)
@@ -97,7 +101,7 @@ end)
 
 print(
 	string.format(
-		"[WalledCityExpress Server] Phase 4 Alpha Ready (%d Lots, 24h Diurnal/Monsoon, BulkMoveTo Crowds, New Audio API & Callouts).",
+		"[WalledCityExpress Server] Phase 5 Closed Beta Ready (%d Lots, ProfileStore Locks, PolicyService Shop, 30s FTUE, Podium & 10 Badges).",
 		#ZonesConfig.lots
 	)
 )

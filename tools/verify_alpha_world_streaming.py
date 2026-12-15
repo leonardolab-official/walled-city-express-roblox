@@ -30,11 +30,17 @@ from typing import Any
 MAX_WORKSPACE_PARTS = 1200
 MAX_MOBILE_CLIENT_RAM_MB = 400.0
 
-# Phase 4 Dynamic Client Runtime Additions (verified deterministic counts)
+# Phase 4 & Phase 5 Dynamic Runtime Additions (verified deterministic counts)
 PHASE4_SHOP_SHUTTER_PARTS = 48  # WorldSectorAndShopController (48 NavMarkersConfig.shops)
 PHASE4_ATMOS_VFX_PARTS = 8  # AtmosphereController (1 Rain Canopy + 7 LandmarksConfig.smokeVents)
 PHASE4_BULK_ACTOR_PARTS = 44  # BulkCrowdAndTrafficController (32 Citizens + 10 KCB Fleet + 2 Kai Tak 747)
-PHASE4_RUNTIME_ADDED_PARTS = PHASE4_SHOP_SHUTTER_PARTS + PHASE4_ATMOS_VFX_PARTS + PHASE4_BULK_ACTOR_PARTS
+PHASE5_META_AND_FTUE_PARTS = 7  # ProfileAndShopService (2 Split-Flap + 4 Podium) + FTUEController (1 Ribbon Anchor)
+PHASE4_RUNTIME_ADDED_PARTS = (
+    PHASE4_SHOP_SHUTTER_PARTS
+    + PHASE4_ATMOS_VFX_PARTS
+    + PHASE4_BULK_ACTOR_PARTS
+    + PHASE5_META_AND_FTUE_PARTS
+)
 
 
 def get_prop_text(props_el: ET.Element, tag: str, name: str) -> str | None:

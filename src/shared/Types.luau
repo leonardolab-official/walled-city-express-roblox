@@ -157,6 +157,48 @@ export type MatchStateDTO = {
 	},
 }
 
+export type PodiumWinnerDTO = {
+	rank: number,
+	displayName: string,
+	cash: number,
+	deliveries: number,
+	isAI: boolean,
+	teamName: string?,
+}
+
+export type SuperlativeAwardDTO = {
+	awardId: string,
+	icon: string,
+	titleZh: string,
+	titleEn: string,
+	winnerName: string,
+	statLabel: string,
+	metaCoinBonus: number,
+	didWin: boolean,
+	tubeStyle: "Amber" | "Jade" | "Vermilion",
+}
+
+export type PlayerProfileSnapshotDTO = {
+	metaCoins: number,
+	lifetimeDeliveries: number,
+	lifetimeCashEarned: number,
+	shiftsPlayed: number,
+	ownedCosmetics: { string },
+	equippedByCategory: { [string]: string },
+	unlockedBadges: { string },
+	ownsVIPPass: boolean,
+	ownsPartyHostPass: boolean,
+	policyNoRandomPaid: boolean,
+	friendCountInServer: number,
+	friendBonusPct: number,
+}
+
+export type LeaderboardRowDTO = {
+	rank: number,
+	displayName: string,
+	scoreValue: number,
+}
+
 export type ShiftSummaryDTO = {
 	mode: MatchMode,
 	winnerHeadlineZh: string,
@@ -169,6 +211,12 @@ export type ShiftSummaryDTO = {
 	myTotalCash: number,
 	standings: { RivalLeaderboardEntryDTO },
 	myReceipts: { ShiftReceiptRowDTO },
+	podiumTop3: { PodiumWinnerDTO },
+	superlatives: { SuperlativeAwardDTO },
+	metaCoinsEarned: number,
+	friendCountInServer: number,
+	friendBonusPct: number,
+	newMetaCoinBalance: number,
 }
 
 export type OrderFeedbackDTO = {

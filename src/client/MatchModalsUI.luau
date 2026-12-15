@@ -1,11 +1,13 @@
 --!strict
--- Phase 2B Polished HK Tri-Tube Neon Match Modals:
+-- Phase 2B + Phase 5 (Task P5.1) Polished HK Tri-Tube Neon Match Modals & 20s Rooftop Podium Ceremony:
 --   1. 15s 3-Card Mode Ballot ("城寨快遞" Dual-Tube Header + Keep Friends Together + SocialService Invite + 1P AI Notice)
---   2. 15s End-of-Shift Red->Amber->Jade Tri-Tube Shift Ledger ("收工結算單 · SHIFT LEDGER")
+--   2. 20s End-of-Shift 3D Rooftop Podium Camera + Top 3 Podium + 5 Glowing Superlative Neon Plaques
+--      + Red->Amber->Jade Tri-Tube Shift Ledger ("收工結算單 · SHIFT LEDGER") & Meta-Coin Settlement
 --   3. Late-Join (< 90s) Rooftop Spectator Banner
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local SocialService = game:GetService("SocialService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -15,6 +17,8 @@ local Types = require(Shared:WaitForChild("Types"))
 local HKNeonTheme = require(script.Parent:WaitForChild("HKNeonTheme"))
 
 local MatchModalsUI = {}
+
+local PODIUM_LOOK_AT = Vector3.new(355.0, 131.6, 302.0)
 
 local MODE_CARDS: { { id: Types.MatchMode, titleZh: string, titleEn: string, desc: string } } = {
 	{
@@ -36,6 +40,15 @@ local MODE_CARDS: { { id: Types.MatchMode, titleZh: string, titleEn: string, des
 		desc = "全體街坊合作達標 · Hit the dynamic server cash quota together!",
 	},
 }
+
+local function tubeAccentColor(UI: any, style: "Amber" | "Jade" | "Vermilion"): Color3
+	if style == "Jade" then
+		return UI.JadeTube
+	elseif style == "Vermilion" then
+		return UI.VermilionTube
+	end
+	return UI.AmberTube
+end
 
 function MatchModalsUI.init(parentGui: ScreenGui)
 	local UI = Constants.UI
@@ -286,34 +299,256 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 	soloAiNotice.Parent = voteOverlay
 
 	-- =========================================================================
-	-- B. END-OF-SHIFT TRI-TUBE LEDGER ("收工結算單 · SHIFT LEDGER")
+	-- B. 20s ROOFTOP PODIUM CEREMONY, 5 SUPERLATIVE PLAQUES & TRI-TUBE LEDGER
 	-- =========================================================================
 	local ledgerOverlay = Instance.new("Frame")
 	ledgerOverlay.Name = "ShiftLedgerOverlay"
 	ledgerOverlay.Size = UDim2.fromScale(1, 1)
 	ledgerOverlay.BackgroundColor3 = Color3.fromRGB(8, 6, 5)
-	ledgerOverlay.BackgroundTransparency = 0.32
+	ledgerOverlay.BackgroundTransparency = 0.56
 	ledgerOverlay.BorderSizePixel = 0
 	ledgerOverlay.ZIndex = 25
 	ledgerOverlay.Visible = false
 	ledgerOverlay.Parent = parentGui
 
+	-- Toggle button to hide/show panels and admire the 3D Rooftop Podium Ceremony unobstructed
+	local podiumViewOnly = false
+	local togglePodiumCamBox = HKNeonTheme.createSignbox(
+		"TogglePodiumShowcaseBtn",
+		UDim2.fromOffset(212, 32),
+		UDim2.new(0.5, 0, 0, 12),
+		Vector2.new(0.5, 0),
+		"Amber",
+		ledgerOverlay
+	)
+	togglePodiumCamBox.ZIndex = 29
+
+	local togglePodiumCamBtn = Instance.new("TextButton")
+	togglePodiumCamBtn.Size = UDim2.fromScale(1, 1)
+	togglePodiumCamBtn.BackgroundTransparency = 1
+	togglePodiumCamBtn.Font = Enum.Font.GothamBold
+	togglePodiumCamBtn.TextSize = 11
+	togglePodiumCamBtn.TextColor3 = UI.AmberTube
+	togglePodiumCamBtn.ZIndex = 30
+	togglePodiumCamBtn.Text = "🎥 全景睇天台頒獎台 · PODIUM VIEW"
+	togglePodiumCamBtn.Parent = togglePodiumCamBox
+
+	-- Responsive two-column Ceremony Container (`876 x 430`, auto-scaled for mobile handsets)
+	local ceremonyContainer = Instance.new("Frame")
+	ceremonyContainer.Name = "PostShiftCeremonyContainer"
+	ceremonyContainer.Size = UDim2.fromOffset(876, 430)
+	ceremonyContainer.AnchorPoint = Vector2.new(0.5, 0.5)
+	ceremonyContainer.Position = UDim2.new(0.5, 0, 0.53, 0)
+	ceremonyContainer.BackgroundTransparency = 1
+	ceremonyContainer.ZIndex = 26
+	ceremonyContainer.Parent = ledgerOverlay
+
+	local ceremonyScale = Instance.new("UIScale")
+	ceremonyScale.Scale = 1.0
+	ceremonyScale.Parent = ceremonyContainer
+
+	togglePodiumCamBtn.Activated:Connect(function()
+		podiumViewOnly = not podiumViewOnly
+		ceremonyContainer.Visible = not podiumViewOnly
+		ledgerOverlay.BackgroundTransparency = if podiumViewOnly then 0.92 else 0.56
+		togglePodiumCamBtn.Text = if podiumViewOnly
+			then "🧾 返回收工結算單 · SHOW LEDGER"
+			else "🎥 全景睇天台頒獎台 · PODIUM VIEW"
+	end)
+
+	-- B1. LEFT PANEL: Top 3 Rooftop Podium + 5 Glowing Superlative Neon Plaques
+	local awardsPanel = HKNeonTheme.createSignbox(
+		"PodiumAndSuperlativesPanel",
+		UDim2.fromOffset(412, 430),
+		UDim2.fromOffset(0, 0),
+		Vector2.new(0, 0),
+		"Amber",
+		ceremonyContainer
+	)
+	awardsPanel.ZIndex = 26
+
+	local awardsHeader = Instance.new("TextLabel")
+	awardsHeader.Size = UDim2.new(1, -24, 0, 24)
+	awardsHeader.Position = UDim2.fromOffset(12, 10)
+	awardsHeader.BackgroundTransparency = 1
+	awardsHeader.Font = Enum.Font.GothamBlack
+	awardsHeader.TextSize = 15
+	awardsHeader.TextXAlignment = Enum.TextXAlignment.Left
+	awardsHeader.TextColor3 = UI.AmberTube
+	awardsHeader.ZIndex = 27
+	awardsHeader.Text = "🏆 天台頒獎台 & 街坊榮譽 · PODIUM & AWARDS"
+	awardsHeader.Parent = awardsPanel
+
+	-- Top 3 Podium Cards Row
+	type PodiumSlotUI = {
+		frame: Frame,
+		nameLbl: TextLabel,
+		statLbl: TextLabel,
+	}
+	local podiumCards: { PodiumSlotUI } = {}
+	local podiumSpecs = {
+		{ rank = 1, badge = "👑 #1 冠軍", col = UI.AmberTube },
+		{ rank = 2, badge = "🥈 #2 亞軍", col = UI.JadeTube },
+		{ rank = 3, badge = "🥉 #3 季軍", col = UI.VermilionTube },
+	}
+	for idx, ps in podiumSpecs do
+		local pCard = Instance.new("Frame")
+		pCard.Name = `PodiumCard_{ps.rank}`
+		pCard.Size = UDim2.fromOffset(124, 68)
+		pCard.Position = UDim2.fromOffset(12 + (idx - 1) * 132, 40)
+		pCard.BackgroundColor3 = UI.IronPrompt
+		pCard.BorderSizePixel = 0
+		pCard.ZIndex = 27
+		pCard.Parent = awardsPanel
+
+		local pst = Instance.new("UIStroke")
+		pst.Color = ps.col
+		pst.Thickness = if ps.rank == 1 then 2.0 else 1.2
+		pst.Parent = pCard
+
+		local rkLbl = Instance.new("TextLabel")
+		rkLbl.Size = UDim2.new(1, -10, 0, 18)
+		rkLbl.Position = UDim2.fromOffset(6, 4)
+		rkLbl.BackgroundTransparency = 1
+		rkLbl.Font = Enum.Font.GothamBold
+		rkLbl.TextSize = 11
+		rkLbl.TextXAlignment = Enum.TextXAlignment.Left
+		rkLbl.TextColor3 = ps.col
+		rkLbl.ZIndex = 28
+		rkLbl.Text = ps.badge
+		rkLbl.Parent = pCard
+
+		local nmLbl = Instance.new("TextLabel")
+		nmLbl.Size = UDim2.new(1, -10, 0, 20)
+		nmLbl.Position = UDim2.fromOffset(6, 24)
+		nmLbl.BackgroundTransparency = 1
+		nmLbl.Font = Enum.Font.GothamBold
+		nmLbl.TextSize = 12
+		nmLbl.TextXAlignment = Enum.TextXAlignment.Left
+		nmLbl.TextTruncate = Enum.TextTruncate.AtEnd
+		nmLbl.TextColor3 = UI.WarmCreamInk
+		nmLbl.ZIndex = 28
+		nmLbl.Text = "—"
+		nmLbl.Parent = pCard
+
+		local stLbl = Instance.new("TextLabel")
+		stLbl.Size = UDim2.new(1, -10, 0, 18)
+		stLbl.Position = UDim2.fromOffset(6, 45)
+		stLbl.BackgroundTransparency = 1
+		stLbl.Font = Enum.Font.RobotoMono
+		stLbl.TextSize = 11
+		stLbl.TextXAlignment = Enum.TextXAlignment.Left
+		stLbl.TextColor3 = UI.PaperModalInk
+		stLbl.ZIndex = 28
+		stLbl.Text = "$0 · 0單"
+		stLbl.Parent = pCard
+
+		table.insert(podiumCards, {
+			frame = pCard,
+			nameLbl = nmLbl,
+			statLbl = stLbl,
+		})
+	end
+
+	local supSectionKicker = Instance.new("TextLabel")
+	supSectionKicker.Size = UDim2.new(1, -24, 0, 18)
+	supSectionKicker.Position = UDim2.fromOffset(12, 116)
+	supSectionKicker.BackgroundTransparency = 1
+	supSectionKicker.Font = Enum.Font.GothamBold
+	supSectionKicker.TextSize = 11
+	supSectionKicker.TextXAlignment = Enum.TextXAlignment.Left
+	supSectionKicker.TextColor3 = UI.BrassKicker
+	supSectionKicker.ZIndex = 27
+	supSectionKicker.Text = "五項城寨榮譽霓虹牌 · 5 SHIFT SUPERLATIVE PLAQUES (+🪙50 EACH)"
+	supSectionKicker.Parent = awardsPanel
+
+	-- 5 Pre-allocated Glowing Superlative Neon Plaques
+	type SuperlativePlaqueUI = {
+		frame: Frame,
+		stroke: UIStroke,
+		titleLbl: TextLabel,
+		winnerLbl: TextLabel,
+		bonusLbl: TextLabel,
+	}
+	local plaqueRows: { SuperlativePlaqueUI } = {}
+	for i = 1, 5 do
+		local pRow = Instance.new("Frame")
+		pRow.Name = `SuperlativePlaque_{i}`
+		pRow.Size = UDim2.new(1, -24, 0, 52)
+		pRow.Position = UDim2.fromOffset(12, 138 + (i - 1) * 56)
+		pRow.BackgroundColor3 = UI.IronPrompt
+		pRow.BorderSizePixel = 0
+		pRow.ZIndex = 27
+		pRow.Parent = awardsPanel
+
+		local st = Instance.new("UIStroke")
+		st.Color = UI.AmberTube
+		st.Thickness = 1.5
+		st.Parent = pRow
+
+		local tLbl = Instance.new("TextLabel")
+		tLbl.Size = UDim2.new(1, -110, 0, 22)
+		tLbl.Position = UDim2.fromOffset(10, 5)
+		tLbl.BackgroundTransparency = 1
+		tLbl.Font = Enum.Font.GothamBold
+		tLbl.TextSize = 13
+		tLbl.TextXAlignment = Enum.TextXAlignment.Left
+		tLbl.TextColor3 = UI.AmberTube
+		tLbl.ZIndex = 28
+		tLbl.Text = ""
+		tLbl.Parent = pRow
+
+		local wLbl = Instance.new("TextLabel")
+		wLbl.Size = UDim2.new(1, -110, 0, 20)
+		wLbl.Position = UDim2.fromOffset(10, 27)
+		wLbl.BackgroundTransparency = 1
+		wLbl.Font = Enum.Font.GothamMedium
+		wLbl.TextSize = 12
+		wLbl.TextXAlignment = Enum.TextXAlignment.Left
+		wLbl.TextColor3 = UI.WarmCreamInk
+		wLbl.ZIndex = 28
+		wLbl.Text = ""
+		wLbl.Parent = pRow
+
+		local bLbl = Instance.new("TextLabel")
+		bLbl.Size = UDim2.fromOffset(96, 26)
+		bLbl.AnchorPoint = Vector2.new(1, 0.5)
+		bLbl.Position = UDim2.new(1, -8, 0.5, 0)
+		bLbl.BackgroundColor3 = UI.IronHousing
+		bLbl.BorderSizePixel = 0
+		bLbl.Font = Enum.Font.RobotoMono
+		bLbl.TextSize = 11
+		bLbl.TextColor3 = UI.AmberTube
+		bLbl.ZIndex = 28
+		bLbl.Text = "+🪙50"
+		bLbl.Parent = pRow
+
+		table.insert(plaqueRows, {
+			frame = pRow,
+			stroke = st,
+			titleLbl = tLbl,
+			winnerLbl = wLbl,
+			bonusLbl = bLbl,
+		})
+	end
+
+	-- B2. RIGHT PANEL: Red->Amber->Jade Tri-Tube Shift Ledger ("收工結算單 · SHIFT LEDGER")
 	local ledgerSheet = HKNeonTheme.createSignbox(
 		"ShiftLedgerSheet",
-		UDim2.fromOffset(456, 388),
-		UDim2.fromScale(0.5, 0.5),
-		Vector2.new(0.5, 0.5),
+		UDim2.fromOffset(452, 430),
+		UDim2.new(1, 0, 0, 0),
+		Vector2.new(1, 0),
 		"TriTube",
-		ledgerOverlay
+		ceremonyContainer
 	)
 	ledgerSheet.ZIndex = 26
 
 	local ledgerHeader = Instance.new("TextLabel")
-	ledgerHeader.Size = UDim2.new(1, -28, 0, 26)
-	ledgerHeader.Position = UDim2.fromOffset(14, 12)
+	ledgerHeader.Size = UDim2.new(1, -28, 0, 24)
+	ledgerHeader.Position = UDim2.fromOffset(14, 10)
 	ledgerHeader.BackgroundTransparency = 1
 	ledgerHeader.Font = Enum.Font.GothamBold
-	ledgerHeader.TextSize = 18
+	ledgerHeader.TextSize = 17
 	ledgerHeader.TextXAlignment = Enum.TextXAlignment.Left
 	ledgerHeader.TextColor3 = UI.WarmCreamInk
 	ledgerHeader.ZIndex = 27
@@ -322,11 +557,12 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 
 	local winnerBanner = Instance.new("TextLabel")
 	winnerBanner.Size = UDim2.new(1, -28, 0, 20)
-	winnerBanner.Position = UDim2.fromOffset(14, 40)
+	winnerBanner.Position = UDim2.fromOffset(14, 36)
 	winnerBanner.BackgroundTransparency = 1
 	winnerBanner.Font = Enum.Font.GothamBold
-	winnerBanner.TextSize = 13
+	winnerBanner.TextSize = 12
 	winnerBanner.TextXAlignment = Enum.TextXAlignment.Left
+	winnerBanner.TextTruncate = Enum.TextTruncate.AtEnd
 	winnerBanner.TextColor3 = UI.AmberTube
 	winnerBanner.ZIndex = 27
 	winnerBanner.Text = ""
@@ -341,8 +577,8 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 	}
 	for idx, ks in kpiSpecs do
 		local tile = Instance.new("Frame")
-		tile.Size = UDim2.fromOffset(136, 56)
-		tile.Position = UDim2.fromOffset(14 + (idx - 1) * 146, 68)
+		tile.Size = UDim2.fromOffset(136, 54)
+		tile.Position = UDim2.fromOffset(14 + (idx - 1) * 144, 62)
 		tile.BackgroundColor3 = UI.IronPrompt
 		tile.BorderSizePixel = 0
 		tile.ZIndex = 27
@@ -355,7 +591,7 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 
 		local kl = Instance.new("TextLabel")
 		kl.Size = UDim2.new(1, -12, 0, 16)
-		kl.Position = UDim2.fromOffset(6, 6)
+		kl.Position = UDim2.fromOffset(6, 5)
 		kl.BackgroundTransparency = 1
 		kl.Font = Enum.Font.GothamBold
 		kl.TextSize = 10
@@ -367,10 +603,10 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 
 		local kv = Instance.new("TextLabel")
 		kv.Size = UDim2.new(1, -12, 0, 28)
-		kv.Position = UDim2.fromOffset(6, 24)
+		kv.Position = UDim2.fromOffset(6, 22)
 		kv.BackgroundTransparency = 1
 		kv.Font = Enum.Font.RobotoMono
-		kv.TextSize = 22
+		kv.TextSize = 21
 		kv.TextXAlignment = Enum.TextXAlignment.Left
 		kv.TextColor3 = ks.col
 		kv.ZIndex = 28
@@ -380,8 +616,8 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 	end
 
 	local receiptScroll = Instance.new("ScrollingFrame")
-	receiptScroll.Size = UDim2.new(1, -28, 0, 184)
-	receiptScroll.Position = UDim2.fromOffset(14, 134)
+	receiptScroll.Size = UDim2.new(1, -28, 0, 196)
+	receiptScroll.Position = UDim2.fromOffset(14, 124)
 	receiptScroll.BackgroundColor3 = Color3.fromHex("#130b09")
 	receiptScroll.BorderSizePixel = 0
 	receiptScroll.ScrollBarThickness = 4
@@ -389,10 +625,37 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 	receiptScroll.ZIndex = 27
 	receiptScroll.Parent = ledgerSheet
 
+	-- Phase 5 Meta-Coin & SocialService Friend-Bonus Settlement Strip
+	local metaCoinStrip = Instance.new("Frame")
+	metaCoinStrip.Name = "MetaCoinSettlementStrip"
+	metaCoinStrip.Size = UDim2.new(1, -28, 0, 36)
+	metaCoinStrip.Position = UDim2.fromOffset(14, 328)
+	metaCoinStrip.BackgroundColor3 = UI.IronPrompt
+	metaCoinStrip.BorderSizePixel = 0
+	metaCoinStrip.ZIndex = 27
+	metaCoinStrip.Parent = ledgerSheet
+
+	local metaStroke = Instance.new("UIStroke")
+	metaStroke.Color = UI.AmberTube
+	metaStroke.Thickness = 1.4
+	metaStroke.Parent = metaCoinStrip
+
+	local metaCoinLbl = Instance.new("TextLabel")
+	metaCoinLbl.Size = UDim2.new(1, -16, 1, 0)
+	metaCoinLbl.Position = UDim2.fromOffset(8, 0)
+	metaCoinLbl.BackgroundTransparency = 1
+	metaCoinLbl.Font = Enum.Font.GothamBold
+	metaCoinLbl.TextSize = 12
+	metaCoinLbl.TextXAlignment = Enum.TextXAlignment.Left
+	metaCoinLbl.TextColor3 = UI.AmberTube
+	metaCoinLbl.ZIndex = 28
+	metaCoinLbl.Text = "🪙 今更士多幣 +0 · 城寨士多 [B] 直購外觀"
+	metaCoinLbl.Parent = metaCoinStrip
+
 	local nextShiftBox = HKNeonTheme.createSignbox(
 		"NextShiftButtonBox",
-		UDim2.new(1, -28, 0, 44),
-		UDim2.new(0, 14, 1, -14),
+		UDim2.new(1, -28, 0, 42),
+		UDim2.new(0, 14, 1, -12),
 		Vector2.new(0, 1),
 		"Jade",
 		ledgerSheet
@@ -406,7 +669,7 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 	nextShiftLbl.TextSize = 15
 	nextShiftLbl.TextColor3 = UI.JadeTube
 	nextShiftLbl.ZIndex = 28
-	nextShiftLbl.Text = "繼續開工 · NEXT SHIFT IN 15s"
+	nextShiftLbl.Text = "繼續開工 · NEXT SHIFT IN 20s"
 	nextShiftLbl.Parent = nextShiftBox
 
 	-- =========================================================================
@@ -431,12 +694,72 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 	specLbl.Text = "天台觀戰中 · SPECTATING — NEXT SHIFT SOON"
 	specLbl.Parent = specBox
 
+	-- =========================================================================
+	-- D. 3D ROOFTOP PODIUM CAMERA ORBIT & RESPONSIVE SCALING
+	-- =========================================================================
+	local podiumCamActive = false
+
+	local function updateResponsiveCeremonyScale()
+		local cam = workspace.CurrentCamera
+		if not cam then
+			return
+		end
+		local vp = cam.ViewportSize
+		local sx = (vp.X - 24) / 876
+		local sy = (vp.Y - 64) / 430
+		ceremonyScale.Scale = math.clamp(math.min(sx, sy), 0.56, 1.0)
+	end
+
+	local function setPodiumCameraEnabled(enabled: boolean)
+		if podiumCamActive == enabled then
+			return
+		end
+		podiumCamActive = enabled
+		local cam = workspace.CurrentCamera
+		if not cam then
+			return
+		end
+		if enabled then
+			cam.CameraType = Enum.CameraType.Scriptable
+		else
+			cam.CameraType = Enum.CameraType.Custom
+		end
+	end
+
+	RunService.RenderStepped:Connect(function()
+		if not podiumCamActive then
+			return
+		end
+		local cam = workspace.CurrentCamera
+		if not cam then
+			return
+		end
+		updateResponsiveCeremonyScale()
+		local t = os.clock()
+		local camPos = Vector3.new(
+			355.0 + math.sin(t * 0.42) * 9.5,
+			135.8 + math.sin(t * 0.85) * 0.6,
+			320.5
+		)
+		cam.CFrame = CFrame.lookAt(camPos, PODIUM_LOOK_AT)
+	end)
+
 	-- Wire Remotes
 	syncMatchState.OnClientEvent:Connect(function(st: Types.MatchStateDTO)
 		local wasVoting = voteOverlay.Visible
+		local inPostShift = (st.phase == "POST_SHIFT")
+
 		voteOverlay.Visible = (st.phase == "VOTING")
-		ledgerOverlay.Visible = (st.phase == "POST_SHIFT")
+		ledgerOverlay.Visible = inPostShift
 		specBox.Visible = (st.phase == "ACTIVE_SHIFT" and localPlayer:GetAttribute("IsSpectator") == true)
+		setPodiumCameraEnabled(inPostShift)
+
+		if not inPostShift and podiumViewOnly then
+			podiumViewOnly = false
+			ceremonyContainer.Visible = true
+			ledgerOverlay.BackgroundTransparency = 0.56
+			togglePodiumCamBtn.Text = "🎥 全景睇天台頒獎台 · PODIUM VIEW"
+		end
 
 		if st.phase == "VOTING" then
 			if not wasVoting then
@@ -447,7 +770,8 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 			cardBadges.SyndicateRelay4v4.Text = `{st.voteCounts.SyndicateRelay4v4} 票`
 			cardBadges.CoOpKaiTakRush.Text = `{st.voteCounts.CoOpKaiTakRush} 票`
 			soloAiNotice.Visible = (#Players:GetPlayers() <= 1)
-		elseif st.phase == "POST_SHIFT" then
+		elseif inPostShift then
+			updateResponsiveCeremonyScale()
 			nextShiftLbl.Text = `繼續開工 · NEXT SHIFT IN {st.phaseRemainingSecs}s`
 		elseif specBox.Visible then
 			specLbl.Text = `天台觀戰中 · NEXT SHIFT VOTE IN {st.phaseRemainingSecs}s`
@@ -455,12 +779,58 @@ function MatchModalsUI.init(parentGui: ScreenGui)
 	end)
 
 	syncShiftSummary.OnClientEvent:Connect(function(sum: Types.ShiftSummaryDTO)
+		updateResponsiveCeremonyScale()
 		HKNeonTheme.playStarterFlicker(ledgerSheet)
+		HKNeonTheme.playStarterFlicker(awardsPanel)
+
 		winnerBanner.Text = `{sum.winnerHeadlineZh} · {sum.winnerHeadlineEn}`
 		kpiValues[1].Text = tostring(sum.myDeliveries)
 		kpiValues[2].Text = string.format("×%.2f", sum.myPeakStreak)
 		kpiValues[3].Text = `${sum.myTotalCash}`
 
+		-- Populate Top 3 Rooftop Podium Cards
+		for idx = 1, 3 do
+			local card = podiumCards[idx]
+			local entry = if sum.podiumTop3 then sum.podiumTop3[idx] else nil
+			if entry then
+				local aiSuffix = if entry.isAI then " [AI]" else ""
+				card.nameLbl.Text = `{entry.displayName}{aiSuffix}`
+				card.statLbl.Text = `${entry.cash} · {entry.deliveries}單`
+			else
+				card.nameLbl.Text = "—"
+				card.statLbl.Text = "$0 · 0單"
+			end
+		end
+
+		-- Populate 5 Glowing Superlative Neon Plaques
+		for idx = 1, 5 do
+			local row = plaqueRows[idx]
+			local sup = if sum.superlatives then sum.superlatives[idx] else nil
+			if sup then
+				local col = tubeAccentColor(UI, sup.tubeStyle)
+				row.frame.Visible = true
+				row.stroke.Color = if sup.didWin then UI.JadeTube else col
+				row.stroke.Thickness = if sup.didWin then 2.4 else 1.3
+				row.titleLbl.TextColor3 = col
+				row.titleLbl.Text = `{sup.icon} {sup.titleZh} · {sup.titleEn}`
+				row.winnerLbl.Text = `{sup.winnerName}  ({sup.statLabel})`
+				row.bonusLbl.TextColor3 = if sup.didWin then UI.JadeTube else UI.AmberTube
+				row.bonusLbl.Text = if sup.didWin
+					then `★ 你 +🪙{sup.metaCoinBonus}`
+					else `+🪙{sup.metaCoinBonus}`
+			else
+				row.frame.Visible = false
+			end
+		end
+
+		-- Populate Meta-Coin & Friend-Bonus Settlement Strip
+		local earnedCoins = sum.metaCoinsEarned or 0
+		local friendPct = sum.friendBonusPct or 0
+		local newBal = sum.newMetaCoinBalance or 0
+		local friendNote = if friendPct > 0 then ` (好友加成 +{friendPct}%)` else ""
+		metaCoinLbl.Text = `🪙 士多幣 +{earnedCoins}{friendNote}  ·  總結餘 ${newBal} [按 B 逛城寨士多]`
+
+		-- Populate Itemized Shift Receipts
 		for _, child in receiptScroll:GetChildren() do
 			child:Destroy()
 		end

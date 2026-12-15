@@ -24,8 +24,12 @@ rokit install   # Installs Rojo 7.4.4, Selene 0.27.1, StyLua 2.0.2
    rojo serve
    ```
 3. In Roblox Studio, open the **Rojo** plugin panel → click **Connect** (`localhost:34872`) → press **Play (`F5`)** (or start a **2–4 Player Local Server** under the *Test* tab)!
-4. **Live Gameplay & Controls Ready (`Phases 0–4 — Gate M4 Alpha`):**
-   - **15s 3-Mode HK Neon Ballot (`MatchModalsUI`):** Vote between **街頭爭霸 Turf Scramble (FFA)**, **4v4 街坊接力 Syndicate Relay** (with `好友同隊 Keep Friends Together`), and **啟德趕貨 Co-Op Kai Tak Rush** (with `35 s` `"On Tea Break" 🍵` AFK detection & dynamic Co-Op quota scaling), followed by the **15s Red→Amber→Jade Tri-Tube Shift Ledger (`收工結算單`)**.
+4. **Live Gameplay & Controls Ready (`Phases 0–5 — Gate M5 Closed Beta`):**
+   - **30-Second Non-Blocking FTUE ("Rookie First Run" — `FTUEController`):** First-time couriers (`LifetimeDeliveries == 0`) get a live Amber-Gold `#ffc56a` Floor Guide Ribbon (`Beam`) leading straight to a guaranteed nearby Green errand (`<= 95 studs`, `+$50` Rookie Bonus + `新丁開張` Badge) with zero blocking text popups.
+   - **15s 3-Mode HK Neon Ballot & 20s Rooftop Podium Ceremony (`MatchModalsUI`):** Vote between **街頭爭霸 Turf Scramble (FFA)**, **4v4 街坊接力 Syndicate Relay** (`好友同隊 Keep Friends Together`), and **啟德趕貨 Co-Op Kai Tak Rush** (`35 s` `"On Tea Break" 🍵` dynamic quota scaling), followed by the **20s 3D Rooftop Podium Ceremony (`Y = 128 studs`)**, **5 Glowing Superlative Neon Plaques (`+🪙50` each)**, and **Red→Amber→Jade Tri-Tube Shift Ledger (`收工結算單`)** + `#crt` Wet-Glass Noir Vignette toggle (`🎞️暗角`).
+   - **100% Deterministic Kowloon Cosmetic Stall (`[B]`) & Session-Locked Meta (`ProfileAndShopService` + `CosmeticShopUI`):**
+     - Press **`[B]`** (`👕 士多`) to browse **12 direct-buy 1987 HK outfits, umbrellas, brass bells & parcel wraps** (`$400–$4,900`, `0%` RNG / `0%` paid lootboxes, `PolicyService`-verified) on a live 3D `ViewportFrame` courier mannequin turntable, plus **2 Zero-P2W Gamepasses** (`VIPCourierPack`, `PrivateServerPartyHost`).
+     - Atomic `ProfileStore`-pattern session locking (`UpdateAsync` + `ActiveSessionJobId` + `game:BindToClose`), **`SocialService` `+10%..+30%` Friend Squad Meta-Coin Bonus**, physical 3D **Yamen Courtyard `OrderedDataStore` Split-Flap Boards**, **10 Milestone Badges**, **211-row `EN`/`ZH`/`JA` `LocalizationTable`**, and **9 `AnalyticsService` telemetry funnels**.
    - **1-Player Cold-Start AI Courier Rivals (`AICourierController`):** Solo servers automatically spawn **細郭 Little Kwok**, **梅姐 Auntie May**, and **阿標 Ah Piu** navigating real streets & rooftop skybridges via 3D A* and hot-swapping out when real players join.
    - **Competitive Order-Snatching (`[Q]` Dibs Bell + `1.6 s` Counter Showdowns):**
      - `60 s` rotating **Hot-Street Rush Waves (`🔥`)** concentrate `60%` of high-tier spawns and highlight the active Rush Sector on the 3D Radar.
@@ -54,22 +58,22 @@ rokit install   # Installs Rojo 7.4.4, Selene 0.27.1, StyLua 2.0.2
 2. **Phase 1A Kwong Ming Vertical Slice & 8 Core Trim Sheets:** Run [`tools/blender_vertical_slice_setup.py`](./tools/blender_vertical_slice_setup.py) (`TRIM_01..08` + `-- --bake-trims`).
 3. **Phase 2A Remaining 6 Trim Sheets (`14` Total), Modular Kits, `KCB` Fleet & 22 Micro-Rimmed Parcels:** Run [`tools/blender_modular_kits_and_props.py`](./tools/blender_modular_kits_and_props.py) (add `-- --export-props` to batch-export FBX kits/fleet/parcels).
 4. **Phase 3A Clearance Sync & 1-Click 12-Sector Super-Mesh Bake:** Run [`tools/blender_sync_clearances_and_bake.py`](./tools/blender_sync_clearances_and_bake.py) (`-- --export-fbx`) to sync all Phase 3 sockets, seal `0.91-stud` party-wall seams in `CollisionShell`, and export `blender_exports/Sector_01..12.fbx`.
-5. **Phase 4A Greybox-to-Super-Mesh Place Swap & Streaming Audit:** Run [`tools/verify_alpha_world_streaming.py`](./tools/verify_alpha_world_streaming.py) (`--swap-supermeshes manifest.json` or `--verify-only`) confirming `701` total runtime parts (`< 1,200` budget) and `~254 MB` mobile RAM (`< 400 MB` budget).
+5. **Phase 4A Greybox-to-Super-Mesh Place Swap & Streaming Audit:** Run [`tools/verify_alpha_world_streaming.py`](./tools/verify_alpha_world_streaming.py) (`--swap-supermeshes manifest.json` or `--verify-only`) confirming `708` total runtime parts (`< 1,200` budget) and `~254 MB` mobile RAM (`< 400 MB` budget).
 
 ---
 
-## Repository Structure (`Phases 0–4 — Gate M4 Alpha Complete`)
+## Repository Structure (`Phases 0–5 — Gate M5 Closed Beta Complete`)
 
 | Path | Purpose |
 | :--- | :--- |
 | [`docs/MASTER_PLAN.md`](./docs/MASTER_PLAN.md) | Complete `v1.5` Master Game Design, *City of Darkness* 3D Spec, HK Neon UI Spec & 16-Week PM Build Plan + `docs/assets/*.jpg` concept art. |
 | [`default.project.json`](./default.project.json) | Rojo 7 project mapping `src/shared`, `src/server`, and `src/client`. |
 | [`places/WalledCity_Greybox.rbxlx`](./places/WalledCity_Greybox.rbxlx) | Turnkey 289-Lot Roblox Studio place file (`806` static parts, Kwong Ming neon signs & mirror puddles, `Future` `ShadowSoftness = 0.18`, `StreamingTargetRadius = 1024`). |
-| [`src/shared/`](./src/shared) | `--!strict` Luau `Constants`, `Types`, `NavGraphPathfinder` (`< 0.2 ms` binary `buffer` 3D A*), and auto-generated compliant `Config/*.luau` modules. |
-| [`src/server/`](./src/server) | `MatchManager`, `DiurnalAndWeatherService` (`24h` clock, 4-weather monsoon, lightning, callouts), `OrderManager`, `GadgetAndPrankService`, `RelayAndTandemService`, `AICourierController`, & `CollisionGroupService`. |
-| [`src/client/`](./src/client) | `WorldSectorAndShopController` (`SHOP_HOURS` shutters & puddles), `AtmosphereController`, `BulkCrowdAndTrafficController` (`32` NPCs + `KCB` fleet + `747`), `AudioAndVoiceController` (New Audio API `LowPass` rain + Doppler), `CalloutWheelUI` (`[V]`), `MatchModalsUI`, `ShowdownAndDibsUI`, `GadgetAndVendingUI`, `RelayAndTandemUI`, `PromptArbiter`, `ArchitecturalRadar`, `GuidanceController`, `FutureLightPooler`, `SmartAlleyCam`, `HKNeonTheme`. |
-| [`data/compliant/`](./data/compliant) | Sanitized standalone JSON data snapshot + `Localization_EN_ZH_JA.csv` (`202` rows ready for Roblox `LocalizationTable` import). |
-| [`tools/`](./tools) | `export_roblox_data.py`, `build_navgraph.py`, `build_studio_greybox.py`, `blender_build_city_layout.py`, `blender_vertical_slice_setup.py`, `blender_modular_kits_and_props.py`, `blender_export_sectors.py`, `blender_sync_clearances_and_bake.py`, `verify_alpha_world_streaming.py`. |
+| [`src/shared/`](./src/shared) | `--!strict` Luau `Constants`, `Types`, `CosmeticCatalogConfig` (`12` direct-buy items, `2` zero-P2W passes, `5` superlatives, `10` badges), `NavGraphPathfinder` (`< 0.2 ms` binary `buffer` 3D A*), and auto-generated compliant `Config/*.luau` modules (`LocalizationEntriesConfig` `211` rows). |
+| [`src/server/`](./src/server) | `ProfileAndShopService` (`ProfileStore` session locks, `PolicyService` zero-RNG shop, Yamen Split-Flap boards, 3D Rooftop Podium, `10` Badges & `9` `AnalyticsService` funnels), `LocalizationSetupService`, `MatchManager`, `DiurnalAndWeatherService`, `OrderManager`, `GadgetAndPrankService`, `RelayAndTandemService`, `AICourierController`, & `CollisionGroupService`. |
+| [`src/client/`](./src/client) | `FTUEController` (30s Amber Guide Ribbon), `CosmeticShopUI` (`[B]` 3D `ViewportFrame` stall & badge toasts), `MatchModalsUI` (20s Rooftop Podium Camera + 5 Superlative Plaques + Tri-Tube Shift Ledger), `HKNeonTheme` (`#crt` Wet-Glass Vignette), `WorldSectorAndShopController`, `AtmosphereController`, `BulkCrowdAndTrafficController`, `AudioAndVoiceController`, `CalloutWheelUI` (`[V]`), `ShowdownAndDibsUI`, `GadgetAndVendingUI`, `RelayAndTandemUI`, `PromptArbiter`, `ArchitecturalRadar`, `GuidanceController`, `FutureLightPooler`, `SmartAlleyCam`. |
+| [`data/compliant/`](./data/compliant) | Sanitized standalone JSON data snapshot + `Localization_EN_ZH_JA.csv` (`211` trilingual `EN`/`ZH`/`JA` rows hydrated into `LocalizationService`). |
+| [`tools/`](./tools) | `export_roblox_data.py`, `build_navgraph.py`, `build_studio_greybox.py`, `blender_build_city_layout.py`, `blender_vertical_slice_setup.py`, `blender_modular_kits_and_props.py`, `blender_export_sectors.py`, `blender_sync_clearances_and_bake.py`, `verify_alpha_world_streaming.py`, `verify_phase5_beta_gate.py`. |
 
 ---
 
@@ -80,4 +84,5 @@ python3 tools/build_navgraph.py --verify-only
 python3 tools/build_studio_greybox.py --verify-only
 python3 tools/blender_sync_clearances_and_bake.py --verify-only
 python3 tools/verify_alpha_world_streaming.py --verify-only
+python3 tools/verify_phase5_beta_gate.py
 ```

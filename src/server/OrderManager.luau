@@ -18,6 +18,7 @@ local DeliveryConfig = require(ConfigFolder:WaitForChild("DeliveryConfig"))
 local NavMarkersConfig = require(ConfigFolder:WaitForChild("NavMarkersConfig"))
 
 local CollisionGroupService = require(script.Parent:WaitForChild("CollisionGroupService"))
+local ProfileAndShopService = require(script.Parent:WaitForChild("ProfileAndShopService"))
 
 local OrderManager = {}
 
@@ -1054,6 +1055,91 @@ function OrderManager.grantLateJoinStarterPack(player: Player)
 	})
 end
 
+-- Task P5.2: Guarantees a rookie courier (LifetimeDeliveries == 0) has an easy short-alley Green slip <= 95 studs away
+function OrderManager.ensureRookieGreenSlipNear(originPos: Vector3)
+	if not matchActive then
+		return
+	end
+	for _, slip in worldSlips do
+		if slip.tier == "green" and (slip.pickupPos - originPos).Magnitude <= 105.0 then
+			return
+		end
+	end
+
+	local shops = NavMarkersConfig.shops :: { any }
+	local busyShops: { [string]: boolean } = {}
+	for _, s in worldSlips do
+		busyShops[s.pickupShopId] = true
+	end
+
+	local bestShop: any = nil
+	local bestDist = math.huge
+	for _, cand in shops do
+		if not busyShops[cand.shopId] then
+			local d = (Vector3.new(cand.xSt, cand.ySt, cand.zSt) - originPos).Magnitude
+			if d < bestDist then
+				bestDist = d
+				bestShop = cand
+			end
+		end
+	end
+	if not bestShop then
+		return
+	end
+
+	local pickupPos = Vector3.new(bestShop.xSt, bestShop.ySt, bestShop.zSt)
+	local dropShop: any = nil
+	local bestDropErr = math.huge
+	for _, cand in shops do
+		if cand.shopId ~= bestShop.shopId then
+			local d = (Vector3.new(cand.xSt, cand.ySt, cand.zSt) - pickupPos).Magnitude
+			local err = math.abs(d - 95.0)
+			if err < bestDropErr then
+				bestDropErr = err
+				dropShop = cand
+			end
+		end
+	end
+	if not dropShop then
+		return
+	end
+
+	local itemKey, itemMeta = pickCargoForShopKind(bestShop.kind)
+	nextOrderSeq += 1
+	local orderId = string.format("ORD_%04d", nextOrderSeq)
+	local dropPos = Vector3.new(dropShop.xSt, dropShop.ySt, dropShop.zSt)
+
+	local rookieSlip: Types.WorldSlipDTO = {
+		orderId = orderId,
+		itemKey = itemKey,
+		titleZh = tostring(itemMeta.zh),
+		titleEn = tostring(itemMeta.en),
+		tier = "green",
+		slotsRequired = 1,
+		pickupShopId = bestShop.shopId,
+		pickupSector = bestShop.sector,
+		pickupZone = tostring(bestShop.zone),
+		dropoffId = dropShop.shopId,
+		dropoffSector = dropShop.sector,
+		dropoffIsRoof = false,
+		pickupPos = pickupPos,
+		dropoffPos = dropPos,
+		baseFare = 24,
+		routeBonus = 0,
+		windowSecs = 55,
+		rainSensitive = false,
+		itemCost = 6,
+		spawnedAt = workspace:GetServerTimeNow(),
+		dibsOwnerName = nil,
+		dibsExpiresAt = nil,
+		isRushBoosted = false,
+	}
+
+	worldSlips[orderId] = rookieSlip
+	createOrRefreshBeacon(rookieSlip)
+	broadcastWorldSlips()
+end
+
 function OrderManager.setRushDistrict(zoneId: string, sectorId: string)
 	currentRushZone = zoneId
 	currentRushSector = sectorId
@@ -1188,10 +1274,15 @@ local function handleDeliverOrder(player: Player)
 			local fullPayout = math.round((ord.baseFare + ord.routeBonus + speedTip) * combinedMult)
 
 			st.deliveriesCompleted += 1
-			st.lifetimeDeliveries += 1
-			if st.lifetimeDeliveries == 1 then
+			local persistedLifetime = tonumber(player:GetAttribute("LifetimeDeliveries")) or st.lifetimeDeliveries
+			st.lifetimeDeliveries = persistedLifetime + 1
+			if persistedLifetime == 0 then
 				fullPayout += 50
 			end
+			if ord.dropoffIsRoof then
+				player:SetAttribute("ShiftRoofActions", (tonumber(player:GetAttribute("ShiftRoofActions")) or 0) + 2)
+			end
+			ProfileAndShopService.recordDeliveryCompleted(player, ord)
 
 			st.streakIndex = math.min(#STREAK_STEPS, st.streakIndex + 1)
 			local nextStreak = STREAK_STEPS[st.streakIndex]
@@ -1322,6 +1413,7 @@ local function handleUseStairPortal(player: Player, stairIdRaw: unknown)
 			if (root.Position - groundPos).Magnitude <= 15.0 then
 				st.lastPortalClock = now
 				root.CFrame = CFrame.new(roofPos)
+				player:SetAttribute("ShiftRoofActions", (tonumber(player:GetAttribute("ShiftRoofActions")) or 0) + 1)
 				orderFeedbackRemote:FireClient(player, {
 					kind = "PORTAL_ROOF",
 					cashDelta = 0,
@@ -1488,6 +1580,12 @@ function OrderManager.init(remotesFolder: Folder)
 					-- Award contested parcel to Winner
 					if winner.player then
 						awardSlipToHuman(winner.player, sd.slip, true)
+						winner.player:SetAttribute(
+							"ShiftShowdownWins",
+							(tonumber(winner.player:GetAttribute("ShiftShowdownWins")) or 0) + 1
+						)
+						ProfileAndShopService.awardMilestoneBadge(winner.player, "CounterShowdownVictor")
+						ProfileAndShopService.logFunnelEvent(winner.player, "RushDistrict_ShowdownRate", 1)
 					elseif winner.isAI and aiWonSlipCallbacks[winner.key] then
 						aiWonSlipCallbacks[winner.key](slipToActiveOrder(sd.slip))
 					end

@@ -139,4 +139,56 @@ function HKNeonTheme.playStarterFlicker(signbox: Frame)
 	end)
 end
 
+-- Task P5.1 / Section 5.1.6: Optional 1987 Wet-Glass Noir Edge Vignette (`#crt` adaptation; Off on <750px handsets)
+function HKNeonTheme.createWetGlassVignette(parentGui: ScreenGui): Frame
+	local vignette = Instance.new("Frame")
+	vignette.Name = "WetGlassNoirVignette"
+	vignette.Size = UDim2.fromScale(1, 1)
+	vignette.BackgroundTransparency = 1
+	vignette.BorderSizePixel = 0
+	vignette.Active = false
+	vignette.ZIndex = 1
+	vignette.Parent = parentGui
+
+	local edgeStroke = Instance.new("UIStroke")
+	edgeStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edgeStroke.Color = Color3.fromHex("#060404")
+	edgeStroke.Thickness = 22
+	edgeStroke.Transparency = 0.52
+	edgeStroke.Parent = vignette
+
+	local cam = workspace.CurrentCamera
+	local vp = if cam then cam.ViewportSize else Vector2.new(1280, 720)
+	local isCompactHandset = math.min(vp.X, vp.Y) < 750
+	vignette.Visible = not isCompactHandset
+
+	-- Subtle toggle pill in bottom-left margin so PC/Console/Mobile players can toggle `#crt` noir bezel anytime
+	local toggleBtn = Instance.new("TextButton")
+	toggleBtn.Name = "VignetteTogglePill"
+	toggleBtn.Size = UDim2.fromOffset(66, 22)
+	toggleBtn.Position = UDim2.new(0, 272, 1, -24)
+	toggleBtn.AnchorPoint = Vector2.new(0, 1)
+	toggleBtn.BackgroundColor3 = UI.IronHousing
+	toggleBtn.BackgroundTransparency = 0.18
+	toggleBtn.BorderSizePixel = 0
+	toggleBtn.Font = Enum.Font.GothamBold
+	toggleBtn.TextSize = 10
+	toggleBtn.TextColor3 = if vignette.Visible then UI.BrassKicker else UI.IronDivider
+	toggleBtn.Text = if vignette.Visible then "🎞️暗角 ON" else "🎞️暗角 OFF"
+	toggleBtn.Parent = parentGui
+
+	local pillStroke = Instance.new("UIStroke")
+	pillStroke.Color = UI.IronDivider
+	pillStroke.Thickness = 1
+	pillStroke.Parent = toggleBtn
+
+	toggleBtn.Activated:Connect(function()
+		vignette.Visible = not vignette.Visible
+		toggleBtn.TextColor3 = if vignette.Visible then UI.BrassKicker else UI.IronDivider
+		toggleBtn.Text = if vignette.Visible then "🎞️暗角 ON" else "🎞️暗角 OFF"
+	end)
+
+	return vignette
+end
+
 return table.freeze(HKNeonTheme)

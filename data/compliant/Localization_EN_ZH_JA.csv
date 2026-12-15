@@ -201,3 +201,12 @@ hud.nextShift,WalledCityExpress.Multiplayer,NEXT SHIFT,NEXT SHIFT,繼續開工 �
 mode.ffa,WalledCityExpress.Multiplayer,TURF SCRAMBLE (FFA),TURF SCRAMBLE (FFA),街頭爭霸 · TURF SCRAMBLE,縄張り争奪戦
 mode.relay4v4,WalledCityExpress.Multiplayer,4v4 SYNDICATE RELAY,4v4 SYNDICATE RELAY,4v4 街坊接力 · SYNDICATE RELAY,4v4 街坊リレー
 mode.coop,WalledCityExpress.Multiplayer,CO-OP KAI TAK RUSH,CO-OP KAI TAK RUSH,啟德趕貨 · KAI TAK RUSH,啓徳ラッシュ協力
+ftue.stepClaim,WalledCityExpress.Multiplayer,1. Follow the Amber Ribbon & hold [F] to claim!,1. Follow the Amber Ribbon & hold [F] to claim!,① 跟住金光帶去舖頭按住 [F] 接單！,① 金のリボンを辿って[F]長押しで受注！
+ftue.stepDeliver,WalledCityExpress.Multiplayer,2. Follow the Ribbon & tap [F] to deliver!,2. Follow the Ribbon & tap [F] to deliver!,② 跟住金光帶送貨按 [F] 交收！,② リボンを辿って[F]で配達完了！
+ftue.rookieBonus,WalledCityExpress.Multiplayer,ROOKIE FIRST RUN +$50! Multi-slot unlocked!,ROOKIE FIRST RUN +$50! Multi-slot unlocked!,新丁開張獎金 +$50！解鎖多格疊單！,新人初配達ボーナス +$50！複数枠解放！
+award.kingOfKowloon,WalledCityExpress.Multiplayer,KING OF KOWLOON,KING OF KOWLOON,城寨送貨王,九龍配達王
+award.rooftopSprinter,WalledCityExpress.Multiplayer,ROOFTOP SPRINTER,ROOFTOP SPRINTER,天台飛毛腿,屋上韋駄天
+award.brotherhoodSavior,WalledCityExpress.Multiplayer,BROTHERHOOD SAVIOR,BROTHERHOOD SAVIOR,義氣救貨手,義理のリレー職人
+award.showdownAce,WalledCityExpress.Multiplayer,SHOWDOWN ACE,SHOWDOWN ACE,街頭搶單霸,注文争奪エース
+award.alleyTrickster,WalledCityExpress.Multiplayer,ALLEY TRICKSTER,ALLEY TRICKSTER,橫巷整蠱王,路地裏いたずら王
+shop.header,WalledCityExpress.Multiplayer,KOWLOON STALL · DIRECT COSMETICS (0% RNG),KOWLOON STALL · DIRECT COSMETICS (0% RNG),城寨士多 · 外觀直購檔 (零抽獎),城砦売店 · 外観直販 (ガチャなし)
