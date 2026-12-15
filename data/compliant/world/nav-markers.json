@@ -1,0 +1,2140 @@
+{
+  "shops": [
+    {
+      "shopId": "Shop_01",
+      "lotId": 1,
+      "sector": "Sector_01",
+      "zone": "core",
+      "kind": "bbq",
+      "face": "N",
+      "nodeId": 2486,
+      "xSt": 75.23,
+      "ySt": 0.0,
+      "zSt": -2.27,
+      "xM": 21.495,
+      "zM": -0.65
+    },
+    {
+      "shopId": "Shop_02",
+      "lotId": 2,
+      "sector": "Sector_01",
+      "zone": "core",
+      "kind": "herbal",
+      "face": "N",
+      "nodeId": 2487,
+      "xSt": 100.61,
+      "ySt": 0.0,
+      "zSt": -2.27,
+      "xM": 28.745,
+      "zM": -0.65
+    },
+    {
+      "shopId": "Shop_03",
+      "lotId": 3,
+      "sector": "Sector_01",
+      "zone": "core",
+      "kind": "rice",
+      "face": "N",
+      "nodeId": 2488,
+      "xSt": 125.98,
+      "ySt": 0.0,
+      "zSt": -2.27,
+      "xM": 35.995,
+      "zM": -0.65
+    },
+    {
+      "shopId": "Shop_04",
+      "lotId": 4,
+      "sector": "Sector_01",
+      "zone": "core",
+      "kind": "noodle",
+      "face": "N",
+      "nodeId": 2489,
+      "xSt": 151.39,
+      "ySt": 0.0,
+      "zSt": -2.27,
+      "xM": 43.255,
+      "zM": -0.65
+    },
+    {
+      "shopId": "Shop_05",
+      "lotId": 6,
+      "sector": "Sector_03",
+      "zone": "core",
+      "kind": "fishball",
+      "face": "N",
+      "nodeId": 2490,
+      "xSt": 441.23,
+      "ySt": 0.0,
+      "zSt": -2.27,
+      "xM": 126.065,
+      "zM": -0.65
+    },
+    {
+      "shopId": "Shop_06",
+      "lotId": 7,
+      "sector": "Sector_04",
+      "zone": "core",
+      "kind": "claypot",
+      "face": "N",
+      "nodeId": 2491,
+      "xSt": 617.96,
+      "ySt": 0.0,
+      "zSt": -2.27,
+      "xM": 176.56,
+      "zM": -0.65
+    },
+    {
+      "shopId": "Shop_07",
+      "lotId": 8,
+      "sector": "Sector_04",
+      "zone": "core",
+      "kind": "teahouse",
+      "face": "W",
+      "nodeId": 2492,
+      "xSt": 601.48,
+      "ySt": 0.0,
+      "zSt": 27.79,
+      "xM": 171.85,
+      "zM": 7.94
+    },
+    {
+      "shopId": "Shop_08",
+      "lotId": 9,
+      "sector": "Sector_04",
+      "zone": "core",
+      "kind": "chessclub",
+      "face": "E",
+      "nodeId": 2493,
+      "xSt": 663.77,
+      "ySt": 0.0,
+      "zSt": 8.96,
+      "xM": 189.65,
+      "zM": 2.56
+    },
+    {
+      "shopId": "Shop_09",
+      "lotId": 10,
+      "sector": "Sector_04",
+      "zone": "core",
+      "kind": "cafe",
+      "face": "E",
+      "nodeId": 2494,
+      "xSt": 663.77,
+      "ySt": 0.0,
+      "zSt": 27.79,
+      "xM": 189.65,
+      "zM": 7.94
+    },
+    {
+      "shopId": "Shop_10",
+      "lotId": 15,
+      "sector": "Sector_02",
+      "zone": "core",
+      "kind": "grocery",
+      "face": "N",
+      "nodeId": 2495,
+      "xSt": 199.27,
+      "ySt": 0.0,
+      "zSt": 2.98,
+      "xM": 56.935,
+      "zM": 0.85
+    },
+    {
+      "shopId": "Shop_11",
+      "lotId": 16,
+      "sector": "Sector_02",
+      "zone": "core",
+      "kind": "tofu",
+      "face": "S",
+      "nodeId": 2496,
+      "xSt": 199.27,
+      "ySt": 0.0,
+      "zSt": 44.27,
+      "xM": 56.935,
+      "zM": 12.65
+    },
+    {
+      "shopId": "Shop_12",
+      "lotId": 17,
+      "sector": "Sector_02",
+      "zone": "core",
+      "kind": "candy",
+      "face": "N",
+      "nodeId": 2497,
+      "xSt": 220.73,
+      "ySt": 0.0,
+      "zSt": 2.98,
+      "xM": 63.065,
+      "zM": 0.85
+    },
+    {
+      "shopId": "Shop_13",
+      "lotId": 18,
+      "sector": "Sector_02",
+      "zone": "core",
+      "kind": "pharmacy",
+      "face": "S",
+      "nodeId": 2498,
+      "xSt": 220.73,
+      "ySt": 0.0,
+      "zSt": 44.27,
+      "xM": 63.065,
+      "zM": 12.65
+    },
+    {
+      "shopId": "Shop_14",
+      "lotId": 19,
+      "sector": "Sector_03",
+      "zone": "core",
+      "kind": "dentist",
+      "face": "S",
+      "nodeId": 2499,
+      "xSt": 473.71,
+      "ySt": 0.0,
+      "zSt": 23.28,
+      "xM": 135.345,
+      "zM": 6.65
+    },
+    {
+      "shopId": "Shop_15",
+      "lotId": 20,
+      "sector": "Sector_03",
+      "zone": "core",
+      "kind": "hardware",
+      "face": "S",
+      "nodeId": 2500,
+      "xSt": 498.03,
+      "ySt": 0.0,
+      "zSt": 23.28,
+      "xM": 142.295,
+      "zM": 6.65
+    },
+    {
+      "shopId": "Shop_16",
+      "lotId": 21,
+      "sector": "Sector_03",
+      "zone": "core",
+      "kind": "electrical",
+      "face": "S",
+      "nodeId": 2501,
+      "xSt": 522.36,
+      "ySt": 0.0,
+      "zSt": 23.28,
+      "xM": 149.245,
+      "zM": 6.65
+    },
+    {
+      "shopId": "Shop_17",
+      "lotId": 59,
+      "sector": "Sector_05",
+      "zone": "west",
+      "kind": "bbq",
+      "face": "W",
+      "nodeId": 2502,
+      "xSt": -2.27,
+      "ySt": 0.0,
+      "zSt": 146.62,
+      "xM": -0.65,
+      "zM": 41.89
+    },
+    {
+      "shopId": "Shop_18",
+      "lotId": 60,
+      "sector": "Sector_05",
+      "zone": "west",
+      "kind": "herbal",
+      "face": "W",
+      "nodeId": 2503,
+      "xSt": -2.27,
+      "ySt": 0.0,
+      "zSt": 173.63,
+      "xM": -0.65,
+      "zM": 49.61
+    },
+    {
+      "shopId": "Shop_19",
+      "lotId": 61,
+      "sector": "Sector_05",
+      "zone": "west",
+      "kind": "rice",
+      "face": "W",
+      "nodeId": 2504,
+      "xSt": -2.27,
+      "ySt": 0.0,
+      "zSt": 200.66,
+      "xM": -0.65,
+      "zM": 57.33
+    },
+    {
+      "shopId": "Shop_20",
+      "lotId": 62,
+      "sector": "Sector_05",
+      "zone": "west",
+      "kind": "noodle",
+      "face": "W",
+      "nodeId": 2505,
+      "xSt": -2.27,
+      "ySt": 0.0,
+      "zSt": 227.67,
+      "xM": -0.65,
+      "zM": 65.05
+    },
+    {
+      "shopId": "Shop_21",
+      "lotId": 85,
+      "sector": "Sector_08",
+      "zone": "shing",
+      "kind": "fishball",
+      "face": "W",
+      "nodeId": 2506,
+      "xSt": 638.23,
+      "ySt": 0.0,
+      "zSt": 161.79,
+      "xM": 182.35,
+      "zM": 46.225
+    },
+    {
+      "shopId": "Shop_22",
+      "lotId": 88,
+      "sector": "Sector_08",
+      "zone": "core",
+      "kind": "claypot",
+      "face": "E",
+      "nodeId": 2507,
+      "xSt": 737.27,
+      "ySt": 0.0,
+      "zSt": 141.73,
+      "xM": 210.65,
+      "zM": 40.495
+    },
+    {
+      "shopId": "Shop_23",
+      "lotId": 89,
+      "sector": "Sector_08",
+      "zone": "core",
+      "kind": "teahouse",
+      "face": "W",
+      "nodeId": 2508,
+      "xSt": 711.73,
+      "ySt": 0.0,
+      "zSt": 167.14,
+      "xM": 203.35,
+      "zM": 47.755
+    },
+    {
+      "shopId": "Shop_24",
+      "lotId": 90,
+      "sector": "Sector_08",
+      "zone": "core",
+      "kind": "chessclub",
+      "face": "W",
+      "nodeId": 2509,
+      "xSt": 711.73,
+      "ySt": 0.0,
+      "zSt": 192.52,
+      "xM": 203.35,
+      "zM": 55.005
+    },
+    {
+      "shopId": "Shop_25",
+      "lotId": 101,
+      "sector": "Sector_07",
+      "zone": "kwong",
+      "kind": "cafe",
+      "face": "W",
+      "nodeId": 2510,
+      "xSt": 491.22,
+      "ySt": 0.0,
+      "zSt": 147.23,
+      "xM": 140.35,
+      "zM": 42.065
+    },
+    {
+      "shopId": "Shop_26",
+      "lotId": 103,
+      "sector": "Sector_07",
+      "zone": "kwong",
+      "kind": "grocery",
+      "face": "E",
+      "nodeId": 2511,
+      "xSt": 532.52,
+      "ySt": 0.0,
+      "zSt": 147.23,
+      "xM": 152.15,
+      "zM": 42.065
+    },
+    {
+      "shopId": "Shop_27",
+      "lotId": 113,
+      "sector": "Sector_07",
+      "zone": "kwong",
+      "kind": "tofu",
+      "face": "W",
+      "nodeId": 2512,
+      "xSt": 433.47,
+      "ySt": 0.0,
+      "zSt": 152.63,
+      "xM": 123.85,
+      "zM": 43.61
+    },
+    {
+      "shopId": "Shop_28",
+      "lotId": 114,
+      "sector": "Sector_07",
+      "zone": "kwong",
+      "kind": "candy",
+      "face": "W",
+      "nodeId": 2513,
+      "xSt": 433.47,
+      "ySt": 0.0,
+      "zSt": 177.66,
+      "xM": 123.85,
+      "zM": 50.76
+    },
+    {
+      "shopId": "Shop_29",
+      "lotId": 119,
+      "sector": "Sector_11",
+      "zone": "chun",
+      "kind": "pharmacy",
+      "face": "W",
+      "nodeId": 2514,
+      "xSt": 433.47,
+      "ySt": 0.0,
+      "zSt": 302.93,
+      "xM": 123.85,
+      "zM": 86.55
+    },
+    {
+      "shopId": "Shop_30",
+      "lotId": 127,
+      "sector": "Sector_11",
+      "zone": "chun",
+      "kind": "dentist",
+      "face": "S",
+      "nodeId": 2515,
+      "xSt": 463.54,
+      "ySt": 0.0,
+      "zSt": 317.28,
+      "xM": 132.44,
+      "zM": 90.65
+    },
+    {
+      "shopId": "Shop_31",
+      "lotId": 134,
+      "sector": "Sector_06",
+      "zone": "well",
+      "kind": "hardware",
+      "face": "S",
+      "nodeId": 2516,
+      "xSt": 188.77,
+      "ySt": 0.0,
+      "zSt": 180.78,
+      "xM": 53.935,
+      "zM": 51.65
+    },
+    {
+      "shopId": "Shop_32",
+      "lotId": 135,
+      "sector": "Sector_06",
+      "zone": "well",
+      "kind": "electrical",
+      "face": "S",
+      "nodeId": 2517,
+      "xSt": 210.23,
+      "ySt": 0.0,
+      "zSt": 180.78,
+      "xM": 60.065,
+      "zM": 51.65
+    },
+    {
+      "shopId": "Shop_33",
+      "lotId": 138,
+      "sector": "Sector_06",
+      "zone": "core",
+      "kind": "bbq",
+      "face": "N",
+      "nodeId": 2518,
+      "xSt": 241.5,
+      "ySt": 0.0,
+      "zSt": 160.47,
+      "xM": 69.0,
+      "zM": 45.85
+    },
+    {
+      "shopId": "Shop_34",
+      "lotId": 139,
+      "sector": "Sector_06",
+      "zone": "well",
+      "kind": "herbal",
+      "face": "S",
+      "nodeId": 2519,
+      "xSt": 241.5,
+      "ySt": 0.0,
+      "zSt": 201.78,
+      "xM": 69.0,
+      "zM": 57.65
+    },
+    {
+      "shopId": "Shop_35",
+      "lotId": 164,
+      "sector": "Sector_09",
+      "zone": "west",
+      "kind": "rice",
+      "face": "W",
+      "nodeId": 2520,
+      "xSt": 13.47,
+      "ySt": 0.0,
+      "zSt": 284.27,
+      "xM": 3.85,
+      "zM": 81.22
+    },
+    {
+      "shopId": "Shop_36",
+      "lotId": 165,
+      "sector": "Sector_09",
+      "zone": "west",
+      "kind": "noodle",
+      "face": "S",
+      "nodeId": 2521,
+      "xSt": 23.62,
+      "ySt": 0.0,
+      "zSt": 327.78,
+      "xM": 6.75,
+      "zM": 93.65
+    },
+    {
+      "shopId": "Shop_37",
+      "lotId": 180,
+      "sector": "Sector_12",
+      "zone": "core",
+      "kind": "fishball",
+      "face": "E",
+      "nodeId": 2522,
+      "xSt": 705.77,
+      "ySt": 0.0,
+      "zSt": 288.17,
+      "xM": 201.65,
+      "zM": 82.335
+    },
+    {
+      "shopId": "Shop_38",
+      "lotId": 190,
+      "sector": "Sector_09",
+      "zone": "szkung",
+      "kind": "claypot",
+      "face": "W",
+      "nodeId": 2523,
+      "xSt": 55.48,
+      "ySt": 0.0,
+      "zSt": 285.04,
+      "xM": 15.85,
+      "zM": 81.44
+    },
+    {
+      "shopId": "Shop_39",
+      "lotId": 194,
+      "sector": "Sector_09",
+      "zone": "lane",
+      "kind": "teahouse",
+      "face": "S",
+      "nodeId": 2524,
+      "xSt": 97.12,
+      "ySt": 0.0,
+      "zSt": 317.28,
+      "xM": 27.75,
+      "zM": 90.65
+    },
+    {
+      "shopId": "Shop_40",
+      "lotId": 196,
+      "sector": "Sector_11",
+      "zone": "chun",
+      "kind": "chessclub",
+      "face": "E",
+      "nodeId": 2525,
+      "xSt": 548.27,
+      "ySt": 0.0,
+      "zSt": 294.23,
+      "xM": 156.65,
+      "zM": 84.065
+    },
+    {
+      "shopId": "Shop_41",
+      "lotId": 204,
+      "sector": "Sector_12",
+      "zone": "chun",
+      "kind": "cafe",
+      "face": "W",
+      "nodeId": 2526,
+      "xSt": 554.23,
+      "ySt": 0.0,
+      "zSt": 299.48,
+      "xM": 158.35,
+      "zM": 85.565
+    },
+    {
+      "shopId": "Shop_42",
+      "lotId": 206,
+      "sector": "Sector_12",
+      "zone": "chun",
+      "kind": "grocery",
+      "face": "S",
+      "nodeId": 2527,
+      "xSt": 588.23,
+      "ySt": 0.0,
+      "zSt": 312.03,
+      "xM": 168.065,
+      "zM": 89.15
+    },
+    {
+      "shopId": "Shop_43",
+      "lotId": 208,
+      "sector": "Sector_12",
+      "zone": "shing",
+      "kind": "tofu",
+      "face": "S",
+      "nodeId": 2528,
+      "xSt": 619.5,
+      "ySt": 0.0,
+      "zSt": 306.78,
+      "xM": 177.0,
+      "zM": 87.65
+    },
+    {
+      "shopId": "Shop_44",
+      "lotId": 214,
+      "sector": "Sector_10",
+      "zone": "well",
+      "kind": "candy",
+      "face": "E",
+      "nodeId": 2529,
+      "xSt": 201.78,
+      "ySt": 0.0,
+      "zSt": 294.0,
+      "xM": 57.65,
+      "zM": 84.0
+    },
+    {
+      "shopId": "Shop_45",
+      "lotId": 215,
+      "sector": "Sector_10",
+      "zone": "well",
+      "kind": "pharmacy",
+      "face": "W",
+      "nodeId": 2530,
+      "xSt": 212.97,
+      "ySt": 0.0,
+      "zSt": 297.71,
+      "xM": 60.85,
+      "zM": 85.06
+    },
+    {
+      "shopId": "Shop_46",
+      "lotId": 216,
+      "sector": "Sector_10",
+      "zone": "chun",
+      "kind": "dentist",
+      "face": "W",
+      "nodeId": 2531,
+      "xSt": 212.97,
+      "ySt": 0.0,
+      "zSt": 316.54,
+      "xM": 60.85,
+      "zM": 90.44
+    },
+    {
+      "shopId": "Shop_47",
+      "lotId": 218,
+      "sector": "Sector_10",
+      "zone": "chun",
+      "kind": "hardware",
+      "face": "N",
+      "nodeId": 2532,
+      "xSt": 246.75,
+      "ySt": 0.0,
+      "zSt": 291.72,
+      "xM": 70.5,
+      "zM": 83.35
+    },
+    {
+      "shopId": "Shop_48",
+      "lotId": 224,
+      "sector": "Sector_11",
+      "zone": "chun",
+      "kind": "electrical",
+      "face": "W",
+      "nodeId": 2533,
+      "xSt": 480.72,
+      "ySt": 0.0,
+      "zSt": 312.38,
+      "xM": 137.35,
+      "zM": 89.25
+    }
+  ],
+  "stairs": [
+    {
+      "stairId": "Stair_01",
+      "lotId": 1,
+      "sector": "Sector_01",
+      "bottomNodeId": 2534,
+      "roofNodeId": 2535,
+      "xSt": 69.12,
+      "zSt": 11.81,
+      "roofYSt": 113.75
+    },
+    {
+      "stairId": "Stair_02",
+      "lotId": 2,
+      "sector": "Sector_01",
+      "bottomNodeId": 2536,
+      "roofNodeId": 2537,
+      "xSt": 102.81,
+      "zSt": 6.56,
+      "roofYSt": 113.75
+    },
+    {
+      "stairId": "Stair_03",
+      "lotId": 3,
+      "sector": "Sector_01",
+      "bottomNodeId": 2538,
+      "roofNodeId": 2539,
+      "xSt": 125.99,
+      "zSt": 6.56,
+      "roofYSt": 113.75
+    },
+    {
+      "stairId": "Stair_04",
+      "lotId": 6,
+      "sector": "Sector_03",
+      "bottomNodeId": 2540,
+      "roofNodeId": 2541,
+      "xSt": 441.11,
+      "zSt": 5.25,
+      "roofYSt": 96.25
+    },
+    {
+      "stairId": "Stair_05",
+      "lotId": 7,
+      "sector": "Sector_04",
+      "bottomNodeId": 2542,
+      "roofNodeId": 2543,
+      "xSt": 618.73,
+      "zSt": 4.48,
+      "roofYSt": 87.5
+    },
+    {
+      "stairId": "Stair_06",
+      "lotId": 8,
+      "sector": "Sector_04",
+      "bottomNodeId": 2544,
+      "roofNodeId": 2545,
+      "xSt": 613.48,
+      "zSt": 34.9,
+      "roofYSt": 96.25
+    },
+    {
+      "stairId": "Stair_07",
+      "lotId": 9,
+      "sector": "Sector_04",
+      "bottomNodeId": 2546,
+      "roofNodeId": 2547,
+      "xSt": 649.14,
+      "zSt": 4.48,
+      "roofYSt": 96.25
+    },
+    {
+      "stairId": "Stair_08",
+      "lotId": 15,
+      "sector": "Sector_02",
+      "bottomNodeId": 2548,
+      "roofNodeId": 2549,
+      "xSt": 194.14,
+      "zSt": 12.35,
+      "roofYSt": 113.75
+    },
+    {
+      "stairId": "Stair_09",
+      "lotId": 16,
+      "sector": "Sector_02",
+      "bottomNodeId": 2550,
+      "roofNodeId": 2551,
+      "xSt": 199.39,
+      "zSt": 37.52,
+      "roofYSt": 96.25
+    },
+    {
+      "stairId": "Stair_10",
+      "lotId": 17,
+      "sector": "Sector_02",
+      "bottomNodeId": 2552,
+      "roofNodeId": 2553,
+      "xSt": 225.86,
+      "zSt": 12.35,
+      "roofYSt": 105.0
+    },
+    {
+      "stairId": "Stair_11",
+      "lotId": 19,
+      "sector": "Sector_03",
+      "bottomNodeId": 2554,
+      "roofNodeId": 2555,
+      "xSt": 473.11,
+      "zSt": 17.06,
+      "roofYSt": 96.25
+    },
+    {
+      "stairId": "Stair_12",
+      "lotId": 20,
+      "sector": "Sector_03",
+      "bottomNodeId": 2556,
+      "roofNodeId": 2557,
+      "xSt": 495.76,
+      "zSt": 17.06,
+      "roofYSt": 87.5
+    },
+    {
+      "stairId": "Stair_13",
+      "lotId": 59,
+      "sector": "Sector_05",
+      "bottomNodeId": 2558,
+      "roofNodeId": 2559,
+      "xSt": 3.94,
+      "zSt": 146.81,
+      "roofYSt": 96.25
+    },
+    {
+      "stairId": "Stair_14",
+      "lotId": 60,
+      "sector": "Sector_05",
+      "bottomNodeId": 2560,
+      "roofNodeId": 2561,
+      "xSt": 3.94,
+      "zSt": 176.07,
+      "roofYSt": 105.0
+    },
+    {
+      "stairId": "Stair_15",
+      "lotId": 61,
+      "sector": "Sector_05",
+      "bottomNodeId": 2562,
+      "roofNodeId": 2563,
+      "xSt": 3.94,
+      "zSt": 200.08,
+      "roofYSt": 105.0
+    },
+    {
+      "stairId": "Stair_16",
+      "lotId": 85,
+      "sector": "Sector_08",
+      "bottomNodeId": 2564,
+      "roofNodeId": 2565,
+      "xSt": 645.75,
+      "zSt": 159.64,
+      "roofYSt": 96.25
+    },
+    {
+      "stairId": "Stair_17",
+      "lotId": 88,
+      "sector": "Sector_08",
+      "bottomNodeId": 2566,
+      "roofNodeId": 2567,
+      "xSt": 719.25,
+      "zSt": 139.12,
+      "roofYSt": 122.5
+    },
+    {
+      "stairId": "Stair_18",
+      "lotId": 89,
+      "sector": "Sector_08",
+      "bottomNodeId": 2568,
+      "roofNodeId": 2569,
+      "xSt": 719.25,
+      "zSt": 167.57,
+      "roofYSt": 105.0
+    },
+    {
+      "stairId": "Stair_19",
+      "lotId": 101,
+      "sector": "Sector_07",
+      "bottomNodeId": 2570,
+      "roofNodeId": 2571,
+      "xSt": 497.98,
+      "zSt": 147.11,
+      "roofYSt": 96.25
+    },
+    {
+      "stairId": "Stair_20",
+      "lotId": 103,
+      "sector": "Sector_07",
+      "bottomNodeId": 2572,
+      "roofNodeId": 2573,
+      "xSt": 528.39,
+      "zSt": 147.11,
+      "roofYSt": 87.5
+    },
+    {
+      "stairId": "Stair_21",
+      "lotId": 113,
+      "sector": "Sector_07",
+      "bottomNodeId": 2574,
+      "roofNodeId": 2575,
+      "xSt": 437.61,
+      "zSt": 155.07,
+      "roofYSt": 87.5
+    },
+    {
+      "stairId": "Stair_22",
+      "lotId": 119,
+      "sector": "Sector_11",
+      "bottomNodeId": 2576,
+      "roofNodeId": 2577,
+      "xSt": 442.86,
+      "zSt": 308.96,
+      "roofYSt": 122.5
+    },
+    {
+      "stairId": "Stair_23",
+      "lotId": 127,
+      "sector": "Sector_11",
+      "bottomNodeId": 2578,
+      "roofNodeId": 2579,
+      "xSt": 468.02,
+      "zSt": 303.71,
+      "roofYSt": 122.5
+    },
+    {
+      "stairId": "Stair_24",
+      "lotId": 134,
+      "sector": "Sector_06",
+      "bottomNodeId": 2580,
+      "roofNodeId": 2581,
+      "xSt": 183.64,
+      "zSt": 166.69,
+      "roofYSt": 113.75
+    },
+    {
+      "stairId": "Stair_25",
+      "lotId": 135,
+      "sector": "Sector_06",
+      "bottomNodeId": 2582,
+      "roofNodeId": 2583,
+      "xSt": 215.36,
+      "zSt": 166.69,
+      "roofYSt": 113.75
+    },
+    {
+      "stairId": "Stair_26",
+      "lotId": 138,
+      "sector": "Sector_06",
+      "bottomNodeId": 2584,
+      "roofNodeId": 2585,
+      "xSt": 236.25,
+      "zSt": 169.86,
+      "roofYSt": 105.0
+    },
+    {
+      "stairId": "Stair_27",
+      "lotId": 164,
+      "sector": "Sector_09",
+      "bottomNodeId": 2586,
+      "roofNodeId": 2587,
+      "xSt": 27.56,
+      "zSt": 283.88,
+      "roofYSt": 105.0
+    },
+    {
+      "stairId": "Stair_28",
+      "lotId": 165,
+      "sector": "Sector_09",
+      "bottomNodeId": 2588,
+      "roofNodeId": 2589,
+      "xSt": 27.56,
+      "zSt": 313.53,
+      "roofYSt": 113.75
+    },
+    {
+      "stairId": "Stair_29",
+      "lotId": 180,
+      "sector": "Sector_12",
+      "bottomNodeId": 2590,
+      "roofNodeId": 2591,
+      "xSt": 687.75,
+      "zSt": 285.83,
+      "roofYSt": 87.5
+    },
+    {
+      "stairId": "Stair_30",
+      "lotId": 190,
+      "sector": "Sector_09",
+      "bottomNodeId": 2592,
+      "roofNodeId": 2593,
+      "xSt": 73.5,
+      "zSt": 289.52,
+      "roofYSt": 96.25
+    },
+    {
+      "stairId": "Stair_31",
+      "lotId": 196,
+      "sector": "Sector_11",
+      "bottomNodeId": 2594,
+      "roofNodeId": 2595,
+      "xSt": 534.19,
+      "zSt": 299.36,
+      "roofYSt": 87.5
+    },
+    {
+      "stairId": "Stair_32",
+      "lotId": 204,
+      "sector": "Sector_12",
+      "bottomNodeId": 2596,
+      "roofNodeId": 2597,
+      "xSt": 561.64,
+      "zSt": 301.99,
+      "roofYSt": 87.5
+    },
+    {
+      "stairId": "Stair_33",
+      "lotId": 206,
+      "sector": "Sector_12",
+      "bottomNodeId": 2598,
+      "roofNodeId": 2599,
+      "xSt": 593.36,
+      "zSt": 301.99,
+      "roofYSt": 105.0
+    },
+    {
+      "stairId": "Stair_34",
+      "lotId": 214,
+      "sector": "Sector_10",
+      "bottomNodeId": 2600,
+      "roofNodeId": 2601,
+      "xSt": 194.36,
+      "zSt": 294.0,
+      "roofYSt": 113.75
+    },
+    {
+      "stairId": "Stair_35",
+      "lotId": 215,
+      "sector": "Sector_10",
+      "bottomNodeId": 2602,
+      "roofNodeId": 2603,
+      "xSt": 223.12,
+      "zSt": 290.61,
+      "roofYSt": 113.75
+    },
+    {
+      "stairId": "Stair_36",
+      "lotId": 216,
+      "sector": "Sector_10",
+      "bottomNodeId": 2604,
+      "roofNodeId": 2605,
+      "xSt": 223.12,
+      "zSt": 321.02,
+      "roofYSt": 96.25
+    }
+  ],
+  "roofDropoffs": [
+    {
+      "roofId": "RoofDrop_01",
+      "lotId": 1,
+      "sector": "Sector_01",
+      "nodeId": 2535,
+      "xSt": 75.23,
+      "ySt": 113.75,
+      "zSt": 13.12
+    },
+    {
+      "roofId": "RoofDrop_02",
+      "lotId": 2,
+      "sector": "Sector_01",
+      "nodeId": 2537,
+      "xSt": 100.61,
+      "ySt": 113.75,
+      "zSt": 13.12
+    },
+    {
+      "roofId": "RoofDrop_03",
+      "lotId": 3,
+      "sector": "Sector_01",
+      "nodeId": 2539,
+      "xSt": 125.98,
+      "ySt": 113.75,
+      "zSt": 13.12
+    },
+    {
+      "roofId": "RoofDrop_04",
+      "lotId": 6,
+      "sector": "Sector_03",
+      "nodeId": 2541,
+      "xSt": 441.23,
+      "ySt": 96.25,
+      "zSt": 10.5
+    },
+    {
+      "roofId": "RoofDrop_05",
+      "lotId": 7,
+      "sector": "Sector_04",
+      "nodeId": 2543,
+      "xSt": 617.96,
+      "ySt": 87.5,
+      "zSt": 8.96
+    },
+    {
+      "roofId": "RoofDrop_06",
+      "lotId": 8,
+      "sector": "Sector_04",
+      "nodeId": 2545,
+      "xSt": 617.96,
+      "ySt": 96.25,
+      "zSt": 27.79
+    },
+    {
+      "roofId": "RoofDrop_07",
+      "lotId": 9,
+      "sector": "Sector_04",
+      "nodeId": 2547,
+      "xSt": 647.29,
+      "ySt": 96.25,
+      "zSt": 8.96
+    },
+    {
+      "roofId": "RoofDrop_08",
+      "lotId": 15,
+      "sector": "Sector_02",
+      "nodeId": 2549,
+      "xSt": 199.27,
+      "ySt": 113.75,
+      "zSt": 14.21
+    },
+    {
+      "roofId": "RoofDrop_09",
+      "lotId": 16,
+      "sector": "Sector_02",
+      "nodeId": 2551,
+      "xSt": 199.27,
+      "ySt": 96.25,
+      "zSt": 33.04
+    },
+    {
+      "roofId": "RoofDrop_10",
+      "lotId": 17,
+      "sector": "Sector_02",
+      "nodeId": 2553,
+      "xSt": 220.73,
+      "ySt": 105.0,
+      "zSt": 14.21
+    },
+    {
+      "roofId": "RoofDrop_11",
+      "lotId": 19,
+      "sector": "Sector_03",
+      "nodeId": 2555,
+      "xSt": 473.71,
+      "ySt": 96.25,
+      "zSt": 13.12
+    },
+    {
+      "roofId": "RoofDrop_12",
+      "lotId": 20,
+      "sector": "Sector_03",
+      "nodeId": 2557,
+      "xSt": 498.03,
+      "ySt": 87.5,
+      "zSt": 13.12
+    },
+    {
+      "roofId": "RoofDrop_13",
+      "lotId": 59,
+      "sector": "Sector_05",
+      "nodeId": 2559,
+      "xSt": 7.88,
+      "ySt": 96.25,
+      "zSt": 146.62
+    },
+    {
+      "roofId": "RoofDrop_14",
+      "lotId": 60,
+      "sector": "Sector_05",
+      "nodeId": 2561,
+      "xSt": 7.88,
+      "ySt": 105.0,
+      "zSt": 173.63
+    },
+    {
+      "roofId": "RoofDrop_15",
+      "lotId": 61,
+      "sector": "Sector_05",
+      "nodeId": 2563,
+      "xSt": 7.88,
+      "ySt": 105.0,
+      "zSt": 200.66
+    },
+    {
+      "roofId": "RoofDrop_16",
+      "lotId": 85,
+      "sector": "Sector_08",
+      "nodeId": 2565,
+      "xSt": 651.0,
+      "ySt": 96.25,
+      "zSt": 161.79
+    },
+    {
+      "roofId": "RoofDrop_17",
+      "lotId": 88,
+      "sector": "Sector_08",
+      "nodeId": 2567,
+      "xSt": 724.5,
+      "ySt": 122.5,
+      "zSt": 141.73
+    },
+    {
+      "roofId": "RoofDrop_18",
+      "lotId": 89,
+      "sector": "Sector_08",
+      "nodeId": 2569,
+      "xSt": 724.5,
+      "ySt": 105.0,
+      "zSt": 167.14
+    },
+    {
+      "roofId": "RoofDrop_19",
+      "lotId": 101,
+      "sector": "Sector_07",
+      "nodeId": 2571,
+      "xSt": 502.46,
+      "ySt": 96.25,
+      "zSt": 147.23
+    },
+    {
+      "roofId": "RoofDrop_20",
+      "lotId": 103,
+      "sector": "Sector_07",
+      "nodeId": 2573,
+      "xSt": 521.29,
+      "ySt": 87.5,
+      "zSt": 147.23
+    },
+    {
+      "roofId": "RoofDrop_21",
+      "lotId": 113,
+      "sector": "Sector_07",
+      "nodeId": 2575,
+      "xSt": 444.71,
+      "ySt": 87.5,
+      "zSt": 152.63
+    },
+    {
+      "roofId": "RoofDrop_22",
+      "lotId": 119,
+      "sector": "Sector_11",
+      "nodeId": 2577,
+      "xSt": 444.71,
+      "ySt": 122.5,
+      "zSt": 302.93
+    },
+    {
+      "roofId": "RoofDrop_23",
+      "lotId": 127,
+      "sector": "Sector_11",
+      "nodeId": 2579,
+      "xSt": 463.54,
+      "ySt": 122.5,
+      "zSt": 302.93
+    },
+    {
+      "roofId": "RoofDrop_24",
+      "lotId": 134,
+      "sector": "Sector_06",
+      "nodeId": 2581,
+      "xSt": 188.77,
+      "ySt": 113.75,
+      "zSt": 165.38
+    },
+    {
+      "roofId": "RoofDrop_25",
+      "lotId": 135,
+      "sector": "Sector_06",
+      "nodeId": 2583,
+      "xSt": 210.23,
+      "ySt": 113.75,
+      "zSt": 165.38
+    },
+    {
+      "roofId": "RoofDrop_26",
+      "lotId": 138,
+      "sector": "Sector_06",
+      "nodeId": 2585,
+      "xSt": 241.5,
+      "ySt": 105.0,
+      "zSt": 171.71
+    },
+    {
+      "roofId": "RoofDrop_27",
+      "lotId": 164,
+      "sector": "Sector_09",
+      "nodeId": 2587,
+      "xSt": 23.62,
+      "ySt": 105.0,
+      "zSt": 284.27
+    },
+    {
+      "roofId": "RoofDrop_28",
+      "lotId": 165,
+      "sector": "Sector_09",
+      "nodeId": 2589,
+      "xSt": 23.62,
+      "ySt": 113.75,
+      "zSt": 312.06
+    },
+    {
+      "roofId": "RoofDrop_29",
+      "lotId": 180,
+      "sector": "Sector_12",
+      "nodeId": 2591,
+      "xSt": 693.0,
+      "ySt": 87.5,
+      "zSt": 288.17
+    },
+    {
+      "roofId": "RoofDrop_30",
+      "lotId": 190,
+      "sector": "Sector_09",
+      "nodeId": 2593,
+      "xSt": 73.5,
+      "ySt": 96.25,
+      "zSt": 285.04
+    },
+    {
+      "roofId": "RoofDrop_31",
+      "lotId": 196,
+      "sector": "Sector_11",
+      "nodeId": 2595,
+      "xSt": 532.88,
+      "ySt": 87.5,
+      "zSt": 294.23
+    },
+    {
+      "roofId": "RoofDrop_32",
+      "lotId": 204,
+      "sector": "Sector_12",
+      "nodeId": 2597,
+      "xSt": 566.77,
+      "ySt": 87.5,
+      "zSt": 299.48
+    },
+    {
+      "roofId": "RoofDrop_33",
+      "lotId": 206,
+      "sector": "Sector_12",
+      "nodeId": 2599,
+      "xSt": 588.23,
+      "ySt": 105.0,
+      "zSt": 299.48
+    },
+    {
+      "roofId": "RoofDrop_34",
+      "lotId": 214,
+      "sector": "Sector_10",
+      "nodeId": 2601,
+      "xSt": 189.23,
+      "ySt": 113.75,
+      "zSt": 294.0
+    },
+    {
+      "roofId": "RoofDrop_35",
+      "lotId": 215,
+      "sector": "Sector_10",
+      "nodeId": 2603,
+      "xSt": 225.75,
+      "ySt": 113.75,
+      "zSt": 297.71
+    },
+    {
+      "roofId": "RoofDrop_36",
+      "lotId": 216,
+      "sector": "Sector_10",
+      "nodeId": 2605,
+      "xSt": 225.75,
+      "ySt": 96.25,
+      "zSt": 316.54
+    }
+  ],
+  "skybridges": [
+    {
+      "bridgeId": "Skybridge_01",
+      "fromLotId": 1,
+      "toLotId": 2,
+      "axSt": 75.23,
+      "aySt": 113.75,
+      "azSt": 13.12,
+      "bxSt": 100.61,
+      "bySt": 113.75,
+      "bzSt": 13.12
+    },
+    {
+      "bridgeId": "Skybridge_02",
+      "fromLotId": 1,
+      "toLotId": 3,
+      "axSt": 75.23,
+      "aySt": 113.75,
+      "azSt": 13.12,
+      "bxSt": 125.98,
+      "bySt": 113.75,
+      "bzSt": 13.12
+    },
+    {
+      "bridgeId": "Skybridge_03",
+      "fromLotId": 2,
+      "toLotId": 3,
+      "axSt": 100.61,
+      "aySt": 113.75,
+      "azSt": 13.12,
+      "bxSt": 125.98,
+      "bySt": 113.75,
+      "bzSt": 13.12
+    },
+    {
+      "bridgeId": "Skybridge_04",
+      "fromLotId": 2,
+      "toLotId": 15,
+      "axSt": 100.61,
+      "aySt": 113.75,
+      "azSt": 13.12,
+      "bxSt": 199.27,
+      "bySt": 113.75,
+      "bzSt": 14.21
+    },
+    {
+      "bridgeId": "Skybridge_05",
+      "fromLotId": 3,
+      "toLotId": 15,
+      "axSt": 125.98,
+      "aySt": 113.75,
+      "azSt": 13.12,
+      "bxSt": 199.27,
+      "bySt": 113.75,
+      "bzSt": 14.21
+    },
+    {
+      "bridgeId": "Skybridge_06",
+      "fromLotId": 3,
+      "toLotId": 16,
+      "axSt": 125.98,
+      "aySt": 113.75,
+      "azSt": 13.12,
+      "bxSt": 199.27,
+      "bySt": 96.25,
+      "bzSt": 33.04
+    },
+    {
+      "bridgeId": "Skybridge_07",
+      "fromLotId": 6,
+      "toLotId": 19,
+      "axSt": 441.23,
+      "aySt": 96.25,
+      "azSt": 10.5,
+      "bxSt": 473.71,
+      "bySt": 96.25,
+      "bzSt": 13.12
+    },
+    {
+      "bridgeId": "Skybridge_08",
+      "fromLotId": 6,
+      "toLotId": 20,
+      "axSt": 441.23,
+      "aySt": 96.25,
+      "azSt": 10.5,
+      "bxSt": 498.03,
+      "bySt": 87.5,
+      "bzSt": 13.12
+    },
+    {
+      "bridgeId": "Skybridge_09",
+      "fromLotId": 7,
+      "toLotId": 8,
+      "axSt": 617.96,
+      "aySt": 87.5,
+      "azSt": 8.96,
+      "bxSt": 617.96,
+      "bySt": 96.25,
+      "bzSt": 27.79
+    },
+    {
+      "bridgeId": "Skybridge_10",
+      "fromLotId": 7,
+      "toLotId": 9,
+      "axSt": 617.96,
+      "aySt": 87.5,
+      "azSt": 8.96,
+      "bxSt": 647.29,
+      "bySt": 96.25,
+      "bzSt": 8.96
+    },
+    {
+      "bridgeId": "Skybridge_11",
+      "fromLotId": 8,
+      "toLotId": 9,
+      "axSt": 617.96,
+      "aySt": 96.25,
+      "azSt": 27.79,
+      "bxSt": 647.29,
+      "bySt": 96.25,
+      "bzSt": 8.96
+    },
+    {
+      "bridgeId": "Skybridge_12",
+      "fromLotId": 15,
+      "toLotId": 16,
+      "axSt": 199.27,
+      "aySt": 113.75,
+      "azSt": 14.21,
+      "bxSt": 199.27,
+      "bySt": 96.25,
+      "bzSt": 33.04
+    },
+    {
+      "bridgeId": "Skybridge_13",
+      "fromLotId": 15,
+      "toLotId": 17,
+      "axSt": 199.27,
+      "aySt": 113.75,
+      "azSt": 14.21,
+      "bxSt": 220.73,
+      "bySt": 105.0,
+      "bzSt": 14.21
+    },
+    {
+      "bridgeId": "Skybridge_14",
+      "fromLotId": 16,
+      "toLotId": 17,
+      "axSt": 199.27,
+      "aySt": 96.25,
+      "azSt": 33.04,
+      "bxSt": 220.73,
+      "bySt": 105.0,
+      "bzSt": 14.21
+    },
+    {
+      "bridgeId": "Skybridge_15",
+      "fromLotId": 19,
+      "toLotId": 20,
+      "axSt": 473.71,
+      "aySt": 96.25,
+      "azSt": 13.12,
+      "bxSt": 498.03,
+      "bySt": 87.5,
+      "bzSt": 13.12
+    },
+    {
+      "bridgeId": "Skybridge_16",
+      "fromLotId": 59,
+      "toLotId": 60,
+      "axSt": 7.88,
+      "aySt": 96.25,
+      "azSt": 146.62,
+      "bxSt": 7.88,
+      "bySt": 105.0,
+      "bzSt": 173.63
+    },
+    {
+      "bridgeId": "Skybridge_17",
+      "fromLotId": 59,
+      "toLotId": 61,
+      "axSt": 7.88,
+      "aySt": 96.25,
+      "azSt": 146.62,
+      "bxSt": 7.88,
+      "bySt": 105.0,
+      "bzSt": 200.66
+    },
+    {
+      "bridgeId": "Skybridge_18",
+      "fromLotId": 60,
+      "toLotId": 61,
+      "axSt": 7.88,
+      "aySt": 105.0,
+      "azSt": 173.63,
+      "bxSt": 7.88,
+      "bySt": 105.0,
+      "bzSt": 200.66
+    },
+    {
+      "bridgeId": "Skybridge_19",
+      "fromLotId": 60,
+      "toLotId": 164,
+      "axSt": 7.88,
+      "aySt": 105.0,
+      "azSt": 173.63,
+      "bxSt": 23.62,
+      "bySt": 105.0,
+      "bzSt": 284.27
+    },
+    {
+      "bridgeId": "Skybridge_20",
+      "fromLotId": 61,
+      "toLotId": 164,
+      "axSt": 7.88,
+      "aySt": 105.0,
+      "azSt": 200.66,
+      "bxSt": 23.62,
+      "bySt": 105.0,
+      "bzSt": 284.27
+    },
+    {
+      "bridgeId": "Skybridge_21",
+      "fromLotId": 61,
+      "toLotId": 190,
+      "axSt": 7.88,
+      "aySt": 105.0,
+      "azSt": 200.66,
+      "bxSt": 73.5,
+      "bySt": 96.25,
+      "bzSt": 285.04
+    },
+    {
+      "bridgeId": "Skybridge_22",
+      "fromLotId": 85,
+      "toLotId": 89,
+      "axSt": 651.0,
+      "aySt": 96.25,
+      "azSt": 161.79,
+      "bxSt": 724.5,
+      "bySt": 105.0,
+      "bzSt": 167.14
+    },
+    {
+      "bridgeId": "Skybridge_23",
+      "fromLotId": 85,
+      "toLotId": 88,
+      "axSt": 651.0,
+      "aySt": 96.25,
+      "azSt": 161.79,
+      "bxSt": 724.5,
+      "bySt": 122.5,
+      "bzSt": 141.73
+    },
+    {
+      "bridgeId": "Skybridge_24",
+      "fromLotId": 88,
+      "toLotId": 89,
+      "axSt": 724.5,
+      "aySt": 122.5,
+      "azSt": 141.73,
+      "bxSt": 724.5,
+      "bySt": 105.0,
+      "bzSt": 167.14
+    },
+    {
+      "bridgeId": "Skybridge_25",
+      "fromLotId": 101,
+      "toLotId": 103,
+      "axSt": 502.46,
+      "aySt": 96.25,
+      "azSt": 147.23,
+      "bxSt": 521.29,
+      "bySt": 87.5,
+      "bzSt": 147.23
+    },
+    {
+      "bridgeId": "Skybridge_26",
+      "fromLotId": 101,
+      "toLotId": 113,
+      "axSt": 502.46,
+      "aySt": 96.25,
+      "azSt": 147.23,
+      "bxSt": 444.71,
+      "bySt": 87.5,
+      "bzSt": 152.63
+    },
+    {
+      "bridgeId": "Skybridge_27",
+      "fromLotId": 103,
+      "toLotId": 113,
+      "axSt": 521.29,
+      "aySt": 87.5,
+      "azSt": 147.23,
+      "bxSt": 444.71,
+      "bySt": 87.5,
+      "bzSt": 152.63
+    },
+    {
+      "bridgeId": "Skybridge_28",
+      "fromLotId": 119,
+      "toLotId": 127,
+      "axSt": 444.71,
+      "aySt": 122.5,
+      "azSt": 302.93,
+      "bxSt": 463.54,
+      "bySt": 122.5,
+      "bzSt": 302.93
+    },
+    {
+      "bridgeId": "Skybridge_29",
+      "fromLotId": 134,
+      "toLotId": 135,
+      "axSt": 188.77,
+      "aySt": 113.75,
+      "azSt": 165.38,
+      "bxSt": 210.23,
+      "bySt": 113.75,
+      "bzSt": 165.38
+    },
+    {
+      "bridgeId": "Skybridge_30",
+      "fromLotId": 134,
+      "toLotId": 138,
+      "axSt": 188.77,
+      "aySt": 113.75,
+      "azSt": 165.38,
+      "bxSt": 241.5,
+      "bySt": 105.0,
+      "bzSt": 171.71
+    },
+    {
+      "bridgeId": "Skybridge_31",
+      "fromLotId": 135,
+      "toLotId": 138,
+      "axSt": 210.23,
+      "aySt": 113.75,
+      "azSt": 165.38,
+      "bxSt": 241.5,
+      "bySt": 105.0,
+      "bzSt": 171.71
+    },
+    {
+      "bridgeId": "Skybridge_32",
+      "fromLotId": 164,
+      "toLotId": 165,
+      "axSt": 23.62,
+      "aySt": 105.0,
+      "azSt": 284.27,
+      "bxSt": 23.62,
+      "bySt": 113.75,
+      "bzSt": 312.06
+    },
+    {
+      "bridgeId": "Skybridge_33",
+      "fromLotId": 164,
+      "toLotId": 190,
+      "axSt": 23.62,
+      "aySt": 105.0,
+      "azSt": 284.27,
+      "bxSt": 73.5,
+      "bySt": 96.25,
+      "bzSt": 285.04
+    },
+    {
+      "bridgeId": "Skybridge_34",
+      "fromLotId": 165,
+      "toLotId": 190,
+      "axSt": 23.62,
+      "aySt": 113.75,
+      "azSt": 312.06,
+      "bxSt": 73.5,
+      "bySt": 96.25,
+      "bzSt": 285.04
+    },
+    {
+      "bridgeId": "Skybridge_35",
+      "fromLotId": 180,
+      "toLotId": 206,
+      "axSt": 693.0,
+      "aySt": 87.5,
+      "azSt": 288.17,
+      "bxSt": 588.23,
+      "bySt": 105.0,
+      "bzSt": 299.48
+    },
+    {
+      "bridgeId": "Skybridge_36",
+      "fromLotId": 190,
+      "toLotId": 214,
+      "axSt": 73.5,
+      "aySt": 96.25,
+      "azSt": 285.04,
+      "bxSt": 189.23,
+      "bySt": 113.75,
+      "bzSt": 294.0
+    },
+    {
+      "bridgeId": "Skybridge_37",
+      "fromLotId": 196,
+      "toLotId": 204,
+      "axSt": 532.88,
+      "aySt": 87.5,
+      "azSt": 294.23,
+      "bxSt": 566.77,
+      "bySt": 87.5,
+      "bzSt": 299.48
+    },
+    {
+      "bridgeId": "Skybridge_38",
+      "fromLotId": 196,
+      "toLotId": 206,
+      "axSt": 532.88,
+      "aySt": 87.5,
+      "azSt": 294.23,
+      "bxSt": 588.23,
+      "bySt": 105.0,
+      "bzSt": 299.48
+    },
+    {
+      "bridgeId": "Skybridge_39",
+      "fromLotId": 204,
+      "toLotId": 206,
+      "axSt": 566.77,
+      "aySt": 87.5,
+      "azSt": 299.48,
+      "bxSt": 588.23,
+      "bySt": 105.0,
+      "bzSt": 299.48
+    },
+    {
+      "bridgeId": "Skybridge_40",
+      "fromLotId": 214,
+      "toLotId": 215,
+      "axSt": 189.23,
+      "aySt": 113.75,
+      "azSt": 294.0,
+      "bxSt": 225.75,
+      "bySt": 113.75,
+      "bzSt": 297.71
+    },
+    {
+      "bridgeId": "Skybridge_41",
+      "fromLotId": 214,
+      "toLotId": 216,
+      "axSt": 189.23,
+      "aySt": 113.75,
+      "azSt": 294.0,
+      "bxSt": 225.75,
+      "bySt": 96.25,
+      "bzSt": 316.54
+    },
+    {
+      "bridgeId": "Skybridge_42",
+      "fromLotId": 215,
+      "toLotId": 216,
+      "axSt": 225.75,
+      "aySt": 113.75,
+      "azSt": 297.71,
+      "bxSt": 225.75,
+      "bySt": 96.25,
+      "bzSt": 316.54
+    }
+  ],
+  "wallBoosts": [
+    {
+      "boostId": "WallBoost_01",
+      "sector": "Sector_01",
+      "nodeId": 2606,
+      "xSt": 76.56,
+      "ySt": 12.25,
+      "zSt": 5.91
+    },
+    {
+      "boostId": "WallBoost_02",
+      "sector": "Sector_03",
+      "nodeId": 2607,
+      "xSt": 446.31,
+      "ySt": 12.25,
+      "zSt": 2.62
+    },
+    {
+      "boostId": "WallBoost_03",
+      "sector": "Sector_04",
+      "nodeId": 2608,
+      "xSt": 655.32,
+      "ySt": 12.25,
+      "zSt": 2.24
+    },
+    {
+      "boostId": "WallBoost_04",
+      "sector": "Sector_02",
+      "nodeId": 2609,
+      "xSt": 233.68,
+      "ySt": 12.25,
+      "zSt": 11.43
+    },
+    {
+      "boostId": "WallBoost_05",
+      "sector": "Sector_05",
+      "nodeId": 2610,
+      "xSt": 12.47,
+      "ySt": 12.25,
+      "zSt": 152.16
+    },
+    {
+      "boostId": "WallBoost_06",
+      "sector": "Sector_08",
+      "nodeId": 2611,
+      "xSt": 653.62,
+      "ySt": 12.25,
+      "zSt": 158.57
+    },
+    {
+      "boostId": "WallBoost_07",
+      "sector": "Sector_07",
+      "nodeId": 2612,
+      "xSt": 495.74,
+      "ySt": 12.25,
+      "zSt": 147.06
+    },
+    {
+      "boostId": "WallBoost_08",
+      "sector": "Sector_11",
+      "nodeId": 2613,
+      "xSt": 452.43,
+      "ySt": 12.25,
+      "zSt": 311.98
+    },
+    {
+      "boostId": "WallBoost_09",
+      "sector": "Sector_06",
+      "nodeId": 2614,
+      "xSt": 223.18,
+      "ySt": 12.25,
+      "zSt": 167.34
+    },
+    {
+      "boostId": "WallBoost_10",
+      "sector": "Sector_09",
+      "nodeId": 2615,
+      "xSt": 29.53,
+      "ySt": 12.25,
+      "zSt": 314.26
+    },
+    {
+      "boostId": "WallBoost_11",
+      "sector": "Sector_11",
+      "nodeId": 2616,
+      "xSt": 540.1,
+      "ySt": 12.25,
+      "zSt": 301.93
+    },
+    {
+      "boostId": "WallBoost_12",
+      "sector": "Sector_10",
+      "nodeId": 2617,
+      "xSt": 202.18,
+      "ySt": 12.25,
+      "zSt": 294.0
+    }
+  ],
+  "supplyCrates": [
+    {
+      "crateId": "SupplyCrate_01",
+      "xSt": -10.5,
+      "ySt": 0.0,
+      "zSt": -10.5
+    },
+    {
+      "crateId": "SupplyCrate_02",
+      "xSt": 63.0,
+      "ySt": 0.0,
+      "zSt": 94.5
+    },
+    {
+      "crateId": "SupplyCrate_03",
+      "xSt": 147.0,
+      "ySt": 0.0,
+      "zSt": 126.0
+    },
+    {
+      "crateId": "SupplyCrate_04",
+      "xSt": 220.5,
+      "ySt": 0.0,
+      "zSt": 199.5
+    },
+    {
+      "crateId": "SupplyCrate_05",
+      "xSt": 294.0,
+      "ySt": 0.0,
+      "zSt": 304.5
+    },
+    {
+      "crateId": "SupplyCrate_06",
+      "xSt": 367.5,
+      "ySt": 0.0,
+      "zSt": 336.0
+    },
+    {
+      "crateId": "SupplyCrate_07",
+      "xSt": 441.0,
+      "ySt": 0.0,
+      "zSt": 430.5
+    },
+    {
+      "crateId": "SupplyCrate_08",
+      "xSt": 535.5,
+      "ySt": 0.0,
+      "zSt": 210.0
+    },
+    {
+      "crateId": "SupplyCrate_09",
+      "xSt": 619.5,
+      "ySt": 0.0,
+      "zSt": 147.0
+    },
+    {
+      "crateId": "SupplyCrate_10",
+      "xSt": 693.0,
+      "ySt": 0.0,
+      "zSt": 430.5
+    }
+  ],
+  "vendingMachines": [
+    {
+      "vendingId": "VendingMachine_01",
+      "xSt": -10.5,
+      "ySt": 0.0,
+      "zSt": 42.0
+    },
+    {
+      "vendingId": "VendingMachine_02",
+      "xSt": 115.5,
+      "ySt": 0.0,
+      "zSt": 367.5
+    },
+    {
+      "vendingId": "VendingMachine_03",
+      "xSt": 252.0,
+      "ySt": 0.0,
+      "zSt": 94.5
+    },
+    {
+      "vendingId": "VendingMachine_04",
+      "xSt": 367.5,
+      "ySt": 0.0,
+      "zSt": 409.5
+    },
+    {
+      "vendingId": "VendingMachine_05",
+      "xSt": 504.0,
+      "ySt": 0.0,
+      "zSt": 325.5
+    },
+    {
+      "vendingId": "VendingMachine_06",
+      "xSt": 651.0,
+      "ySt": 0.0,
+      "zSt": 0.0
+    }
+  ],
+  "sabotageProps": [
+    {
+      "sabotageId": "Sabotage_01",
+      "kind": "RollingShutter",
+      "xSt": -10.5,
+      "ySt": 0.0,
+      "zSt": 84.0
+    },
+    {
+      "sabotageId": "Sabotage_02",
+      "kind": "WashbasinStack",
+      "xSt": 31.5,
+      "ySt": 0.0,
+      "zSt": 357.0
+    },
+    {
+      "sabotageId": "Sabotage_03",
+      "kind": "CoreFuseBox",
+      "xSt": 84.0,
+      "ySt": 0.0,
+      "zSt": 210.0
+    },
+    {
+      "sabotageId": "Sabotage_04",
+      "kind": "CrookedSign",
+      "xSt": 136.5,
+      "ySt": 0.0,
+      "zSt": 231.0
+    },
+    {
+      "sabotageId": "Sabotage_05",
+      "kind": "RollingShutter",
+      "xSt": 189.0,
+      "ySt": 0.0,
+      "zSt": 31.5
+    },
+    {
+      "sabotageId": "Sabotage_06",
+      "kind": "WashbasinStack",
+      "xSt": 231.0,
+      "ySt": 0.0,
+      "zSt": 273.0
+    },
+    {
+      "sabotageId": "Sabotage_07",
+      "kind": "CoreFuseBox",
+      "xSt": 283.5,
+      "ySt": 0.0,
+      "zSt": 126.0
+    },
+    {
+      "sabotageId": "Sabotage_08",
+      "kind": "CrookedSign",
+      "xSt": 325.5,
+      "ySt": 0.0,
+      "zSt": 273.0
+    },
+    {
+      "sabotageId": "Sabotage_09",
+      "kind": "RollingShutter",
+      "xSt": 367.5,
+      "ySt": 0.0,
+      "zSt": 430.5
+    },
+    {
+      "sabotageId": "Sabotage_10",
+      "kind": "WashbasinStack",
+      "xSt": 409.5,
+      "ySt": 0.0,
+      "zSt": 399.0
+    },
+    {
+      "sabotageId": "Sabotage_11",
+      "kind": "CoreFuseBox",
+      "xSt": 472.5,
+      "ySt": 0.0,
+      "zSt": 220.5
+    },
+    {
+      "sabotageId": "Sabotage_12",
+      "kind": "CrookedSign",
+      "xSt": 525.0,
+      "ySt": 0.0,
+      "zSt": 399.0
+    },
+    {
+      "sabotageId": "Sabotage_13",
+      "kind": "RollingShutter",
+      "xSt": 577.5,
+      "ySt": 0.0,
+      "zSt": 262.5
+    },
+    {
+      "sabotageId": "Sabotage_14",
+      "kind": "WashbasinStack",
+      "xSt": 630.0,
+      "ySt": 0.0,
+      "zSt": 231.0
+    },
+    {
+      "sabotageId": "Sabotage_15",
+      "kind": "CoreFuseBox",
+      "xSt": 682.5,
+      "ySt": 0.0,
+      "zSt": 136.5
+    },
+    {
+      "sabotageId": "Sabotage_16",
+      "kind": "CrookedSign",
+      "xSt": 735.0,
+      "ySt": 0.0,
+      "zSt": 94.5
+    }
+  ]
+}

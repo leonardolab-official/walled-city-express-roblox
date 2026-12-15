@@ -1,0 +1,203 @@
+Key,Context,Example,Source,zh-hant,ja
+boot.engineApp,WalledCityExpress.boot,Loading app modules,Loading app modules,載入緊程式模組,アプリモジュールを読込中
+boot.engineControls,WalledCityExpress.boot,Loading controls (OrbitControls.js),Loading controls (OrbitControls.js),載入緊鏡頭控制 (OrbitControls.js),カメラ制御を読込中 (OrbitControls.js)
+boot.engineThree,WalledCityExpress.boot,Loading 3D engine (three.min.js),Loading 3D engine (three.min.js),載入緊 3D 引擎 (three.min.js),3Dエンジンを読込中 (three.min.js)
+boot.fail,WalledCityExpress.boot,The picture did not load. Try again.,The picture did not load. Try again.,載入唔到畫面，試多次啦,画面を読み込めませんでした。もう一度試してください。
+boot.load,WalledCityExpress.boot,Loading the picture,Loading the picture,載入緊畫面...,画面を読み込んでいます
+boot.lost,WalledCityExpress.boot,Graphics context was lost. Reload to restore the city.,Graphics context was lost. Reload to restore the city.,顯示卡畫面中斷咗，請重新載入。,描画コンテキストが失われました。再読み込みしてください。
+boot.raise,WalledCityExpress.boot,Raising the model,Raising the model,起緊模型...,模型を組み立てています
+boot.ready,WalledCityExpress.boot,Ready,Ready,準備好啦,準備完了
+boot.retry,WalledCityExpress.boot,Reload,Reload,重新載入,再読み込み
+boot.stageAtmosphere,WalledCityExpress.boot,"Building sky, weather & HUD","Building sky, weather & HUD",建立天色、天氣同介面,空・天候・UIを構築中
+boot.stageConfig,WalledCityExpress.boot,Loading game data ({loaded}/{total}),Loading game data ({loaded}/{total}),載入遊戲設定 ({loaded}/{total}),設定データを読込中 ({loaded}/{total})
+boot.stageConfigFile,WalledCityExpress.boot,Loading {file} ({loaded}/{total}),Loading {file} ({loaded}/{total}),載入設定：{file} ({loaded}/{total}),読込中：{file} ({loaded}/{total})
+boot.stageCore,WalledCityExpress.boot,Initializing WebGL renderer,Initializing WebGL renderer,初始化 WebGL 繪圖引擎,WebGLレンダラーを初期化中
+boot.stageCrowd,WalledCityExpress.boot,Populating residents & alleys,Populating residents & alleys,安排街坊、店主同橫街動態,住民と店主を配置中
+boot.stageFacades,WalledCityExpress.boot,"Adding cages, scaffolds & roofs","Adding cages, scaffolds & roofs",裝設花籠、竹棚同天台設施,窓格子・竹足場・屋上を配置中
+boot.stageGameplay,WalledCityExpress.boot,"Setting up audio, routes & map","Setting up audio, routes & map",載入音效、送貨路線同地圖,音響・配達ルート・地図を準備中
+boot.stageManifest,WalledCityExpress.boot,Loading manifest (manifest.json),Loading manifest (manifest.json),讀取設定清單 (manifest.json),マニフェストを読込中 (manifest.json)
+boot.stageShaders,WalledCityExpress.boot,Compiling shaders & first frame,Compiling shaders & first frame,編譯著色器同繪製首幀,シェーダー構築と初回描画中
+boot.stageSiteLighting,WalledCityExpress.boot,Setting up site & lighting,Setting up site & lighting,設置地基同燈光,敷地と照明を構築中
+boot.stageStreaming,WalledCityExpress.boot,Packing geometry & streaming,Packing geometry & streaming,合併模型批次同串流索引,ジオメトリ統合と配信準備中
+boot.stageTenements,WalledCityExpress.boot,Building tenements & landmarks,Building tenements & landmarks,起緊唐樓、橫街同地標,九龍城砦の棟と路地を建設中
+boot.stageTexturesShops,WalledCityExpress.boot,Generating textures & shopfronts,Generating textures & shopfronts,繪製牆身貼圖同舖頭招牌,テクスチャと看板を生成中
+boot.stageTraffic,WalledCityExpress.boot,Building outer roads & traffic,Building outer roads & traffic,鋪設外圍馬路同車流,外周道路と交通を配置中
+boot.sub,WalledCityExpress.boot,Walled City Express,Walled City Express,Walled City Express,Walled City Express
+boot.title,WalledCityExpress.boot,城寨快遞,城寨快遞,城寨快遞,城砦急便
+ui.airLabel,WalledCityExpress.ui,On its own,On its own,自動輪轉,ひとりで回る
+ui.airNote,WalledCityExpress.ui,"Day turns into night on its own, and the weather changes without a switch. Lamps","Day turns into night on its own, and the weather changes without a switch. Lamps, windows and shop fronts come on as it gets dark.",日夜會自動輪轉，天氣亦會自己變。天一黑，橫巷啲燈、窗同舖頭就會自己著燈。,昼夜はひとりで回り、天候もひとりで変わる。暗くなると路地の灯、窓、店先が灯る。
+ui.backBtn,WalledCityExpress.ui,Back,Back,返回,戻る
+ui.bgmBtn,WalledCityExpress.ui,Background music,Background music,背景音樂,BGM
+ui.capBtn,WalledCityExpress.ui,Kai Tak flight path,Kai Tak flight path,啟德航道,啓徳の航路
+ui.cardBody,WalledCityExpress.ui,Drag to orbit. Scroll to walk the scale. Click a block to read its storeys and t,Drag to orbit. Scroll to walk the scale. Click a block to read its storeys and the ground-floor trade.,拉畫面轉角度，滾輪縮放。撳一棟樓，睇吓佢有幾多層同埋地下做邊行。,ドラッグで周回、スクロールで距離。棟をクリックすると階数と地下の業種が読める。
+ui.cardKicker,WalledCityExpress.ui,Site,Site,地點,地点
+ui.cardTitle,WalledCityExpress.ui,The city,The city,城寨,九龍城砦
+ui.closeBtn,WalledCityExpress.ui,Close,Close,關閉,閉じる
+ui.cutLabel,WalledCityExpress.ui,Cut position,Cut position,剖面位置,断面の位置
+ui.cutOff,WalledCityExpress.ui,no cut,no cut,未切開,切断なし
+ui.cutOn,WalledCityExpress.ui,"keeping the north side, cut faces south","keeping the north side, cut faces south",留返北面，切口向南,北側を残し、断面は南向き
+ui.enterBtn,WalledCityExpress.ui,Roof,Roof,上天台,屋上へ
+ui.exitBtn,WalledCityExpress.ui,Exit,Exit,落樓,降りる
+ui.floorLabel,WalledCityExpress.ui,Floor clip,Floor clip,樓層切面,階の切断
+ui.hint,WalledCityExpress.ui,drag orbit · scroll zoom · click a mass · 1 aerial,drag orbit · scroll zoom · click a mass · 1 aerial,拉畫面轉角度 · 滾輪縮放 · 撳樓宇睇資料 · 1 睇全景,ドラッグで周回 · スクロール · 棟をクリック · 1 俯瞰
+ui.hintWalk,WalledCityExpress.ui,Drag to look · W A S D walks · Shift is quicker,Drag to look · W A S D walks · Shift is quicker,拉畫面周圍望 · W A S D 行路 · Shift 跑快啲,ドラッグで見る · W A S D で歩く · Shift で速く
+ui.keyBtn,WalledCityExpress.ui,Legend,Legend,圖例,凡例
+ui.langLabel,WalledCityExpress.ui,Languages,Languages,語言,言語
+ui.legendKicker,WalledCityExpress.ui,Section colours,Section colours,剖面用色,断面の色
+ui.legendNote,WalledCityExpress.ui,"Zones follow the book’s chapter headings, kept in Japanese as printed. 色物語: no s","Zones follow the book’s chapter headings, kept in Japanese as printed. 色物語: no sun downstairs, fluorescent tubes of different colour temperatures. 鳥籠物語: lit windows sit inside continuous cantilevered wire-mesh balconies, the glass behind the mesh. A flower cage runs across several windows on the same floor. The balconies are shallow, deep, rusted, tarp-covered or hung with laundry. Most of them carry a weathered metal sheet for a roof, and a bar guard sits on the window behind the mesh. The north front carries the longest and the deepest. A lane about a metre wide gets only a short projection, so the two sides do not meet. The dark core has none. すきま物語: metre-wide gaps, drip, refuse nets. 生活物語: the great well lasted until the 1950s, then eight municipal pipes, and water carried upstairs. Ground floors follow photographs from about 1987. They are not a shop-by-shop survey. Where that floor is shops, a narrow stair stands beside them, as on the 1987 fronts: steep concrete steps, a collapsible gate folded to one jamb, a bare bulb, and red paper reading 出入 and 平安. No house number. In the photographs, dental signs stack on West City Road. Kwong Ming Street is fish balls, noodle works and roast meat. Lung Chun Avenue by then was groceries and family workshops. Lung Tsun Road still has teahouse, dispensaries and cooked food. A lane about a metre wide is mostly a metal gate. Inside the walls the sign is painted on the shop. Outside, on Tung Tau Tsuen Road, Tung Tsing Road and Carpenter Road, blade signs project over the pavement: boards of different sizes, set at irregular intervals. They name the trade, not an unsurveyed shop. Herbal shops keep large metal urns, a dispensary is a wall of drawers, noodle rooms have no window and flour on the table, roast meat hangs in front of the furnace, and teahouse and chess club keep a cloth across the door. Roofs follow late-1980s photographs: galvanized tanks and fishbone aerials stand on the roof face, with zinc huts and washing lines. Bamboo scaffolds stand off some alley walls and stay out of the metre lanes. Alleys are worn wet concrete, cracked, patched and pooled, with a channel along one wall. The walls carry the handbills in the photographs, pasted at random and in layers: dentists, rooms to let, dit da, herbal tea, drains, fish balls, video. They name the trade. No shop name. On a narrow lane the first floor closes in stretches of concrete, boards or zinc, so daylight comes in at the crossings. Pipes, cables, drips and fluorescent tubes of different colour temperatures run under that ceiling, and refuse nets cross the open gaps. Wider streets keep a high cable, a few tubes under the first floor, and the odd basin, crate or plastic stool against the wall, clear of the walking line. People in the alleys follow the same photographs: singlets, short sleeves, rubber slippers, plastic bags, baskets, a shoulder pole and buckets. Umbrellas open only in the rain. They are not a count of residents. A few also walk the building side of Tung Tau Tsuen Road, Tung Tsing Road and Carpenter Road. The book’s panorama puts a widebody on the flight path and cream-and-red buses on the outer roads. This model flies one widebody low over the south roofs, gear down, eastbound on the approach, in period colours and with no airline name. The outer roads keep the cream-and-red buses and city traffic, in livery only. Window units, bamboo poles, downpipes and cage grilles follow the same photographs and sit on the outer faces, densest on the north front. The dark alleys do not grow air-conditioners.",分區跟返本書啲章節。色物語：底層唔見天日，全靠唔同色溫嘅光管。鳥籠物語：有光嘅窗多數包喺連續伸出嚟嘅鐵網花籠入面，一個花籠橫跨同一層幾隻窗，玻璃喺鐵網入面。露台有淺有深、生鏽、蓋帆布同晾滿衫。多數頂頭蓋住塊舊鐵皮，玻璃前面仲有鐵窗花。北面最長最深；大約一米闊嘅窄巷只係伸出一截，兩邊唔會掂到；暗核就完全冇。すきま物語：大約一米嘅樓隙，有滴水同垃圾網。生活物語：大井用到一九五〇年代先封，之後靠八條市政水喉，食水要人擔上樓。地下舖頭跟約一九八七年嘅相整出嚟，唔係逐間測繪。舖頭隔籬跟返一九八七年嘅相留返條窄樓梯：石屎級、摺埋一邊嘅鐵閘、一盞燈膽，紅紙寫「出入」同「平安」，唔寫門牌。相入面西城路將牙科招牌疊滿成條街，光明街係魚蛋、麵廠同燒味，龍津路呢個時期多數係士多同家庭工場，龍津道留低粵式茶樓、藥舖同食肆，一米左右嘅橫巷多數得一道鐵閘。城寨入面嘅招牌寫喺舖面牆上；外面東頭村道、東正道同賈炳達道，啲舖頭就將刀牌伸出馬路，大細唔同，疏密亦唔齊，只寫行當，唔寫冇測繪嘅舖名。涼茶舖擺大金屬茶壺，藥房成幅牆都係抽屜，麵廠冇窗、檯面鋪滿麵粉，燒味吊喺爐前，茶樓同棋社掛布簾。天台跟一九八〇年代尾嘅相：鍍鋅圓水箱同魚骨天線擺滿天台，仲有鐵皮屋同晾衫架。部分巷牆外搭咗竹棚，窄巷唔會頂住行路。橫巷路面係磨蝕爆裂嘅濕石屎，有補丁同水漬，貼牆有條水渠。巷牆貼滿街招：牙科、吉屋出租、跌打、涼茶、通渠、魚蛋、錄影帶，一層疊一層，邊位撕爛晒，同樣只寫行當。窄巷一樓底用石屎、木板或者鐵皮分段封起，日光只係喺路口落嚟；頭頂係水喉、電線、滴水同唔同色溫嘅光管，未封嘅罅位拉住垃圾網。闊街只係高處拉線，一樓底掛幾支光管，牆邊間唔中擺膠盆、木箱同膠凳，唔會阻住中間條路。街上啲人跟返同期巷照：背心、短袖、膠拖鞋、膠袋、菜籃、擔挑同水桶，落雨先會開遮，人數唔代表統計。外面東頭村道、東正道同賈炳達道靠城寨嗰邊亦都有人行。書入面全景有入緊航道嘅廣體客機，外圍馬路有奶油紅雙層巴士同市區車；呢個模型都有架放咗起落架嘅廣體客機低飛過南面天台，向東入航道，淨係跟當年塗裝，唔寫航空公司名。東頭村道北面同其餘外牆加上窗式冷氣機、竹升、直落水喉同鐵窗花，北面招牌最密；暗巷就唔會有冷氣機。,区分は書の章題のまま。色物語は下層に日が差さず蛍光灯の色温度が並ぶこと。鳥籠物語は、光のある窓を連続した持ち出しの金網バルコニーに収め、ガラスは網の内側にある。花籠は同じ階の複数の窓にまたがる。浅いもの、深いもの、錆びたもの、タープを掛けたもの、洗濯物を干したものがある。多くは古びた鉄板を屋根にし、網の内側の窓には鉄格子が付く。北面が最も長く深い。幅一メートルほどの巷は出を短くし、向かいと触れない。暗い核には置かない。すきま物語は約一メートルの隙間、滴る管、ごみ網。生活物語は一九五〇年代まで残った大井と、その後の市政の水管八本、楼上へ運ぶ水。地下の店先は一九八七年頃の写真に合わせたもので、一軒ずつの測量ではない。店のある面には、一九八七年の写真どおり幅の狭い階段を脇に置く。急なコンクリート段、片側へ畳んだ伸縮門、裸電球、赤い紙の出入と平安。番地は書かない。写真では西城路に歯科の招牌が壁へ重なる。光明街は魚団子、製麺、焼味。龍津路はこの時期、雑貨と家庭工場が多い。龍津道には茶樓、薬舗、食肆が残る。幅一メートルほどの横巷は、たいてい鉄の扉だけである。城内の招牌は店の壁に書く。城外の東頭村道、東正道、賈炳達道では、刀牌が路面へ突き出す。板の大きさはまちまちで、通りに沿って間隔も揃えない。書くのは業種だけで、測っていない店名は書かない。涼茶は大きな金属の壺。薬房は引き出しの壁。製麺は窓がなく、粉が台を覆う。焼味は炉の前に吊る。茶樓と棋社は布で入口を隠す。屋上は一九八〇年代末の写真に合わせ、亜鉛メッキの円形水槽と魚骨アンテナを屋上面に置く。トタン小屋と物干しもある。竹の足場は一部の路地の壁から出し、幅一メートルの巷は通す。路地は摩耗してひび割れた湿ったコンクリートで、補修跡、染み、水たまりがあり、壁際に側溝が一本ある。壁には写真どおりのビラが重なって貼ってある。歯科、空き家、跌打、涼茶、通渠、魚団子、ビデオ。書くのは業種だけで、測っていない店名は書かない。狭い巷は一階の床がコンクリート、板、トタンで途切れ途切れに塞がり、昼の光は辻から入る。その天井下に管、電線、滴り、色温度の違う蛍光灯が走り、開いた隙間にごみ網がかかる。広い街は高い位置の線と、一階の下の蛍光灯を数本置き、壁際にたらい、箱、プラスチックの腰掛けを置く。通りの中央は空けてある。路地の人は同じ時期の写真に合わせ、ランニング、半袖、ゴム草履、袋、籠、天秤棒と桶にする。傘は雨のときだけ開く。人数は居住者の数ではない。東頭村道、東正道、賈炳達道では、建物側を歩く人もいる。書のパノラマには航路へ入るワイドボディと、外周のクリームと赤の二階バスがある。この模型は、脚を出したワイドボディが一機、南の屋根のすぐ上を東へ進み航路へ入る。塗装は時代の色だけで、航空会社の名前は書かない。外周のバスと車も塗色だけである。窓用冷房、竹竿、竪樋、鉄格子は同じ時期の写真に合わせ、外壁に置く。北面が最も密で、暗い路地には冷房を付けない。
+ui.legendTitle,WalledCityExpress.ui,What the cut face means,What the cut face means,切開嗰一面,切り口の意味
+ui.mapLabel,WalledCityExpress.ui,Map,Map,地圖,地図
+ui.moveLabel,WalledCityExpress.ui,Move,Move,移動,移動
+ui.onboardGo,WalledCityExpress.ui,Start Shift,Start Shift,開工！,配達開始
+ui.onboardS1Body,WalledCityExpress.ui,Walk up to any lit shopfront and press F (or tap the prompt) to accept an order.,Walk up to any lit shopfront and press F (or tap the prompt) to accept an order.,行近有燈光嘅舖頭，按 F（或撳畫面掣）拎貨開單。,明かりのついた店に近づき、Fキー（または画面ボタン）で注文を受けます。
+ui.onboardS1Title,WalledCityExpress.ui,Pick up your first parcel,Pick up your first parcel,搵開門舖頭接單,開いている店で荷物を受ける
+ui.onboardS2Body,WalledCityExpress.ui,Move with WASD / Arrow keys (or the bottom-left thumbstick) and drag to look aro,Move with WASD / Arrow keys (or the bottom-left thumbstick) and drag to look around.,用 WASD / 方向鍵（或左下角搖桿）移動，拖曳畫面轉方向。,WASD / 矢印キー（または左下のスティック）で移動し、ドラッグで視点を動かします。
+ui.onboardS2Title,WalledCityExpress.ui,Follow the arrow & minimap,Follow the arrow & minimap,跟住箭嘴同地圖行,矢印とミニマップに従う
+ui.onboardS3Body,WalledCityExpress.ui,Drop off parcels to earn cash and bonus time; press E at open stairs for rooftop,Drop off parcels to earn cash and bonus time; press E at open stairs for rooftop shortcuts.,送到目標舖頭賺工錢同加時；行近開門樓梯可按 E 上天台抄捷徑。,届け先で報酬と延長時間を獲得。開いた階段でEキーを押すと屋上の近道が使えます。
+ui.onboardS3Title,WalledCityExpress.ui,Deliver before the shift ends,Deliver before the shift ends,趕喺收工前送達,時間内に配達する
+ui.onboardTitle,WalledCityExpress.ui,First-Shift Briefing,First-Shift Briefing,入城開工指南,配達ガイド
+ui.runClockLabel,WalledCityExpress.ui,SHIFT ENDS IN,SHIFT ENDS IN,距離收工,退勤まで
+ui.sectionLabel,WalledCityExpress.ui,East–west section,East–west section,東西剖面,東西断面
+ui.sfxBtn,WalledCityExpress.ui,Sound effects,Sound effects,音效,効果音
+ui.startBtn,WalledCityExpress.ui,Tap to enter,Tap to enter,撳一下入城,タップして入る
+ui.statArea,WalledCityExpress.ui,Area,Area,面積,面積
+ui.statCap,WalledCityExpress.ui,Flight path and roofs,Flight path and roofs,航道同屋脊,航路と屋根
+ui.statCapVal,WalledCityExpress.ui,"flight path ~45 m, roofs ~35 m","flight path ~45 m, roofs ~35 m",航道約 45 米，屋脊約 35 米,航路約 45m、屋根約 35m
+ui.statCensus,WalledCityExpress.ui,1987 survey,1987 survey,一九八七年調查,一九八七年の調査
+ui.statFoot,WalledCityExpress.ui,Rectangular wall,Rectangular wall,矩形城廓,矩形の城郭
+ui.statLifts,WalledCityExpress.ui,Lifts in the whole city,Lifts in the whole city,全城𨋢,城内の昇降機
+ui.statLiftsVal,WalledCityExpress.ui,about three,about three,大約三部,およそ三基
+ui.statMass,WalledCityExpress.ui,Masses in this model,Masses in this model,模型樓宇,モデルの棟
+ui.statPeak,WalledCityExpress.ui,"Reported peak, often with Sai Tau Tsuen","Reported peak, often with Sai Tau Tsuen",報導高峰（通常計埋西頭村）,報道のピーク（西頭村を含むことが多い）
+ui.tabAir,WalledCityExpress.ui,Weather,Weather,天氣,天候
+ui.tabCut,WalledCityExpress.ui,Cut,Cut,剖面,断面
+ui.tabPlaces,WalledCityExpress.ui,View,View,視角,視点
+ui.tabSettings,WalledCityExpress.ui,Settings,Settings,設定,設定
+ui.tabView,WalledCityExpress.ui,View,View,視角,視点
+ui.templeMeta,WalledCityExpress.ui,"1951 hall, door to the south, a net over the court","1951 hall, door to the south, a net over the court",一九五一年起嘅廟廳，門口向南，天井上面拉咗鐵網,一九五一年の廟殿、扉は南、中庭の上に金網
+ui.title,WalledCityExpress.ui,Kowloon Walled City,Kowloon Walled City,九龍城寨,九龍城砦
+ui.todAfternoon,WalledCityExpress.ui,Afternoon,Afternoon,下晝,午後
+ui.todAuto,WalledCityExpress.ui,Auto,Auto,自動,自動
+ui.todDawn,WalledCityExpress.ui,Dawn,Dawn,天光,夜明け
+ui.todDay,WalledCityExpress.ui,Day,Day,日頭,昼
+ui.todDusk,WalledCityExpress.ui,Dusk,Dusk,黃昏,黄昏
+ui.todLabel,WalledCityExpress.ui,Time,Time,時段,時刻
+ui.todMorning,WalledCityExpress.ui,Morning,Morning,朝早,午前
+ui.todNight,WalledCityExpress.ui,Night,Night,夜晚,夜
+ui.todNoon,WalledCityExpress.ui,Noon,Noon,中午,正午
+ui.todSunset,WalledCityExpress.ui,Sunset,Sunset,黃昏,日没
+ui.useClinic,WalledCityExpress.ui,Unlicensed clinic or dentist,Unlicensed clinic or dentist,無牌診所或者牙醫,無免許の医院・歯科
+ui.useFactory,WalledCityExpress.ui,"Workshop — plastic, garment, metal","Workshop — plastic, garment, metal",山寨廠 — 塑膠、製衣、五金,工場 — プラスチック、縫製、金属
+ui.useFood,WalledCityExpress.ui,"Food works — noodles, fish balls, roast meat","Food works — noodles, fish balls, roast meat",食品工場 — 麵、魚蛋、燒味,食品工場 — 麺、魚団子、焼味
+ui.useHome,WalledCityExpress.ui,"Dwelling, often one room for several people","Dwelling, often one room for several people",住戶，成日一間房住幾個人,住居。一部屋に数人ということも
+ui.useSchool,WalledCityExpress.ui,"School, kindergarten, church room","School, kindergarten, church room",學堂、幼稚園、教會課室,学堂、幼稚園、教会の部屋
+ui.useService,WalledCityExpress.ui,"Stair, corridor, water room, store","Stair, corridor, water room, store",樓梯、走廊、水房、貨倉,階段、廊下、水場、倉庫
+ui.useShop,WalledCityExpress.ui,"Shop, teahouse, eating house","Shop, teahouse, eating house",舖頭、粵式茶樓、食肆,店舗、茶樓、食肆
+ui.useTemple,WalledCityExpress.ui,"Temple, shrine, association hall","Temple, shrine, association hall",廟宇、神廳、街坊會,廟、神棚、坊衆の会
+ui.viewAir,WalledCityExpress.ui,Aerial,Aerial,睇全景,俯瞰
+ui.viewBook,WalledCityExpress.ui,Book cut,Book cut,書中剖面,書の断面
+ui.viewLion,WalledCityExpress.ui,Lion Rock,Lion Rock,獅子山,獅子山
+ui.viewStreet,WalledCityExpress.ui,Lung Chun Avenue,Lung Chun Avenue,龍津路,龍津路
+ui.viewYamen,WalledCityExpress.ui,Yamen,Yamen,衙門,衙門
+ui.viewsLabel,WalledCityExpress.ui,Views,Views,視角,視点
+ui.widthBtn,WalledCityExpress.ui,210 m edges,210 m edges,二百一十米邊界,二一〇メートル
+ui.wxAuto,WalledCityExpress.ui,Auto,Auto,自動,自動
+ui.wxClear,WalledCityExpress.ui,Clear,Clear,好天,晴れ
+ui.wxHaze,WalledCityExpress.ui,Cloudy,Cloudy,多雲,曇り
+ui.wxRain,WalledCityExpress.ui,Rain,Rain,落雨,雨
+ui.yamenMeta,WalledCityExpress.ui,"Youth centre across the north, old people's centre with two light wells on the e","Youth centre across the north, old people's centre with two light wells on the east, eight-storey 義學大樓 on the west, yamen gate at the south.",北面係兩層青年中心，東面老人中心留咗兩個天井，西面係八層義學大樓，南端係衙門閘樓。,北は二階の青年中心、東の老人中心に光庭が二つ、西は八階の義学大樓、南端は衙門の門。
+ui.zonesLabel,WalledCityExpress.ui,Zones,Zones,分區,区域
+when.afternoon,WalledCityExpress.when,Afternoon,Afternoon,下晝,午後
+when.deepNight,WalledCityExpress.when,Late Night,Late Night,半夜,深夜
+when.dusk,WalledCityExpress.when,Dusk,Dusk,黃昏,黄昏
+when.earlyMorning,WalledCityExpress.when,Early Morning,Early Morning,天光,早朝
+when.evening,WalledCityExpress.when,Evening,Evening,挨晚,夕方
+when.morning,WalledCityExpress.when,Morning,Morning,朝早,朝
+when.night,WalledCityExpress.when,Night,Night,夜晚,夜
+when.noon,WalledCityExpress.when,Noon,Noon,中午,昼
+run.beside,WalledCityExpress.run, door, door,隔籬門口,脇の扉
+run.bonus,WalledCityExpress.run,Together,Together,一齊送到,まとめて
+run.bumped,WalledCityExpress.run,Bumped,Bumped,撞到人,ぶつかった
+run.close,WalledCityExpress.run,Restart,Restart,再嚟過,やり直す
+run.day,WalledCityExpress.run,day,day,日,日
+run.days,WalledCityExpress.run,days,days,日,日
+run.dest,WalledCityExpress.run,Order destination,Order destination,訂單目的地,注文目的地
+run.done,WalledCityExpress.run,Completed,Completed,交咗貨,配達完了
+run.door,WalledCityExpress.run,door,door,門口,扉
+run.earn,WalledCityExpress.run,Net earnings,Net earnings,呢班實賺,純収入
+run.ended,WalledCityExpress.run,This shift is over,This shift is over,收工喇,この回は終わり
+run.fail,WalledCityExpress.run,Failed,Failed,送唔切,未配達
+run.first,WalledCityExpress.run,First job,First job,頭一單,最初の一件
+run.from,WalledCityExpress.run, from, from,攞,で受け取る
+run.full,WalledCityExpress.run,Hands are full,Hands are full,手上仲有貨,手がふさがっている
+run.give,WalledCityExpress.run,Hand over,Hand over,交貨,渡す
+run.green,WalledCityExpress.run,Short,Short,近單,近い
+run.ground,WalledCityExpress.run,On the ground,On the ground,喺地下,地面
+run.hint,WalledCityExpress.run,"The marker color is the length of the fare · one parcel, one clock · the money l","The marker color is the length of the fare · one parcel, one clock · the money lands when you hand it over · the shift clock keeps running",標記顏色睇路程 · 一單一個鐘 · 交到人手即刻收錢 · 開工時間唔會停,印の色が距離 · 荷物は一つ、時計は一つ · 渡した瞬間に入る · シフトの時計は止まらない
+run.hour,WalledCityExpress.run,hour,hour,個鐘,時間
+run.hours,WalledCityExpress.run,hours,hours,個鐘,時間
+run.keeper,WalledCityExpress.run, shopkeeper, shopkeeper,老細,の店主
+run.late,WalledCityExpress.run,Late,Late,遲咗,遅れ
+run.lift,WalledCityExpress.run,Pick up,Pick up,執返起,拾う
+run.menu,WalledCityExpress.run,Title,Title,主畫面,タイトル
+run.minusCash,WalledCityExpress.run,Amount down,Amount down,要扣錢,金額減少
+run.net,WalledCityExpress.run,Shift,Shift,呢班,この回
+run.none,WalledCityExpress.run,No orders,No orders,一張單都冇,配達なし
+run.on,WalledCityExpress.run,Paid,Paid,收到錢,入金
+run.orders,WalledCityExpress.run,Completed,Completed,完成訂單,完了件数
+run.over,WalledCityExpress.run,Shift Over,Shift Over,夠鐘收工,シフト終了
+run.plusCash,WalledCityExpress.run,Additional amount,Additional amount,有錢收,追加金額
+run.plusTime,WalledCityExpress.run,Additional time,Additional time,加鐘,追加時間
+run.purse,WalledCityExpress.run,Purse,Purse,荷包,財布
+run.red,WalledCityExpress.run,Roof,Roof,上天台,屋上
+run.roof,WalledCityExpress.run,Roof,Roof,天台,屋上
+run.sheet,WalledCityExpress.run,This shift,This shift,呢班工,この回
+run.shut,WalledCityExpress.run,Counters are shut,Counters are shut,仲未開舖,店は閉まっている
+run.stair,WalledCityExpress.run, stair, stair,隔籬樓梯,脇の階段
+run.survived,WalledCityExpress.run,Shift time,Shift time,開工時間,稼働時間
+run.take,WalledCityExpress.run,Take,Take,攞貨,受け取る
+run.yellow,WalledCityExpress.run,Counter,Counter,過舖,店
+runShopNames.barber,WalledCityExpress.runShopNames,Barber,Barber,Barber,理髪店
+runShopNames.bbq,WalledCityExpress.runShopNames,Roast Meat,Roast Meat,Roast Meat,焼味店
+runShopNames.bonesetter,WalledCityExpress.runShopNames,Bonesetter,Bonesetter,Bonesetter,跌打
+runShopNames.cafe,WalledCityExpress.runShopNames,Cafe,Cafe,Cafe,氷室
+runShopNames.candy,WalledCityExpress.runShopNames,Sweets,Sweets,Sweets,菓子屋
+runShopNames.chessclub,WalledCityExpress.runShopNames,Chess Club,Chess Club,棋社,棋社
+runShopNames.claypot,WalledCityExpress.runShopNames,Claypot Rice,Claypot Rice,煲仔飯,土鍋飯
+runShopNames.dentist,WalledCityExpress.runShopNames,Dentist,Dentist,Dentist,歯科
+runShopNames.doctor,WalledCityExpress.runShopNames,Clinic,Clinic,Clinic,医院
+runShopNames.electrical,WalledCityExpress.runShopNames,Electrical,Electrical,Electrical,電器店
+runShopNames.fishball,WalledCityExpress.runShopNames,Fish Ball Works,Fish Ball Works,Fish Ball Works,魚団子工場
+runShopNames.grocery,WalledCityExpress.runShopNames,Grocer,Grocer,Grocer,雑貨店
+runShopNames.hardware,WalledCityExpress.runShopNames,Hardware,Hardware,Hardware,金物店
+runShopNames.herbal,WalledCityExpress.runShopNames,Herbal Tea,Herbal Tea,Herbal Tea,涼茶店
+runShopNames.joss,WalledCityExpress.runShopNames,Joss Shop,Joss Shop,Joss Shop,線香店
+runShopNames.noodle,WalledCityExpress.runShopNames,Noodle Works,Noodle Works,Noodle Works,製麺所
+runShopNames.pharmacy,WalledCityExpress.runShopNames,Dispensary,Dispensary,Dispensary,薬房
+runShopNames.plastic,WalledCityExpress.runShopNames,Plastics,Plastics,Plastics,プラスチック工場
+runShopNames.rice,WalledCityExpress.runShopNames,Rice Shop,Rice Shop,Rice Shop,米屋
+runShopNames.teahouse,WalledCityExpress.runShopNames,Teahouse,Teahouse,茶樓,茶楼
+runShopNames.textile,WalledCityExpress.runShopNames,Weaving,Weaving,Weaving,織物工場
+runShopNames.tofu,WalledCityExpress.runShopNames,Tofu Shop,Tofu Shop,Tofu Shop,豆腐屋
+runShopNames.water,WalledCityExpress.runShopNames,Water Room,Water Room,Water Room,水場
+outerStreets.east,WalledCityExpress.outerStreets,Tung Tsing Rd,Tung Tsing Rd,東正道,東正道
+outerStreets.interior,WalledCityExpress.outerStreets,Interior,Interior,寨入面,内部
+outerStreets.north,WalledCityExpress.outerStreets,Tung Tau Tsuen Rd,Tung Tau Tsuen Rd,東頭村道,東頭村道
+outerStreets.south,WalledCityExpress.outerStreets,Carpenter Rd,Carpenter Rd,賈炳達道,賈炳達道
+outerStreets.west,WalledCityExpress.outerStreets,Sai Tau Tsuen,Sai Tau Tsuen,西頭村,西頭村
+runExtra.besidePrefix,WalledCityExpress.runExtra,the ,the ,the ,the 
+runExtra.keeperFallback,WalledCityExpress.runExtra,a shopkeeper,a shopkeeper,老細,店主
+runExtra.keeperPrefix,WalledCityExpress.runExtra,the ,the ,the ,the 
+runExtra.roofMarkPrefix,WalledCityExpress.runExtra,beside the ,beside the ,beside the ,beside the 
+runExtra.secsLeft,WalledCityExpress.runExtra,seconds left,seconds left,剩低秒數,残り秒
+runExtra.sep,WalledCityExpress.runExtra, · , · , · , · 
+hud.shiftRemaining,WalledCityExpress.Multiplayer,距離收工 · SHIFT,距離收工 · SHIFT,距離收工 · SHIFT,終業まで · SHIFT
+hud.roofBadge,WalledCityExpress.Multiplayer,ROOF,ROOF,天台,屋上
+hud.rivalClosing,WalledCityExpress.Multiplayer,RIVAL CLOSING IN,RIVAL CLOSING IN,對手迫近 · RIVAL CLOSING,ライバル接近中
+hud.rushWave,WalledCityExpress.Multiplayer,HOT-STREET RUSH!,HOT-STREET RUSH!,搶單潮 · RUSH WAVE,ラッシュ発生！
+hud.clutchSave,WalledCityExpress.Multiplayer,CLUTCH SAVE!,CLUTCH SAVE!,飛身救單！,ナイスカバー！
+hud.shiftLedger,WalledCityExpress.Multiplayer,SHIFT LEDGER,SHIFT LEDGER,收工結算單 · SHIFT LEDGER,業務精算表
+hud.nextShift,WalledCityExpress.Multiplayer,NEXT SHIFT,NEXT SHIFT,繼續開工 · NEXT SHIFT,次のシフトへ
+mode.ffa,WalledCityExpress.Multiplayer,TURF SCRAMBLE (FFA),TURF SCRAMBLE (FFA),街頭爭霸 · TURF SCRAMBLE,縄張り争奪戦
+mode.relay4v4,WalledCityExpress.Multiplayer,4v4 SYNDICATE RELAY,4v4 SYNDICATE RELAY,4v4 街坊接力 · SYNDICATE RELAY,4v4 街坊リレー
+mode.coop,WalledCityExpress.Multiplayer,CO-OP KAI TAK RUSH,CO-OP KAI TAK RUSH,啟德趕貨 · KAI TAK RUSH,啓徳ラッシュ協力
