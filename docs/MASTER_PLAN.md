@@ -768,7 +768,7 @@ flowchart LR
 
 ---
 
-### 8.5 Build Execution Progress (`Phases 0–5 / Gates M0–M5` COMPLETE)
+### 8.5 Build Execution Progress (`All 7 Phases 0–6 / Gates M0–M6` COMPLETE — GLOBAL LAUNCH READY)
 
 Implemented and verified inside `leonardolab-official/walled-city-express-roblox` (keeping `/home/antigravity/leonardolab-official/walled-city-deliver` 100% untouched):
 
@@ -807,6 +807,10 @@ Implemented and verified inside `leonardolab-official/walled-city-express-roblox
 - [x] **`Task P5.1` — Polished HK Bent-Glass Neon Vignette, `20 s` 3D Rooftop Podium Ceremony & 5 Superlative Plaques:** Upgraded `src/client/HKNeonTheme.luau` (`createWetGlassVignette`, `#crt` wet-glass noir bezel off by default on `< 750 px` handsets + `🎞️暗角` toggle), `src/server/MatchManager.luau`, and `src/client/MatchModalsUI.luau` (`20 s` `POST_SHIFT` 3D Rooftop Podium stage at `Y = 128 st` with orbiting `Scriptable` camera, Top 3 Podium cards, **5 Glowing Superlative Neon Plaques** `+🪙50` each, and Meta-Coin + Friend-Bonus breakdown on the Tri-Tube Shift Ledger `收工結算單`).
 - [x] **`Task P5.2` — 30-Second Non-Blocking Interactive FTUE ("Rookie First Run"):** Built `src/client/FTUEController.luau` and `OrderManager.ensureRookieGreenSlipNear` (`<= 95 studs` guaranteed nearby Green errand for `LifetimeDeliveries == 0`, live Amber-Gold `#ffc56a` Floor Guide Ribbon `Beam`, zero blocking popups, and `+$50` Rookie First Run bonus celebration).
 - [x] **`Task P5.3` — Atomic Session-Locked `ProfileAndShopService`, `PolicyService` Zero-RNG Cosmetic Stall, Yamen Split-Flap Boards, 10 Badges & Trilingual Localization:** Built `src/shared/CosmeticCatalogConfig.luau`, `src/server/ProfileAndShopService.luau`, `src/client/CosmeticShopUI.luau` (`[B]` 3D `ViewportFrame` mannequin stall, `12` direct-buy cosmetics, `2` zero-P2W passes, `0` RNG/lootboxes), `src/server/LocalizationSetupService.luau` (`211` trilingual `EN`/`ZH`/`JA` entries hydrated into `LocalizationService`), physical 3D Yamen `OrderedDataStore` Split-Flap Boards, `10` live `BadgeService` milestones, `9` `AnalyticsService` telemetry funnels, and `tools/verify_phase5_beta_gate.py` (wired into `.github/workflows/ci.yml`).
+
+#### Phase 6 (`Gate M6` — Complete — Global Launch Ready)
+- [x] **`Task P6.1` — High-Ping (`200–250 ms` RTT + `2%` Loss) Lag-Compensation Hardening, `30-Min` Mobile Soak & `[F3]` Diagnostics HUD:** Upgraded `RelayAndTandemService.luau` (`5-sample` parabolic trajectory rewind + `+0.30 s` post-landing Clutch-Save/Relay-Catch grace refunding `-4 s` fragile docks + ping-smoothed `14 st` Heavy Tandem corner-jitter tolerance), `OrderManager.luau` (`+0.25 s` Counter Showdown RTT settlement buffer + jitter-tolerant `0.050 s` spacing capped at `17` taps + `+0.22 s` Dibs ping grace), `GadgetAndPrankService.luau` (`PlayerRemoving` `Hazard_i` & `4v3` Underdog Vending cleanup), and built `src/client/DiagnosticsOverlayUI.luau` (`[F3]` FPS / RTT / `< 400 MB` RAM / `< 1,200` Parts / `< 3.0 ms` Server P95 HUD).
+- [x] **`Task P6.2` — Live-Ops Economy Server Attribute Tuner, `MessagingService` Fleet Sync & `Gate M6` Stress/Soak CI Suite:** Built `src/shared/LiveOpsTuningConfig.luau` and `src/server/LiveOpsConfigService.luau` (`10` clamped `LiveOps_*` attributes tuning Rush Wave frequency, Vending prices, `3.5×` payout cap, streak pacing, 1P AI Rival difficulty, Co-Op dynamic quotas & lag-comp windows live via `MessagingService`, plus Private Server Party Host controls), and built `tools/verify_phase6_launch_gate.py` (wired into `.github/workflows/ci.yml`, verifying `>= 97.5%` `250 ms` Clutch/Relay saves, `46%–54%` `250 ms` vs `35 ms` Showdown fairness, `0` leak/weld bugs, `100%` `pcall` cloud guards, and `<= 25 s` FTUE First Run completion).
 
 
 

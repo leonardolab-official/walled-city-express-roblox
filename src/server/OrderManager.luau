@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared:WaitForChild("Constants"))
 local Types = require(Shared:WaitForChild("Types"))
+local LiveOpsTuningConfig = require(Shared:WaitForChild("LiveOpsTuningConfig"))
 local NavGraphPathfinder = require(Shared:WaitForChild("NavGraphPathfinder"))
 
 local ConfigFolder = Shared:WaitForChild("Config")
@@ -53,6 +54,8 @@ type ActiveShowdown = {
 	showdownId: string,
 	slip: Types.WorldSlipDTO,
 	endsAt: number,
+	settleAt: number,
+	maxTapsCap: number,
 	a: ContenderRef,
 	b: ContenderRef,
 }
@@ -565,7 +568,7 @@ local function awardSlipToHuman(player: Player, slip: Types.WorldSlipDTO, fromSh
 		cashDelta = 0,
 		titleZh = activeOrd.titleZh,
 		titleEn = activeOrd.titleEn,
-		multiplier = STREAK_STEPS[st.streakIndex],
+		multiplier = LiveOpsTuningConfig.getStreakMultiplier(st.streakIndex),
 		tier = activeOrd.tier,
 	})
 end
@@ -642,17 +645,22 @@ local function startCounterShowdown(
 	nextShowdownSeq += 1
 	local sid = string.format("SD_%04d", nextShowdownSeq)
 	local now = os.clock()
+	local aiDiff = LiveOpsTuningConfig.getAIRivalDifficultyMult()
+	local settleGrace = LiveOpsTuningConfig.getShowdownSettleGraceSecs()
+	local maxTapsCap = math.floor(Constants.SHOWDOWN_DURATION_SECS * Constants.SHOWDOWN_MAX_TAPS_PER_SEC) + 1
 
 	local sd: ActiveShowdown = {
 		showdownId = sid,
 		slip = slip,
 		endsAt = now + Constants.SHOWDOWN_DURATION_SECS,
+		settleAt = now + Constants.SHOWDOWN_DURATION_SECS + settleGrace,
+		maxTapsCap = maxTapsCap,
 		a = {
 			key = ownerKey,
 			displayName = ownerName,
 			player = ownerPlayer,
 			isAI = ownerIsAI,
-			aiTapRate = rng:NextNumber(4.4, 6.0),
+			aiTapRate = rng:NextNumber(4.4, 6.0) * aiDiff,
 			taps = 1, -- Slight 1-tap head start for calling Dibs first!
 			lastTapClock = now,
 			tapWindowStart = now,
@@ -663,7 +671,7 @@ local function startCounterShowdown(
 			displayName = challengerName,
 			player = challengerPlayer,
 			isAI = challengerIsAI,
-			aiTapRate = rng:NextNumber(4.4, 6.0),
+			aiTapRate = rng:NextNumber(4.4, 6.0) * aiDiff,
 			taps = 1,
 			lastTapClock = now,
 			tapWindowStart = now,
@@ -703,10 +711,11 @@ function OrderManager.callDibsByRunner(
 	end
 
 	local nowServer = workspace:GetServerTimeNow()
+	local dibsGrace = LiveOpsTuningConfig.getDibsPingGraceSecs()
 	local existingDibs = slipDibsInternal[bestSlip.orderId]
 
-	if existingDibs and existingDibs.expiresAt > nowServer and existingDibs.ownerKey ~= runnerKey then
-		-- Rival already called Dibs! If we're within 18 studs, trigger an immediate 1.6s Counter Showdown!
+	if existingDibs and (existingDibs.expiresAt + dibsGrace) > nowServer and existingDibs.ownerKey ~= runnerKey then
+		-- Rival already called Dibs! If we're within 18.5 studs, trigger an immediate 1.6s Counter Showdown!
 		if bestDist <= 18.5 then
 			local started = startCounterShowdown(
 				bestSlip,
@@ -787,10 +796,11 @@ function OrderManager.attemptClaimByRunner(
 		return nil
 	end
 
-	-- Check if another rival holds active Dibs OR is standing right beside the counter (< 14 studs)
+	-- Check if another rival holds active Dibs (including +0.22s high-ping Dibs grace buffer)
 	local nowServer = workspace:GetServerTimeNow()
+	local dibsGrace = LiveOpsTuningConfig.getDibsPingGraceSecs()
 	local dibs = slipDibsInternal[orderId]
-	if dibs and dibs.expiresAt > nowServer and dibs.ownerKey ~= runnerKey then
+	if dibs and (dibs.expiresAt + dibsGrace) > nowServer and dibs.ownerKey ~= runnerKey then
 		local started = startCounterShowdown(
 			slip,
 			dibs.ownerKey,
@@ -822,7 +832,7 @@ function OrderManager.attemptClaimByRunner(
 				cashDelta = 0,
 				titleZh = activeOrd.titleZh,
 				titleEn = activeOrd.titleEn,
-				multiplier = STREAK_STEPS[st.streakIndex],
+				multiplier = LiveOpsTuningConfig.getStreakMultiplier(st.streakIndex),
 				tier = activeOrd.tier,
 			})
 		end
@@ -1267,9 +1277,10 @@ local function handleDeliverOrder(player: Player)
 	for _, ord in st.active do
 		if (root.Position - ord.dropoffPos).Magnitude <= 16.5 then
 			deliveredAny = true
-			local streakMult = STREAK_STEPS[st.streakIndex] or 1.0
+			local streakMult = LiveOpsTuningConfig.getStreakMultiplier(st.streakIndex)
 			local relayMult = getRelayMultiplier(ord.relayPasses)
-			local combinedMult = math.min(batchMult * relayMult * streakMult * phaseMult, Constants.MAX_PAYOUT_MULTIPLIER)
+			local maxCap = LiveOpsTuningConfig.getMaxPayoutMultiplier()
+			local combinedMult = math.min(batchMult * relayMult * streakMult * phaseMult, maxCap)
 			local speedTip = math.floor(math.max(0, ord.remainingSecs) * 0.75)
 			local fullPayout = math.round((ord.baseFare + ord.routeBonus + speedTip) * combinedMult)
 
@@ -1284,8 +1295,8 @@ local function handleDeliverOrder(player: Player)
 			end
 			ProfileAndShopService.recordDeliveryCompleted(player, ord)
 
-			st.streakIndex = math.min(#STREAK_STEPS, st.streakIndex + 1)
-			local nextStreak = STREAK_STEPS[st.streakIndex]
+			st.streakIndex = math.min(LiveOpsTuningConfig.getMaxStreakSteps(), st.streakIndex + 1)
+			local nextStreak = LiveOpsTuningConfig.getStreakMultiplier(st.streakIndex)
 			st.peakStreakMult = math.max(st.peakStreakMult, nextStreak)
 
 			player:SetAttribute("StreakMultiplier", nextStreak)
@@ -1371,13 +1382,14 @@ local function handleShowdownTap(player: Player)
 			then sd.a
 			elseif sd.b.key == pKey then sd.b
 			else nil
-		if c then
+		if c and now <= sd.settleAt and c.taps < sd.maxTapsCap then
 			if now - c.tapWindowStart >= 1.0 then
 				c.tapWindowStart = now
 				c.tapsInWindow = 0
 			end
-			-- Strict <= 10 taps/s server anti-macro cap
-			if c.tapsInWindow < Constants.SHOWDOWN_MAX_TAPS_PER_SEC and (now - c.lastTapClock) >= 0.065 then
+			-- Task P6.1: Jitter-tolerant 0.050s spacing (absorbs 2% packet-loss burst coalescing at 250ms RTT)
+			-- while strictly enforcing <= 10 taps/s AND hard total showdown cap `sd.maxTapsCap` (17)!
+			if c.tapsInWindow < Constants.SHOWDOWN_MAX_TAPS_PER_SEC and (now - c.lastTapClock) >= 0.050 then
 				c.tapsInWindow += 1
 				c.lastTapClock = now
 				c.taps += 1
@@ -1419,7 +1431,7 @@ local function handleUseStairPortal(player: Player, stairIdRaw: unknown)
 					cashDelta = 0,
 					titleZh = "上天台捷徑",
 					titleEn = "ROOFTOP SHORTCUT",
-					multiplier = STREAK_STEPS[st.streakIndex],
+					multiplier = LiveOpsTuningConfig.getStreakMultiplier(st.streakIndex),
 				})
 			elseif (root.Position - roofPos).Magnitude <= 18.0 then
 				st.lastPortalClock = now
@@ -1429,7 +1441,7 @@ local function handleUseStairPortal(player: Player, stairIdRaw: unknown)
 					cashDelta = 0,
 					titleZh = "落街巷",
 					titleEn = "STREET LEVEL",
-					multiplier = STREAK_STEPS[st.streakIndex],
+					multiplier = LiveOpsTuningConfig.getStreakMultiplier(st.streakIndex),
 				})
 			end
 			break
@@ -1560,16 +1572,18 @@ function OrderManager.init(remotesFolder: Folder)
 			syncTick += 1
 			local now = os.clock()
 
-			-- 1. Advance & Resolve Active 1.6s Counter Showdowns
+			-- 1. Advance & Resolve Active 1.6s Counter Showdowns (+0.25s High-Ping RTT Settlement Buffer)
 			for sid, sd in activeShowdowns do
-				if sd.a.isAI and rng:NextNumber() < (sd.a.aiTapRate * DT) then
-					sd.a.taps += 1
-				end
-				if sd.b.isAI and rng:NextNumber() < (sd.b.aiTapRate * DT) then
-					sd.b.taps += 1
+				if now < sd.endsAt then
+					if sd.a.isAI and sd.a.taps < sd.maxTapsCap and rng:NextNumber() < (sd.a.aiTapRate * DT) then
+						sd.a.taps += 1
+					end
+					if sd.b.isAI and sd.b.taps < sd.maxTapsCap and rng:NextNumber() < (sd.b.aiTapRate * DT) then
+						sd.b.taps += 1
+					end
 				end
 
-				if now >= sd.endsAt then
+				if now >= sd.settleAt then
 					local aWins = if sd.a.taps ~= sd.b.taps then (sd.a.taps > sd.b.taps) else (rng:NextNumber() < 0.5)
 					local winner = if aWins then sd.a else sd.b
 					local loser = if aWins then sd.b else sd.a

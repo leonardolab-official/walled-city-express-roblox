@@ -14,6 +14,7 @@ local Teams = game:GetService("Teams")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared:WaitForChild("Types"))
 local CosmeticCatalogConfig = require(Shared:WaitForChild("CosmeticCatalogConfig"))
+local LiveOpsTuningConfig = require(Shared:WaitForChild("LiveOpsTuningConfig"))
 local DeliveryConfig = require(Shared:WaitForChild("Config"):WaitForChild("DeliveryConfig"))
 
 local CollisionGroupService = require(script.Parent:WaitForChild("CollisionGroupService"))
@@ -128,7 +129,7 @@ local function getDynamicCoOpQuota(): number
 		end
 	end
 	local effective = math.max(1, activeHumans + math.floor(AICourierController.getActiveCount() * 0.5))
-	return effective * COOP_QUOTA_PER_ACTIVE_RUNNER
+	return effective * LiveOpsTuningConfig.getCoOpQuotaPerRunner()
 end
 
 -- Assigns 4v4 Teams while honoring "Keep Friends Together" (`Player:IsFriendsWith`)
@@ -638,7 +639,7 @@ function MatchManager.init(remotesFolder: Folder)
 		onTeaBreak[player.UserId] = nil
 	end)
 
-	-- Start first match cycle immediately in VOTING (15s) -> ACTIVE_SHIFT (270s) -> POST_SHIFT (15s)
+	-- Start first match cycle immediately in VOTING (15s) -> ACTIVE_SHIFT (270s) -> POST_SHIFT (20s)
 	beginVotingPhase()
 
 	task.spawn(function()
@@ -650,7 +651,8 @@ function MatchManager.init(remotesFolder: Folder)
 
 			if phase == "ACTIVE_SHIFT" then
 				elapsedInShift += 1
-				if elapsedInShift > 0 and elapsedInShift % 60 == 0 and phaseRemaining > 10 then
+				local rushInterval = LiveOpsTuningConfig.getRushWaveIntervalSecs()
+				if elapsedInShift > 0 and elapsedInShift % rushInterval == 0 and phaseRemaining > 10 then
 					rushIdx = (rushIdx % #RUSH_ROTATION) + 1
 					local rush = RUSH_ROTATION[rushIdx]
 					OrderManager.setRushDistrict(rush.zone, rush.sector)
@@ -673,6 +675,13 @@ function MatchManager.init(remotesFolder: Folder)
 			end
 		end
 	end)
+end
+
+function MatchManager.forceRotateRushWave()
+	rushIdx = (rushIdx % #RUSH_ROTATION) + 1
+	local rush = RUSH_ROTATION[rushIdx]
+	OrderManager.setRushDistrict(rush.zone, rush.sector)
+	broadcastMatchState()
 end
 
 return table.freeze(MatchManager)

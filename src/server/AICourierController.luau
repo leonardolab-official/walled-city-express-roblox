@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared:WaitForChild("Constants"))
 local Types = require(Shared:WaitForChild("Types"))
+local LiveOpsTuningConfig = require(Shared:WaitForChild("LiveOpsTuningConfig"))
 local NavGraphPathfinder = require(Shared:WaitForChild("NavGraphPathfinder"))
 local NavMarkersConfig = require(Shared:WaitForChild("Config"):WaitForChild("NavMarkersConfig"))
 
@@ -366,7 +367,7 @@ local function stepBot(bot: BotInstance, dt: number)
 		else
 			local delta = wp - bot.position
 			local dist = delta.Magnitude
-			local stepDist = bot.spec.speedStuds * dt
+			local stepDist = bot.spec.speedStuds * LiveOpsTuningConfig.getAIRivalDifficultyMult() * dt
 			if dist <= math.max(2.0, stepDist) then
 				bot.position = wp
 				bot.wpIndex += 1
