@@ -20,6 +20,7 @@ local OrderManager = require(script.Parent:WaitForChild("OrderManager"))
 local AICourierController = require(script.Parent:WaitForChild("AICourierController"))
 local RelayAndTandemService = require(script.Parent:WaitForChild("RelayAndTandemService"))
 local GadgetAndPrankService = require(script.Parent:WaitForChild("GadgetAndPrankService"))
+local WorldClockService = require(script.Parent:WaitForChild("WorldClockService"))
 
 local MatchManager = {}
 
@@ -303,13 +304,8 @@ local function beginActiveShift()
 	teamScores.DragonRed = 0
 	teamScores.JadeGreen = 0
 
-	-- Toggle rain vs clear neon night across shifts
-	local raining = not (ReplicatedStorage:GetAttribute("IsRaining") == true)
-	ReplicatedStorage:SetAttribute("IsRaining", raining)
-	ReplicatedStorage:SetAttribute(
-		"DiurnalWeatherLabel",
-		if raining then "黃昏 · 暴雨 | DUSK · RAIN" else "深夜 · 霓虹 | NIGHT · CLEAR"
-	)
+	-- Launch synchronized 24h Kowloon diurnal & 3-act monsoon weather arc for this shift
+	WorldClockService.onShiftStarted(SHIFT_SECS)
 
 	local now = os.clock()
 	for _, p in Players:GetPlayers() do
@@ -341,6 +337,7 @@ local function beginPostShiftSummary()
 	OrderManager.setMatchActive(false)
 	RelayAndTandemService.resetForShift()
 	GadgetAndPrankService.resetForShift()
+	WorldClockService.onShiftEnded()
 
 	local winZh = "收工結算！"
 	local winEn = "SHIFT COMPLETE!"
@@ -418,6 +415,9 @@ function MatchManager.init(remotesFolder: Folder)
 	OrderManager.setHooks(getActiveNonAFKRunnerCount, recordCashContribution)
 	AICourierController.init(function(botId: string, amount: number)
 		recordCashContribution(nil, botId, amount)
+	end)
+	WorldClockService.setAICalloutHook(function(player: Player, calloutId: Types.CalloutId, worldPos: Vector3)
+		AICourierController.handlePlayerCallout(player, calloutId, worldPos, WorldClockService.emitBotCallout)
 	end)
 
 	castModeVoteRemote.OnServerEvent:Connect(function(player: Player, modeRaw: unknown)

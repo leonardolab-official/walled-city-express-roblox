@@ -100,6 +100,10 @@ function GadgetAndVendingUI.init(parentGui: ScreenGui)
 	local currentMenu: { Types.VendingItemSpecDTO } = {}
 
 	local function triggerVendingBuy(slotIdx: number)
+		local wheel = parentGui:FindFirstChild("CalloutWheelModal")
+		if wheel and wheel:IsA("GuiObject") and wheel.Visible then
+			return
+		end
 		if vendingStrip.Visible and slotIdx >= 1 and slotIdx <= #currentMenu then
 			buyVendingRemote:FireServer(slotIdx)
 			HKNeonTheme.playStarterFlicker(vendingStrip)

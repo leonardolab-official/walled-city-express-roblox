@@ -768,7 +768,7 @@ flowchart LR
 
 ---
 
-### 8.5 Build Execution Progress (`Phases 0–3 / Gates M0–M3` COMPLETE)
+### 8.5 Build Execution Progress (`Phases 0–4 / Gates M0–M4` COMPLETE)
 
 Implemented and verified inside `leonardolab-official/walled-city-express-roblox` (keeping `/home/antigravity/leonardolab-official/walled-city-deliver` 100% untouched):
 
@@ -796,6 +796,13 @@ Implemented and verified inside `leonardolab-official/walled-city-express-roblox
 - [x] **`Task P3.2` — Free Environmental Alley Sabotage Props:** Hydrated all `16` `NavMarkersConfig.sabotageProps` (`20 s` server cooldown, disabled in Co-Op: `RollingShutter` `6 s` lane block, `WashbasinStack` `15-stud` stumble, `CoreFuseBox` `7 s` `FutureLightPooler` streetlamp blackout keeping `2-layer SurfaceGui` neon signs lit, and `CrookedSign` `3.0 s` `+110°` `GuidanceController` arrow scramble).
 - [x] **`Task P3.3` — Brotherhood Relays, Mid-Air Clutch Saves, Wall Boosts, Shared Umbrella & Heavy Tandems:** Built `src/server/RelayAndTandemService.luau`, `src/client/RelayAndTandemUI.luau`, and completed all 6 priorities in `src/client/PromptArbiter.luau` (`28-stud` `CollisionShell`-raycast parabolic lob `[G]` with `+2.5 st` ping-tolerant catch cone, **Win-Win `85%` FFA Brotherhood Split**, **`0.9 s` Mid-Air Clutch Fumble Save `"救!"`**, `12` **Two-Man Wall Boosts `"托!"`**, **`6-stud` Shared Monsoon Umbrella `[U]`** `+8%` draft cone, and **`👥` Heavy Tandem Crates** with Front Pioneer `[Q]` / Rear Anchor rearward `[R]` & `+20%` Sync Sprint `[T]`).
 - [x] **`Task P3.4` — Full 289-Lot Clearance Audit & 1-Click 12-Sector Super-Mesh Bake:** Built `tools/blender_sync_clearances_and_bake.py` (wired into `.github/workflows/ci.yml`), verifying `0` lot overlaps and `0` R15 wedge-traps across all `289` lots (`168` sealed `0.91 st` party-wall seams, `83` merged `Sector × Material` Super-Meshes, `545` total production parts `< 1,200` ceiling, `~56 MB` `< 120 MB` trim VRAM).
+
+#### Phase 4 (`Gate M4` — Complete)
+- [x] **`Task P4.1` — Greybox-to-Super-Mesh World Swap, Streaming Lock & `SHOP_HOURS` / Puddle Choreographer:** Built `src/client/SectorAndShopWorldController.luau` (per-sector `ProductionSuperMeshes` hot-swap preserving `CollisionShell`, `48` `TradesConfig.hours` animated shopfront shutters + `Brightness = 2.4` `SurfaceGui` fascias + Dai-Pai-Dong wok steam, and wet-to-dry `MirrorPuddleOverlays` tweens) and `tools/mount_supermeshes_to_place.py` (CI streaming & `< 400 MB` RAM auditor: `687` full Alpha runtime parts, `~265 MB` 8-player Heavy-Rain RAM).
+- [x] **`Task P4.2` — Synced 24h Diurnal Cycle & 4-Weather Monsoon Choreography:** Built `src/server/WorldClockService.luau` and `src/client/AtmosphereController.luau` interpolating Morning Mist, Amber Sunset Ignition, and Noir Neon Night across `ClearNeon`, `HumidHaze`, `LightRain`, and `MonsoonStorm` (`LightInfluence = 0.80` camera-sheltered rain curtain + `+0.22` contrast chiaroscuro lightning double-flashes).
+- [x] **`Task P4.3` — Deterministic `BulkMoveTo` Client Crowds, `KCB` Fleet & Kai Tak 747:** Built `src/client/AmbientTrafficAndCrowdSim.luau` synchronizing `32` compliant citizens (with dry-afternoon `rooftopKids` and `[Q]` Courier Bell lane-dodge), the `7`-vehicle `KCB` Route 5C / `KOWLOON` Route 14 / Red Taxi perimeter fleet, and `56 s` banking **Kai Tak Runway 13 Boeing 747** flyovers via a single `workspace:BulkMoveTo()` batch per frame.
+- [x] **`Task P4.4` — Roblox New Audio API Shelter Rain, Foley & Spatial Callout Wheel:** Built `src/client/AudioAndVoiceController.luau` (`AudioPlayer → AudioFilter [Lowpass] → AudioDeviceOutput` dynamic `18 kHz → 950 Hz` shelter-muffled rain, 3D Doppler 747 roar, material footsteps, `VoiceChatService` proximity roll-off) and `src/client/CalloutWheelUI.luau` (`[C]` 6-phrase bilingual `EN`/`ZH-HK`/`JA` HK Neon Callout Wheel wired into 1P AI squadmate handoffs).
+
 
 
 
