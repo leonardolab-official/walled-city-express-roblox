@@ -100,7 +100,7 @@ function GadgetAndVendingUI.init(parentGui: ScreenGui)
 	local currentMenu: { Types.VendingItemSpecDTO } = {}
 
 	local function triggerVendingBuy(slotIdx: number)
-		local wheel = parentGui:FindFirstChild("CalloutWheelModal")
+		local wheel = parentGui:FindFirstChild("HKNeonCalloutWheel")
 		if wheel and wheel:IsA("GuiObject") and wheel.Visible then
 			return
 		end

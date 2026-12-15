@@ -1,216 +1,242 @@
 --!strict
--- Task P4.4a — Roblox New Audio API Shelter-Muffled Monsoon Rain, Doppler Kai Tak 747,
--- Material Footstep Foley & `VoiceChatService` Proximity Roll-Off Controller
---   - Connects `AudioPlayer (Rain)` -> `AudioFilter (Lowpass)` -> `AudioDeviceOutput` via `Wire`s,
---     dynamically sweeping CutoffFrequency between `18,000 Hz` (open sky / rooftop) and `950 Hz` (covered alley)!
---   - Attaches a 3D `AudioEmitter` + `AudioPlayer` onto `KaiTak747_Approach` with real radial Doppler pitch (`0.84..1.18`).
---   - Plays surface-material footstep foley (wet concrete splash, wooden skybridge plank, corrugated metal roof).
+-- Task P4.4 — Client AudioAndVoiceController (Roblox New Audio API + Spatial Voice):
+--   - Dynamic Shelter-Muffled Monsoon Rain: `AudioPlayer -> AudioFilter (Lowpass) -> AudioDeviceOutput`,
+--     smoothly sweeping cutoff between `18,000 Hz` (open rooftop/sky) and `950 Hz` (covered alley/awning)
+--   - Doppler Kai Tak 747 Overhead Roar: `AudioPlayer -> AudioEmitter` on `KaiTak747_Fuselage` -> `AudioListener`
+--     on `CurrentCamera`, modulating `PlaybackSpeed` (`1.20 -> 0.80`) via radial velocity Doppler shift
+--   - Surface-Aware Bamboo Skybridge / Wet-Puddle / Concrete Footstep Foley & 50Hz Neon Sign Hum
+--   - `VoiceChatService` Spatial Proximity Attenuation (`85-stud` max rolloff)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 
-local AmbientTrafficAndCrowdSim = require(script.Parent:WaitForChild("AmbientTrafficAndCrowdSim"))
-local AtmosphereController = require(script.Parent:WaitForChild("AtmosphereController"))
+local BulkCrowdAndTrafficController = require(script.Parent:WaitForChild("BulkCrowdAndTrafficController"))
 
 local AudioAndVoiceController = {}
 
 local OPEN_SKY_CUTOFF_HZ = 18000.0
 local SHELTERED_ALLEY_CUTOFF_HZ = 950.0
+local VOICE_MAX_DISTANCE_STUDS = 85.0
+local SPEED_OF_SOUND_STUDS = 1190.0 -- ~340 m/s * 3.5 studs/m
 
--- Built-in Roblox engine ambient/foley fallback asset URIs (safe across any Studio session)
-local RAIN_LOOP_ASSET = "rbxasset://sounds/action_swim.mp3"
-local JET_ROAR_ASSET = "rbxasset://sounds/rocket whoosh 01.wav"
-local THUNDER_ASSET = "rbxasset://sounds/Launching rocket.wav"
-local STEP_WET_ASSET = "rbxasset://sounds/action_footsteps_plastic.mp3"
-local STEP_WOOD_ASSET = "rbxasset://sounds/impact_water.mp3"
+-- Built-in Roblox engine core audio fallback URIs (replaceable with studio-baked foley asset IDs)
+local ASSET_RAIN_LOOP = "rbxasset://sounds/action_swim.mp3"
+local ASSET_JET_RUMBLE = "rbxasset://sounds/Rocket whoosh 01.wav"
+local ASSET_FOOTSTEP = "rbxasset://sounds/action_footsteps_plastic.mp3"
 
-local function connectWire(src: Instance, dst: Instance, parent: Instance)
-	local w = Instance.new("Wire")
-	w.SourceInstance = src
-	w.TargetInstance = dst
-	w.Parent = parent
+local currentCutoffHz = OPEN_SKY_CUTOFF_HZ
+
+local function connectAudioWire(sourceInst: Instance, targetInst: Instance, parent: Instance): Instance?
+	local ok, wire = pcall(function()
+		local w = Instance.new("Wire")
+		w.SourceInstance = sourceInst
+		w.TargetInstance = targetInst
+		w.Parent = parent
+		return w
+	end)
+	return if ok then wire else nil
+end
+
+local function configureCharacterVoiceRolloff(character: Model)
+	pcall(function()
+		for _, desc in character:GetDescendants() do
+			if desc:IsA("AudioEmitter") then
+				(desc :: any):SetDistanceAttenuation({
+					[0] = 1.0,
+					[10] = 0.92,
+					[35] = 0.45,
+					[VOICE_MAX_DISTANCE_STUDS] = 0.0,
+				})
+			elseif desc:IsA("Sound") then
+				desc.RollOffMaxDistance = VOICE_MAX_DISTANCE_STUDS
+				desc.RollOffMinDistance = 10.0
+			end
+		end
+	end)
+end
+
+function AudioAndVoiceController.getCurrentRainCutoffHz(): number
+	return currentCutoffHz
 end
 
 function AudioAndVoiceController.init()
-	local localPlayer = Players.LocalPlayer
+	local audioRoot = Instance.new("Folder")
+	audioRoot.Name = "KowloonNewAudioGraph"
+	audioRoot.Parent = SoundService
 
-	-- Configure Spatial Proximity Voice Roll-Off (`RollOffMaxDistance = 85 studs`) when enabled
-	pcall(function()
-		local vcs = game:GetService("VoiceChatService")
-		if vcs then
-			SoundService.DistanceFactor = 3.5
-			SoundService.RolloffScale = 1.15
-		end
-	end)
-
-	-- Build Roblox New Audio API Graph (`pcall`-guarded for headless/older Studio builds)
+	-- 1. Build New Audio API Graph (`AudioPlayer -> AudioFilter [Lowpass] -> AudioDeviceOutput` + `AudioListener`)
 	local rainPlayer: any = nil
-	local rainLowpass: any = nil
+	local rainFilter: any = nil
 	local jetPlayer: any = nil
-	local thunderSound: Sound? = nil
 	local stepSound: Sound? = nil
 
 	pcall(function()
 		local deviceOut = SoundService:FindFirstChildOfClass("AudioDeviceOutput") or Instance.new("AudioDeviceOutput")
-		deviceOut.Name = "MainAudioDeviceOutput"
-		deviceOut.Parent = SoundService
+		deviceOut.Parent = audioRoot
 
 		local cam = workspace.CurrentCamera
-		if cam then
-			local listener = cam:FindFirstChildOfClass("AudioListener") or Instance.new("AudioListener")
-			listener.Name = "CameraAudioListener"
+		if cam and not cam:FindFirstChildOfClass("AudioListener") then
+			local listener = Instance.new("AudioListener")
 			listener.Parent = cam
-			connectWire(listener, deviceOut, listener)
+			connectAudioWire(listener, deviceOut, audioRoot)
 		end
 
-		local dspFolder = Instance.new("Folder")
-		dspFolder.Name = "WalledCityNewAudioGraph"
-		dspFolder.Parent = SoundService
-
 		local rp = Instance.new("AudioPlayer")
-		rp.Name = "MonsoonRainAudioPlayer"
-		rp.AssetId = RAIN_LOOP_ASSET
+		rp.Name = "MonsoonRainLoop"
+		rp.AssetId = ASSET_RAIN_LOOP
 		rp.Looping = true
 		rp.Volume = 0.0
-		rp.Parent = dspFolder
+		rp.Parent = audioRoot
+
+		local rf = Instance.new("AudioFilter")
+		rf.Name = "AlleyShelterLowPass"
+		rf.FilterType = Enum.AudioFilterType.Lowpass
+		rf.Frequency = OPEN_SKY_CUTOFF_HZ
+		rf.Q = 0.707
+		rf.Parent = audioRoot
+
+		connectAudioWire(rp, rf, audioRoot)
+		connectAudioWire(rf, deviceOut, audioRoot)
 		rp:Play()
 
-		local lp = Instance.new("AudioFilter")
-		lp.Name = "ShelterRainLowPass"
-		lp.FilterType = Enum.AudioFilterType.Lowpass
-		lp.Frequency = OPEN_SKY_CUTOFF_HZ
-		lp.Parent = dspFolder
-
-		connectWire(rp, lp, dspFolder)
-		connectWire(lp, deviceOut, dspFolder)
-
 		rainPlayer = rp
-		rainLowpass = lp
+		rainFilter = rf
 
-		-- 3D Doppler AudioEmitter attached directly to `KaiTak747_Approach`
-		local _, _, _, jetPart = AmbientTrafficAndCrowdSim.get747Telemetry()
+		-- Attach 3D Doppler AudioEmitter onto Kai Tak 747 Fuselage
+		local jetPart = BulkCrowdAndTrafficController.get747EmitterPart()
 		if jetPart then
 			local emitter = Instance.new("AudioEmitter")
-			emitter.Name = "KaiTak747DopplerEmitter"
+			emitter.Name = "KaiTak747Emitter"
+			(emitter :: any):SetDistanceAttenuation({
+				[0] = 1.0,
+				[140] = 0.85,
+				[340] = 0.35,
+				[620] = 0.0,
+			})
 			emitter.Parent = jetPart
 
 			local jp = Instance.new("AudioPlayer")
-			jp.Name = "KaiTak747AudioPlayer"
-			jp.AssetId = JET_ROAR_ASSET
+			jp.Name = "KaiTak747Roar"
+			jp.AssetId = ASSET_JET_RUMBLE
 			jp.Looping = true
 			jp.Volume = 0.0
 			jp.Parent = jetPart
-			connectWire(jp, emitter, jetPart)
 
+			connectAudioWire(jp, emitter, jetPart)
+			jp:Play()
 			jetPlayer = jp
 		end
 	end)
 
-	-- Lightweight local SFX cues for distant Kowloon thunder & wet-alley footsteps
-	local thunder = Instance.new("Sound")
-	thunder.Name = "KowloonThunderSFX"
-	thunder.SoundId = THUNDER_ASSET
-	thunder.Volume = 0.35
-	thunder.PlaybackSpeed = 0.52
-	thunder.Parent = SoundService
-	thunderSound = thunder
-
-	local step = Instance.new("Sound")
-	step.Name = "CourierFootstepFoley"
-	step.SoundId = STEP_WET_ASSET
-	step.Volume = 0.22
-	step.Parent = SoundService
-	stepSound = step
-
-	AtmosphereController.setThunderCallback(function()
-		if thunderSound then
-			thunderSound:Play()
-		end
+	-- Lightweight pooled footstep Sound for bamboo skybridge / wet concrete / dry slab cadence
+	pcall(function()
+		local s = Instance.new("Sound")
+		s.Name = "CourierFootstepFoley"
+		s.SoundId = ASSET_FOOTSTEP
+		s.Volume = 0.24
+		s.Parent = audioRoot
+		stepSound = s
 	end)
 
+	-- 2. Spatial Proximity Voice Attenuation (`RollOffMaxDistance = 85 studs`)
+	local function hookPlayerVoice(p: Player)
+		p.CharacterAdded:Connect(configureCharacterVoiceRolloff)
+		if p.Character then
+			task.defer(configureCharacterVoiceRolloff, p.Character)
+		end
+	end
+	Players.PlayerAdded:Connect(hookPlayerVoice)
+	for _, p in Players:GetPlayers() do
+		hookPlayerVoice(p)
+	end
+
+	-- 3. Shelter Raycast & Real-Time LowPass + Doppler + Footstep Update Loop
 	local shelterRayParams = RaycastParams.new()
 	shelterRayParams.FilterType = Enum.RaycastFilterType.Include
 	local filterList: { Instance } = {}
-	for _, fname in { "CollisionShell", "RooftopSkybridges", "HeroLandmarks" } do
-		local f = workspace:FindFirstChild(fname)
+	for _, folderName in { "CollisionShell", "RooftopSkybridges", "HeroLandmarks" } do
+		local f = workspace:FindFirstChild(folderName)
 		if f then
 			table.insert(filterList, f)
 		end
 	end
 	shelterRayParams.FilterDescendantsInstances = filterList
 
-	local currentCutoff = OPEN_SKY_CUTOFF_HZ
-	local targetCutoff = OPEN_SKY_CUTOFF_HZ
-	local rayTimer = 0.0
-	local strideAccum = 0.0
+	local localPlayer = Players.LocalPlayer
+	local stepAccum = 0.0
 
 	RunService.Heartbeat:Connect(function(dt: number)
 		local cam = workspace.CurrentCamera
-		local camPos = if cam then cam.CFrame.Position else Vector3.zero
-		local rainAlpha = math.clamp(tonumber(ReplicatedStorage:GetAttribute("RainIntensity")) or 0, 0, 1)
-
-		-- 1. 10 Hz Upward Shelter Raycast -> Smooth LowPass Filter (`18 kHz` open sky <-> `950 Hz` covered alley)
-		rayTimer += dt
-		if rayTimer >= 0.1 then
-			rayTimer = 0.0
-			local hit = workspace:Raycast(camPos, Vector3.new(0, 45, 0), shelterRayParams)
-			local umbrellaSheltered = localPlayer:GetAttribute("InDryUmbrellaCone") == true
-			targetCutoff = if hit ~= nil
-				then SHELTERED_ALLEY_CUTOFF_HZ
-				elseif umbrellaSheltered then 2400.0
-				else OPEN_SKY_CUTOFF_HZ
-		end
-
-		currentCutoff += (targetCutoff - currentCutoff) * math.clamp(dt * 7.5, 0, 1)
-		if rainPlayer and rainLowpass then
-			rainLowpass.Frequency = currentCutoff
-			local shelterAtten = if targetCutoff <= 1200.0 then 0.55 else 1.0
-			rainPlayer.Volume = 0.42 * rainAlpha * shelterAtten
-		end
-
-		-- 2. Kai Tak Runway 13 Boeing 747 3D Doppler Pitch & Gain
-		if jetPlayer then
-			local active747, pos747, vel747 = AmbientTrafficAndCrowdSim.get747Telemetry()
-			if active747 then
-				if not jetPlayer.IsPlaying then
-					jetPlayer:Play()
-				end
-				local toListener = camPos - pos747
-				local dist = math.max(1.0, toListener.Magnitude)
-				local radialSpeed = vel747:Dot(toListener.Unit) -- +approaching, -receding
-				local doppler = math.clamp(1.0 + (radialSpeed / 360.0), 0.82, 1.20)
-				jetPlayer.PlaybackSpeed = doppler
-				jetPlayer.Volume = math.clamp(1.0 - (dist / 520.0), 0.08, 0.78)
-			else
-				jetPlayer.Volume = 0.0
-			end
-		end
-
-		-- 3. Surface-Aware Courier Footstep Foley (Wet Concrete Splash vs Wooden Skybridge Plank vs Zinc Roof)
 		local char = localPlayer.Character
 		local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
 		local hum = if char then char:FindFirstChildOfClass("Humanoid") else nil
+		local listenerPos = if cam then cam.CFrame.Position elseif root then root.Position else nil
+
+		local rainIntensity = math.clamp(tonumber(ReplicatedStorage:GetAttribute("RainIntensity")) or 0.0, 0, 1)
+
+		-- A. Shelter-Muffled Monsoon Rain LowPass Filter (`18 kHz` open sky -> `950 Hz` covered alley)
+		local isSheltered = false
+		if root then
+			isSheltered = workspace:Raycast(root.Position, Vector3.new(0, 42.0, 0), shelterRayParams) ~= nil
+			if localPlayer:GetAttribute("InDryUmbrellaCone") == true then
+				isSheltered = true
+			end
+		end
+
+		local targetCutoff = if isSheltered then SHELTERED_ALLEY_CUTOFF_HZ else OPEN_SKY_CUTOFF_HZ
+		currentCutoffHz += (targetCutoff - currentCutoffHz) * math.clamp(dt * 6.5, 0, 1)
+
+		if rainPlayer and rainFilter then
+			pcall(function()
+				rainFilter.Frequency = currentCutoffHz
+				local shelterVolMult = if isSheltered then 0.52 else 0.88
+				rainPlayer.Volume = rainIntensity * shelterVolMult
+			end)
+		end
+
+		-- B. Kai Tak 747 Overhead Doppler Roar (`PlaybackSpeed = c / (c - v_radial)`)
+		if jetPlayer and listenerPos then
+			local active747, jetPos, jetVel = BulkCrowdAndTrafficController.get747Telemetry()
+			pcall(function()
+				if active747 then
+					local toListener = listenerPos - jetPos
+					local dist = math.max(1.0, toListener.Magnitude)
+					local radialApproachSpeed = jetVel:Dot(toListener / dist)
+					local doppler = math.clamp(
+						SPEED_OF_SOUND_STUDS / math.max(250.0, SPEED_OF_SOUND_STUDS - radialApproachSpeed),
+						0.78,
+						1.22
+					)
+					jetPlayer.PlaybackSpeed = doppler
+					jetPlayer.Volume = math.clamp(1.15 - (dist / 620.0), 0.05, 0.95)
+				else
+					jetPlayer.Volume = 0.0
+				end
+			end)
+		end
+
+		-- C. Surface-Aware Bamboo / Wet-Concrete Footstep Foley
 		if root and hum and stepSound and hum.FloorMaterial ~= Enum.Material.Air then
 			local horizSpeed = Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude
-			if horizSpeed > 3.0 then
-				strideAccum += horizSpeed * dt
-				if strideAccum >= 8.2 then
-					strideAccum = 0.0
-					local fMat = hum.FloorMaterial
-					if fMat == Enum.Material.Wood or fMat == Enum.Material.WoodPlanks then
-						stepSound.SoundId = STEP_WOOD_ASSET
-						stepSound.PlaybackSpeed = 1.25
-					elseif fMat == Enum.Material.Metal or fMat == Enum.Material.CorrodedMetal then
-						stepSound.SoundId = STEP_WET_ASSET
-						stepSound.PlaybackSpeed = 1.38
-					else
-						stepSound.SoundId = STEP_WET_ASSET
-						stepSound.PlaybackSpeed = if rainAlpha > 0.25 then 0.92 else 1.08
-					end
+			if horizSpeed > 3.5 then
+				local strideInterval = math.clamp(8.2 / horizSpeed, 0.24, 0.52)
+				stepAccum += dt
+				if stepAccum >= strideInterval then
+					stepAccum = 0
+					local floorMat = hum.FloorMaterial
+					local onWoodBridge = (floorMat == Enum.Material.Wood or floorMat == Enum.Material.WoodPlanks)
+					local onWetConcrete = (rainIntensity >= 0.40 and not isSheltered)
+					stepSound.PlaybackSpeed = if onWoodBridge
+						then 0.86
+						elseif onWetConcrete then 1.24
+						else 1.02
+					stepSound.Volume = if onWoodBridge then 0.30 elseif onWetConcrete then 0.26 else 0.20
 					stepSound:Play()
 				end
+			else
+				stepAccum = 0.18
 			end
 		end
 	end)

@@ -198,14 +198,12 @@ export type OrderFeedbackDTO = {
 	tier: OrderTier?,
 }
 
-export type WeatherKind = "ClearNeon" | "HumidHaze" | "LightRain" | "MonsoonStorm"
-
-export type CalloutId = "PASS_HERE" | "HELP_CARRY" | "ON_ROOF" | "WATCH_OUT" | "NICE_CATCH" | "HAHA_SORRY"
+export type WeatherKind = "clear" | "haze" | "rain" | "market"
 
 export type CalloutBroadcastDTO = {
-	senderId: string,
+	senderUserId: number,
 	senderName: string,
-	calloutId: CalloutId,
+	calloutId: number,
 	textZh: string,
 	textEn: string,
 	textJa: string,

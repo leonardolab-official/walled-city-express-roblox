@@ -1,242 +1,355 @@
 --!strict
--- Task P4.2 — Client 24h Diurnal Oil-Wash & 4-Weather Monsoon AtmosphereController:
---   - Interpolates 3 painterly *City of Darkness* diurnal phases (Morning Mist, Amber Sunset, Noir Neon Night)
---     across `Lighting`, `Atmosphere`, `ColorCorrectionEffect` & `Sky`
---   - Attaches a camera-tracked `LightInfluence = 0.80` Monsoon Rain Curtain `ParticleEmitter` rig
---     (automatically reduced when camera is sheltered deep inside covered Tier-2/3 alleys!)
---   - Triggers `+0.22` contrast chiaroscuro lightning double-flashes on `LightningSeq`
+-- Task P4.2 — Client AtmosphereController:
+--   - Interpolates 3 Painterly Oil-Wash `Sky` / `Lighting` / `Atmosphere` Keyframes across the 24h Kowloon Cycle
+--     (1. Morning Amber Mist -> 2. Humid Market Noon/Dusk -> 3. Prussian-Indigo Neon Midnight)
+--   - Enforces `Future` Chiaroscuro Noir Grade (`ShadowSoftness = 0.18`, `BloomEffect` 0.90/1.10, `CityOfDarknessGrade`)
+--   - Camera-Following Neon-Lit Monsoon Rain Curtain (`ParticleEmitter`, `LightInfluence = 0.80`)
+--   - 7 Dai-Pai-Dong Wok-Steam & Alley Smoke Plumes (`LandmarksConfig.smokeVents.coords`)
+--   - Synchronized `+0.22` Contrast Chiaroscuro Lightning Flash (`MonsoonLightning` RemoteEvent)
 
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Constants = require(Shared:WaitForChild("Constants"))
+local LandmarksConfig = require(Shared:WaitForChild("Config"):WaitForChild("LandmarksConfig"))
+
 local AtmosphereController = {}
 
-type DiurnalKeyframe = {
-	hour: number,
+type DiurnalPreset = {
 	brightness: number,
 	ambient: Color3,
-	outdoor: Color3,
-	tint: Color3,
-	density: number,
-	haze: number,
-	glare: number,
+	outdoorAmbient: Color3,
+	colorShiftTop: Color3,
+	colorShiftBottom: Color3,
+	atmDensity: number,
+	atmHaze: number,
+	atmGlare: number,
 	atmColor: Color3,
 	atmDecay: Color3,
+	ccContrast: number,
+	ccSaturation: number,
 }
 
--- 3 Hand-Tuned 1987 Kowloon *City of Darkness* Mineral Oil-Wash Keyframes (+ wrap at 24h)
-local KEYFRAMES: { DiurnalKeyframe } = {
-	{
-		hour = 0.0, -- Midnight Noir Neon
-		brightness = 1.15,
-		ambient = Color3.fromRGB(24, 28, 36),
-		outdoor = Color3.fromRGB(36, 44, 56),
-		tint = Color3.fromRGB(238, 244, 255),
-		density = 0.36,
-		haze = 1.6,
-		glare = 0.22,
-		atmColor = Color3.fromRGB(40, 48, 60),
-		atmDecay = Color3.fromRGB(24, 26, 34),
-	},
-	{
-		hour = 8.0, -- Humid Morning Mist
-		brightness = 1.95,
-		ambient = Color3.fromRGB(64, 66, 68),
-		outdoor = Color3.fromRGB(118, 122, 124),
-		tint = Color3.fromRGB(252, 246, 234),
-		density = 0.31,
-		haze = 1.35,
-		glare = 0.14,
-		atmColor = Color3.fromRGB(168, 174, 176),
-		atmDecay = Color3.fromRGB(112, 108, 102),
-	},
-	{
-		hour = 18.2, -- Amber Sunset Ignition
-		brightness = 1.55,
-		ambient = Color3.fromRGB(48, 38, 36),
-		outdoor = Color3.fromRGB(96, 74, 66),
-		tint = Color3.fromRGB(255, 236, 216),
-		density = 0.35,
-		haze = 1.75,
-		glare = 0.26,
-		atmColor = Color3.fromRGB(142, 98, 78),
-		atmDecay = Color3.fromRGB(66, 46, 44),
-	},
-	{
-		hour = 24.0, -- Wrap to Midnight Noir Neon
-		brightness = 1.15,
-		ambient = Color3.fromRGB(24, 28, 36),
-		outdoor = Color3.fromRGB(36, 44, 56),
-		tint = Color3.fromRGB(238, 244, 255),
-		density = 0.36,
-		haze = 1.6,
-		glare = 0.22,
-		atmColor = Color3.fromRGB(40, 48, 60),
-		atmDecay = Color3.fromRGB(24, 26, 34),
-	},
+-- 3 Painterly Oil-Wash City of Darkness Keyframes (Morning Amber Mist, Monsoon Dusk, Prussian Neon Night)
+local PRESET_MORNING_OIL: DiurnalPreset = {
+	brightness = 1.95,
+	ambient = Color3.fromHex("#2d3138"),
+	outdoorAmbient = Color3.fromHex("#5c6168"),
+	colorShiftTop = Color3.fromHex("#ffd199"),
+	colorShiftBottom = Color3.fromHex("#1b252e"),
+	atmDensity = 0.31,
+	atmHaze = 1.45,
+	atmGlare = 0.24,
+	atmColor = Color3.fromHex("#7b8187"),
+	atmDecay = Color3.fromHex("#4a453f"),
+	ccContrast = 0.14,
+	ccSaturation = -0.02,
 }
 
-local onThunderCallback: (() -> ())? = nil
-local lightningBoost = 0.0
+local PRESET_MONSOON_DUSK: DiurnalPreset = {
+	brightness = 1.38,
+	ambient = Color3.fromHex("#1c2229"),
+	outdoorAmbient = Color3.fromHex("#2f3742"),
+	colorShiftTop = Color3.fromHex("#ffba74"),
+	colorShiftBottom = Color3.fromHex("#141e26"),
+	atmDensity = 0.38,
+	atmHaze = 1.85,
+	atmGlare = 0.18,
+	atmColor = Color3.fromHex("#303842"),
+	atmDecay = Color3.fromHex("#1e2129"),
+	ccContrast = 0.16,
+	ccSaturation = -0.06,
+}
 
-function AtmosphereController.setThunderCallback(cb: () -> ())
-	onThunderCallback = cb
+local PRESET_PRUSSIAN_NIGHT: DiurnalPreset = {
+	brightness = 0.92,
+	ambient = Color3.fromHex("#121820"),
+	outdoorAmbient = Color3.fromHex("#1c2530"),
+	colorShiftTop = Color3.fromHex("#ffae62"),
+	colorShiftBottom = Color3.fromHex("#0f1720"),
+	atmDensity = 0.34,
+	atmHaze = 1.60,
+	atmGlare = 0.14,
+	atmColor = Color3.fromHex("#1b232c"),
+	atmDecay = Color3.fromHex("#11151c"),
+	ccContrast = 0.18,
+	ccSaturation = 0.04,
+}
+
+local lightningContrastBoost = 0.0
+local lightningBrightnessBoost = 0.0
+
+local function lerpNumber(a: number, b: number, t: number): number
+	return a + (b - a) * t
 end
 
-local function sampleDiurnal(hour: number): DiurnalKeyframe
-	local h = hour % 24.0
-	local a = KEYFRAMES[1]
-	local b = KEYFRAMES[#KEYFRAMES]
-	for i = 1, #KEYFRAMES - 1 do
-		if h >= KEYFRAMES[i].hour and h <= KEYFRAMES[i + 1].hour then
-			a = KEYFRAMES[i]
-			b = KEYFRAMES[i + 1]
-			break
-		end
-	end
-	local span = math.max(0.01, b.hour - a.hour)
-	local t = math.clamp((h - a.hour) / span, 0, 1)
+local function blendPresets(a: DiurnalPreset, b: DiurnalPreset, alpha: number): DiurnalPreset
+	local t = math.clamp(alpha, 0, 1)
 	return {
-		hour = h,
-		brightness = a.brightness + (b.brightness - a.brightness) * t,
+		brightness = lerpNumber(a.brightness, b.brightness, t),
 		ambient = a.ambient:Lerp(b.ambient, t),
-		outdoor = a.outdoor:Lerp(b.outdoor, t),
-		tint = a.tint:Lerp(b.tint, t),
-		density = a.density + (b.density - a.density) * t,
-		haze = a.haze + (b.haze - a.haze) * t,
-		glare = a.glare + (b.glare - a.glare) * t,
+		outdoorAmbient = a.outdoorAmbient:Lerp(b.outdoorAmbient, t),
+		colorShiftTop = a.colorShiftTop:Lerp(b.colorShiftTop, t),
+		colorShiftBottom = a.colorShiftBottom:Lerp(b.colorShiftBottom, t),
+		atmDensity = lerpNumber(a.atmDensity, b.atmDensity, t),
+		atmHaze = lerpNumber(a.atmHaze, b.atmHaze, t),
+		atmGlare = lerpNumber(a.atmGlare, b.atmGlare, t),
 		atmColor = a.atmColor:Lerp(b.atmColor, t),
 		atmDecay = a.atmDecay:Lerp(b.atmDecay, t),
+		ccContrast = lerpNumber(a.ccContrast, b.ccContrast, t),
+		ccSaturation = lerpNumber(a.ccSaturation, b.ccSaturation, t),
 	}
 end
 
-function AtmosphereController.init()
+local function sampleDiurnalPreset(hour: number): DiurnalPreset
+	local h = hour % 24.0
+	if h >= 6.0 and h < 15.0 then
+		local alpha = (h - 6.0) / 9.0
+		return blendPresets(PRESET_MORNING_OIL, PRESET_MONSOON_DUSK, alpha * 0.45)
+	elseif h >= 15.0 and h < 20.5 then
+		local alpha = (h - 15.0) / 5.5
+		return blendPresets(PRESET_MONSOON_DUSK, PRESET_PRUSSIAN_NIGHT, alpha * 0.65)
+	elseif h >= 20.5 or h < 4.5 then
+		return PRESET_PRUSSIAN_NIGHT
+	else
+		local alpha = (h - 4.5) / 1.5
+		return blendPresets(PRESET_PRUSSIAN_NIGHT, PRESET_MORNING_OIL, alpha)
+	end
+end
+
+local function ensureLightingPostStack(): (Atmosphere, ColorCorrectionEffect, BloomEffect, Sky)
 	Lighting.GlobalShadows = true
 	Lighting.ShadowSoftness = 0.18
+	Lighting.EnvironmentDiffuseScale = 0.55
+	Lighting.EnvironmentSpecularScale = 1.0
 
-	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
-	atmosphere.Name = "KowloonHumidityHaze"
-	atmosphere.Parent = Lighting
+	local atm = (Lighting:FindFirstChildOfClass("Atmosphere") :: Atmosphere?) or Instance.new("Atmosphere")
+	atm.Name = "KowloonHumidityHaze"
+	atm.Offset = 0.12
+	atm.Parent = Lighting
 
-	local colorCorr = Lighting:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect")
-	colorCorr.Name = "CityOfDarknessGrade"
-	colorCorr.Saturation = -0.08
-	colorCorr.Parent = Lighting
+	local cc = (Lighting:FindFirstChild("CityOfDarknessGrade") :: ColorCorrectionEffect?)
+		or (Lighting:FindFirstChildOfClass("ColorCorrectionEffect") :: ColorCorrectionEffect?)
+		or Instance.new("ColorCorrectionEffect")
+	cc.Name = "CityOfDarknessGrade"
+	cc.TintColor = Color3.fromRGB(250, 245, 237)
+	cc.Parent = Lighting
 
-	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
-	sky.Name = "KowloonOilWashSky"
-	sky.SunAngularSize = 14
-	sky.MoonAngularSize = 10
-	sky.StarCount = 400
+	local bloom = (Lighting:FindFirstChildOfClass("BloomEffect") :: BloomEffect?) or Instance.new("BloomEffect")
+	bloom.Name = "HKNeonBloom"
+	bloom.Intensity = 0.90
+	bloom.Size = 24
+	bloom.Threshold = 1.10
+	bloom.Parent = Lighting
+
+	local sky = (Lighting:FindFirstChildOfClass("Sky") :: Sky?) or Instance.new("Sky")
+	sky.Name = "CityOfDarknessOilWashSky"
+	sky.SunAngularSize = 11
+	sky.MoonAngularSize = 8
+	sky.StarCount = 350
 	sky.Parent = Lighting
 
-	-- Camera-tracked Monsoon Rain Curtain (`LightInfluence = 0.80` so HK neon signs color nearby rain!)
-	local rainCanopy = Instance.new("Part")
-	rainCanopy.Name = "LocalMonsoonRainRig"
-	rainCanopy.Size = Vector3.new(44, 0.5, 44)
-	rainCanopy.Anchored = true
-	rainCanopy.CanCollide = false
-	rainCanopy.CanQuery = false
-	rainCanopy.CanTouch = false
-	rainCanopy.CastShadow = false
-	rainCanopy.Transparency = 1.0
-	rainCanopy.Parent = workspace
+	return atm, cc, bloom, sky
+end
 
-	local rainEmitter = Instance.new("ParticleEmitter")
-	rainEmitter.Name = "MonsoonRainCurtain"
-	rainEmitter.EmissionDirection = Enum.NormalId.Bottom
-	rainEmitter.LightInfluence = 0.80
-	rainEmitter.Color = ColorSequence.new(Color3.fromRGB(205, 222, 238))
-	rainEmitter.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0.0, 0.14),
-		NumberSequenceKeypoint.new(1.0, 0.18),
+local function createWokSteamVents(parentFolder: Folder): { ParticleEmitter }
+	local emitters: { ParticleEmitter } = {}
+	local ventsMeta = LandmarksConfig.smokeVents
+	local coords = (ventsMeta and ventsMeta.coords or {}) :: { { number } }
+	local warmCol = Color3.fromHex(tostring(ventsMeta and ventsMeta.warmColor or "#c8a888"))
+	local rainCol = Color3.fromHex(tostring(ventsMeta and ventsMeta.rainColor or "#8e989e"))
+
+	for idx, pair in coords do
+		local xSt = (tonumber(pair[1]) or 100) * Constants.STUDS_PER_METER
+		local zSt = (tonumber(pair[2]) or 60) * Constants.STUDS_PER_METER
+
+		local vent = Instance.new("Part")
+		vent.Name = `WokSteamVent_{idx:02d}`
+		vent.Size = Vector3.new(2.0, 0.5, 2.0)
+		vent.Position = Vector3.new(xSt, 3.2, zSt)
+		vent.Anchored = true
+		vent.Transparency = 1.0
+		vent.CanCollide = false
+		vent.CanQuery = false
+		vent.CanTouch = false
+		vent.CastShadow = false
+		vent.Parent = parentFolder
+
+		local pe = Instance.new("ParticleEmitter")
+		pe.Name = "DaiPaiDongSteam"
+		pe.LightInfluence = 0.85
+		pe.Color = ColorSequence.new(warmCol, rainCol)
+		pe.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0.0, 0.92),
+			NumberSequenceKeypoint.new(0.35, 0.72),
+			NumberSequenceKeypoint.new(1.0, 1.0),
+		})
+		pe.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0.0, 1.4),
+			NumberSequenceKeypoint.new(1.0, 4.8),
+		})
+		pe.Lifetime = NumberRange.new(2.6, 4.2)
+		pe.Rate = 7
+		pe.Speed = NumberRange.new(2.2, 4.0)
+		pe.SpreadAngle = Vector2.new(16, 16)
+		pe.EmissionDirection = Enum.NormalId.Top
+		pe.Parent = vent
+
+		table.insert(emitters, pe)
+	end
+	return emitters
+end
+
+local function createCameraRainCurtain(parentFolder: Folder): (Part, ParticleEmitter)
+	local canopy = Instance.new("Part")
+	canopy.Name = "CameraMonsoonRainCanopy"
+	canopy.Size = Vector3.new(64.0, 0.8, 64.0)
+	canopy.Anchored = true
+	canopy.Transparency = 1.0
+	canopy.CanCollide = false
+	canopy.CanQuery = false
+	canopy.CanTouch = false
+	canopy.CastShadow = false
+	canopy.Parent = parentFolder
+
+	local rain = Instance.new("ParticleEmitter")
+	rain.Name = "MonsoonRainRibbon"
+	-- Locked v1.5 Spec: LightInfluence = 0.80 so droplets catch real Future HK neon bloom!
+	rain.LightInfluence = 0.80
+	rain.LightEmission = 0.08
+	rain.Color = ColorSequence.new(Color3.fromHex("#b8cad8"), Color3.fromHex("#8ea4b8"))
+	rain.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0.0, 0.82),
+		NumberSequenceKeypoint.new(0.5, 0.54),
+		NumberSequenceKeypoint.new(1.0, 0.95),
 	})
-	rainEmitter.Squash = NumberSequence.new(2.8)
-	rainEmitter.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0.0, 0.45),
-		NumberSequenceKeypoint.new(0.85, 0.55),
-		NumberSequenceKeypoint.new(1.0, 1.0),
+	rain.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0.0, 0.22),
+		NumberSequenceKeypoint.new(1.0, 0.16),
 	})
-	rainEmitter.Lifetime = NumberRange.new(0.45, 0.65)
-	rainEmitter.Speed = NumberRange.new(58, 72)
-	rainEmitter.Rate = 0
-	rainEmitter.Parent = rainCanopy
+	rain.Squash = NumberSequence.new(2.6)
+	rain.Lifetime = NumberRange.new(0.45, 0.70)
+	rain.Speed = NumberRange.new(58.0, 74.0)
+	rain.EmissionDirection = Enum.NormalId.Bottom
+	rain.SpreadAngle = Vector2.new(4, 4)
+	rain.Rate = 0
+	rain.Enabled = false
+	rain.Parent = canopy
+
+	return canopy, rain
+end
+
+function AtmosphereController.init()
+	local atm, cc, _bloom, sky = ensureLightingPostStack()
+
+	local fxFolder = Instance.new("Folder")
+	fxFolder.Name = "ClientAtmosphereVFX"
+	fxFolder.Parent = workspace
+
+	local steamEmitters = createWokSteamVents(fxFolder)
+	local rainCanopy, rainEmitter = createCameraRainCurtain(fxFolder)
 
 	local shelterRayParams = RaycastParams.new()
 	shelterRayParams.FilterType = Enum.RaycastFilterType.Include
 	local filterList: { Instance } = {}
-	for _, fname in { "CollisionShell", "RooftopSkybridges", "HeroLandmarks" } do
-		local f = workspace:FindFirstChild(fname)
+	for _, folderName in { "CollisionShell", "RooftopSkybridges", "HeroLandmarks" } do
+		local f = workspace:FindFirstChild(folderName)
 		if f then
 			table.insert(filterList, f)
 		end
 	end
 	shelterRayParams.FilterDescendantsInstances = filterList
 
-	-- Synchronized `+0.22` Contrast Chiaroscuro Lightning Flash
-	ReplicatedStorage:GetAttributeChangedSignal("LightningSeq"):Connect(function()
-		local seq = tonumber(ReplicatedStorage:GetAttribute("LightningSeq")) or 0
-		if seq <= 0 then
-			return
+	-- Connect Synchronized Server Chiaroscuro Lightning (+0.22 Contrast Surge)
+	task.spawn(function()
+		local remotes = ReplicatedStorage:WaitForChild("Remotes", 15)
+		local lightningRemote = if remotes then remotes:WaitForChild("MonsoonLightning", 15) :: RemoteEvent? else nil
+		if lightningRemote then
+			lightningRemote.OnClientEvent:Connect(function(powerRaw: unknown)
+				local power = math.clamp(tonumber(powerRaw) or 1.0, 0.6, 1.0)
+				-- Double-pulse Kowloon storm flash (+0.22 contrast surge per Section 2.5)
+				lightningContrastBoost = 0.22 * power
+				lightningBrightnessBoost = 1.15 * power
+				task.delay(0.09, function()
+					lightningContrastBoost = 0.08 * power
+					lightningBrightnessBoost = 0.30 * power
+				end)
+				task.delay(0.16, function()
+					lightningContrastBoost = 0.22 * power
+					lightningBrightnessBoost = 0.95 * power
+				end)
+			end)
 		end
-		task.spawn(function()
-			lightningBoost = 1.0
-			task.wait(0.07)
-			lightningBoost = 0.25
-			task.wait(0.05)
-			lightningBoost = 0.85
-			if onThunderCallback then
-				onThunderCallback()
-			end
-		end)
 	end)
 
-	local cameraSheltered = false
-	local rayAccum = 0
+	local localPlayer = Players.LocalPlayer
 
 	RunService.RenderStepped:Connect(function(dt: number)
-		if lightningBoost > 0 then
-			lightningBoost = math.max(0, lightningBoost - dt * 3.4)
+		-- Exponential decay of chiaroscuro lightning flash
+		if lightningContrastBoost > 0.001 or lightningBrightnessBoost > 0.001 then
+			local decay = math.exp(-dt * 9.5)
+			lightningContrastBoost *= decay
+			lightningBrightnessBoost *= decay
+		else
+			lightningContrastBoost = 0
+			lightningBrightnessBoost = 0
 		end
 
-		local hour = tonumber(ReplicatedStorage:GetAttribute("ClockHour")) or 18.5
-		local rainAlpha = math.clamp(tonumber(ReplicatedStorage:GetAttribute("RainIntensity")) or 0, 0, 1)
-		local kf = sampleDiurnal(hour)
+		local hour = tonumber(ReplicatedStorage:GetAttribute("ClockHour")) or 19.2
+		local rainIntensity = math.clamp(tonumber(ReplicatedStorage:GetAttribute("RainIntensity")) or 0.0, 0, 1)
+		local wx = tostring(ReplicatedStorage:GetAttribute("WeatherState") or "haze")
+
+		local preset = sampleDiurnalPreset(hour)
+		local extraHaze = if wx == "rain"
+			then 0.08 * rainIntensity
+			elseif wx == "haze" then 0.05
+			else 0.0
 
 		Lighting.ClockTime = hour
-		Lighting.Brightness = kf.brightness * (1.0 - 0.24 * rainAlpha) + lightningBoost * 1.15
-		Lighting.Ambient = kf.ambient:Lerp(Color3.fromRGB(22, 26, 32), rainAlpha * 0.45)
-		Lighting.OutdoorAmbient = kf.outdoor:Lerp(Color3.fromRGB(40, 48, 58), rainAlpha * 0.55)
-		Lighting.EnvironmentSpecularScale = 0.65 + 0.35 * rainAlpha
+		Lighting.Brightness = preset.brightness * (1.0 - 0.22 * rainIntensity) + lightningBrightnessBoost
+		Lighting.Ambient = preset.ambient
+		Lighting.OutdoorAmbient = preset.outdoorAmbient
+		Lighting.ColorShift_Top = preset.colorShiftTop
+		Lighting.ColorShift_Bottom = preset.colorShiftBottom
 
-		atmosphere.Density = kf.density + 0.12 * rainAlpha
-		atmosphere.Offset = 0.12
-		atmosphere.Haze = kf.haze + 0.85 * rainAlpha
-		atmosphere.Glare = kf.glare
-		atmosphere.Color = kf.atmColor:Lerp(Color3.fromRGB(64, 74, 86), rainAlpha * 0.5)
-		atmosphere.Decay = kf.atmDecay
+		atm.Density = math.clamp(preset.atmDensity + extraHaze, 0.20, 0.55)
+		atm.Haze = preset.atmHaze + rainIntensity * 0.45
+		atm.Glare = preset.atmGlare
+		atm.Color = preset.atmColor
+		atm.Decay = preset.atmDecay
 
-		-- Locked +0.22 Contrast Chiaroscuro Lightning Spike on top of base +0.10 City of Darkness grade
-		colorCorr.Contrast = 0.10 + 0.04 * rainAlpha + lightningBoost * 0.22
-		colorCorr.Brightness = lightningBoost * 0.08
-		colorCorr.TintColor = kf.tint:Lerp(Color3.fromRGB(222, 234, 248), math.max(rainAlpha * 0.35, lightningBoost * 0.6))
+		cc.Contrast = preset.ccContrast + lightningContrastBoost
+		cc.Saturation = preset.ccSaturation - rainIntensity * 0.04
+		cc.Brightness = 0.02 + lightningBrightnessBoost * 0.06
 
+		sky.CelestialBodiesShown = rainIntensity < 0.55
+
+		-- Position rain canopy above camera/player and attenuate indoor/covered alley particle rate
 		local cam = workspace.CurrentCamera
-		if cam then
-			local camPos = cam.CFrame.Position
-			rainCanopy.Position = camPos + Vector3.new(0, 22, 0)
+		local char = localPlayer.Character
+		local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+		local anchorPos = if root then root.Position elseif cam then cam.CFrame.Position else nil
 
-			rayAccum += dt
-			if rayAccum >= 0.15 then
-				rayAccum = 0
-				local hit = workspace:Raycast(camPos, Vector3.new(0, 42, 0), shelterRayParams)
-				cameraSheltered = hit ~= nil
+		if anchorPos and rainIntensity >= 0.08 then
+			rainCanopy.Position = anchorPos + Vector3.new(0, 26.0, 0)
+			local underCover = workspace:Raycast(anchorPos, Vector3.new(0, 42.0, 0), shelterRayParams) ~= nil
+			local shelterFactor = if underCover then 0.28 else 1.0
+			rainEmitter.Enabled = true
+			rainEmitter.Rate = math.round(145 * rainIntensity * shelterFactor)
+		else
+			rainEmitter.Enabled = false
+			rainEmitter.Rate = 0
+		end
+
+		-- Boost wok-steam plume density during evening market & humid rain
+		local steamRate = if wx == "market" then 11 elseif wx == "rain" then 9 else 6
+		for _, pe in steamEmitters do
+			if pe.Rate ~= steamRate then
+				pe.Rate = steamRate
 			end
-
-			local shelterMult = if cameraSheltered then 0.18 else 1.0
-			rainEmitter.Enabled = rainAlpha > 0.05
-			rainEmitter.Rate = math.round(210 * rainAlpha * shelterMult)
 		end
 	end)
 end

@@ -23,9 +23,9 @@ local MatchModalsUI = require(script:WaitForChild("MatchModalsUI"))
 local ShowdownAndDibsUI = require(script:WaitForChild("ShowdownAndDibsUI"))
 local GadgetAndVendingUI = require(script:WaitForChild("GadgetAndVendingUI"))
 local RelayAndTandemUI = require(script:WaitForChild("RelayAndTandemUI"))
-local SectorAndShopWorldController = require(script:WaitForChild("SectorAndShopWorldController"))
+local WorldSectorAndShopController = require(script:WaitForChild("WorldSectorAndShopController"))
 local AtmosphereController = require(script:WaitForChild("AtmosphereController"))
-local AmbientTrafficAndCrowdSim = require(script:WaitForChild("AmbientTrafficAndCrowdSim"))
+local BulkCrowdAndTrafficController = require(script:WaitForChild("BulkCrowdAndTrafficController"))
 local AudioAndVoiceController = require(script:WaitForChild("AudioAndVoiceController"))
 local CalloutWheelUI = require(script:WaitForChild("CalloutWheelUI"))
 
@@ -40,12 +40,12 @@ local TIER_COLORS: { [Types.OrderTier]: Color3 } = {
 	tandem = Color3.fromHex("#4ef2ff"),
 }
 
+WorldSectorAndShopController.init()
+AtmosphereController.init()
+BulkCrowdAndTrafficController.init()
+AudioAndVoiceController.init()
 SmartAlleyCam.init()
 FutureLightPooler.init()
-SectorAndShopWorldController.init()
-AtmosphereController.init()
-AmbientTrafficAndCrowdSim.init()
-AudioAndVoiceController.init()
 GuidanceController.init()
 
 local function formatClock(totalSecs: number): string

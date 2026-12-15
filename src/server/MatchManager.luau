@@ -20,7 +20,7 @@ local OrderManager = require(script.Parent:WaitForChild("OrderManager"))
 local AICourierController = require(script.Parent:WaitForChild("AICourierController"))
 local RelayAndTandemService = require(script.Parent:WaitForChild("RelayAndTandemService"))
 local GadgetAndPrankService = require(script.Parent:WaitForChild("GadgetAndPrankService"))
-local WorldClockService = require(script.Parent:WaitForChild("WorldClockService"))
+local DiurnalAndWeatherService = require(script.Parent:WaitForChild("DiurnalAndWeatherService"))
 
 local MatchManager = {}
 
@@ -290,6 +290,7 @@ local function beginVotingPhase()
 	OrderManager.setMatchActive(false)
 	RelayAndTandemService.resetForShift()
 	GadgetAndPrankService.resetForShift()
+	DiurnalAndWeatherService.setLobbyMood()
 	AICourierController.resetForShift(false, selectedMode)
 	broadcastMatchState()
 	broadcastStandings()
@@ -304,8 +305,7 @@ local function beginActiveShift()
 	teamScores.DragonRed = 0
 	teamScores.JadeGreen = 0
 
-	-- Launch synchronized 24h Kowloon diurnal & 3-act monsoon weather arc for this shift
-	WorldClockService.onShiftStarted(SHIFT_SECS)
+	DiurnalAndWeatherService.beginShiftCycle()
 
 	local now = os.clock()
 	for _, p in Players:GetPlayers() do
@@ -337,7 +337,7 @@ local function beginPostShiftSummary()
 	OrderManager.setMatchActive(false)
 	RelayAndTandemService.resetForShift()
 	GadgetAndPrankService.resetForShift()
-	WorldClockService.onShiftEnded()
+	DiurnalAndWeatherService.setPostShiftMood()
 
 	local winZh = "收工結算！"
 	local winEn = "SHIFT COMPLETE!"
@@ -415,9 +415,6 @@ function MatchManager.init(remotesFolder: Folder)
 	OrderManager.setHooks(getActiveNonAFKRunnerCount, recordCashContribution)
 	AICourierController.init(function(botId: string, amount: number)
 		recordCashContribution(nil, botId, amount)
-	end)
-	WorldClockService.setAICalloutHook(function(player: Player, calloutId: Types.CalloutId, worldPos: Vector3)
-		AICourierController.handlePlayerCallout(player, calloutId, worldPos, WorldClockService.emitBotCallout)
 	end)
 
 	castModeVoteRemote.OnServerEvent:Connect(function(player: Player, modeRaw: unknown)
