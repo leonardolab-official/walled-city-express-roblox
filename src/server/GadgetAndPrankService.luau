@@ -18,6 +18,7 @@ local NavMarkersConfig = require(Shared:WaitForChild("Config"):WaitForChild("Nav
 local CollisionGroupService = require(script.Parent:WaitForChild("CollisionGroupService"))
 local OrderManager = require(script.Parent:WaitForChild("OrderManager"))
 local RelayAndTandemService = require(script.Parent:WaitForChild("RelayAndTandemService"))
+local ProfileAndShopService = require(script.Parent:WaitForChild("ProfileAndShopService"))
 
 local GadgetAndPrankService = {}
 
@@ -336,6 +337,9 @@ local function handleBuyVendingGadget(player: Player, slotNumRaw: unknown)
 
 	if OrderManager.deductPurseCash(player, spec.price) then
 		grantGadgetToPlayer(player, spec.gadgetId, spec.price)
+		ProfileAndShopService.logFunnelEvent(player, "Vending_GadgetPurchased", spec.price, {
+			gadgetId = spec.gadgetId,
+		})
 	end
 end
 
@@ -411,6 +415,7 @@ local function handleUseGadget(player: Player)
 	local deployDir = if isRearAnchor then -root.CFrame.LookVector else root.CFrame.LookVector
 
 	if meta.id == "BambooSawhorse" then
+		player:SetAttribute("ShiftTricksterHits", (tonumber(player:GetAttribute("ShiftTricksterHits")) or 0) + 1)
 		local placePos = root.Position + Vector3.new(deployDir.X, 0, deployDir.Z) * 4.5
 		if isInsideNoBuildZone(placePos) then
 			-- Nudge slightly outside 5-stud door/counter exclusion zone instead of eating gadget
@@ -428,6 +433,7 @@ local function handleUseGadget(player: Player)
 			14.0
 		)
 	elseif meta.id == "SoapyMopBucket" then
+		player:SetAttribute("ShiftTricksterHits", (tonumber(player:GetAttribute("ShiftTricksterHits")) or 0) + 1)
 		local dropDir = if isRearAnchor then deployDir else -root.CFrame.LookVector
 		local puddlePos = root.Position + Vector3.new(dropDir.X, 0, dropDir.Z) * 3.8
 		local cf = CFrame.new(puddlePos.X, root.Position.Y - 2.6, puddlePos.Z)
@@ -449,6 +455,10 @@ local function handleUseGadget(player: Player)
 					local delta = oRoot.Position - root.Position
 					if delta.Magnitude <= 24.0 and delta.Unit:Dot(deployDir.Unit) >= -0.15 then
 						applyNavScrambleToVictim(other)
+						player:SetAttribute(
+							"ShiftTricksterHits",
+							(tonumber(player:GetAttribute("ShiftTricksterHits")) or 0) + 1
+						)
 					end
 				end
 			end
@@ -504,6 +514,10 @@ local function handleTriggerSabotage(player: Player, sabotageIdRaw: unknown)
 
 	st.cooldownUntilServer = nowSrv + Constants.ALLEY_SABOTAGE_COOLDOWN_SECS -- 20.0s cooldown
 	st.triggeredByUserId = player.UserId
+	player:SetAttribute("ShiftTricksterHits", (tonumber(player:GetAttribute("ShiftTricksterHits")) or 0) + 1)
+	ProfileAndShopService.logFunnelEvent(player, "AlleySabotage_TriggerRate", 1, {
+		kind = st.kind,
+	})
 
 	if st.kind == "RollingShutter" then
 		st.activeUntilServer = nowSrv + 6.0

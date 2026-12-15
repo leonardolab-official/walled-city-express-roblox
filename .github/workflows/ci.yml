@@ -1,4 +1,4 @@
-name: Phase 0 Compliance & NavGraph CI
+name: Walled City Express Roblox CI (Gates M0-M5)
 
 on:
   push:
@@ -32,3 +32,6 @@ jobs:
 
       - name: Verify Phase 4 Alpha Streaming Config & < 400 MB Mobile RAM Budget
         run: python3 tools/verify_alpha_world_streaming.py --verify-only
+
+      - name: Verify Phase 5 Closed Beta (Zero-RNG Shop, Session Locks, Podium, 10 Badges & 211 EN/ZH/JA Rows)
+        run: python3 tools/verify_phase5_beta_gate.py

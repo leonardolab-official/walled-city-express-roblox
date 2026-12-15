@@ -18,6 +18,7 @@ local NavGraphPathfinder = require(Shared:WaitForChild("NavGraphPathfinder"))
 local NavMarkersConfig = require(Shared:WaitForChild("Config"):WaitForChild("NavMarkersConfig"))
 
 local OrderManager = require(script.Parent:WaitForChild("OrderManager"))
+local ProfileAndShopService = require(script.Parent:WaitForChild("ProfileAndShopService"))
 
 local RelayAndTandemService = {}
 
@@ -367,6 +368,9 @@ local function tryAwardParcelToRunner(player: Player, entry: InternalParcel): bo
 		local ok = OrderManager.giveOrderToPlayer(player, ord, "CLUTCH_SAVE")
 		if ok then
 			OrderManager.grantSpeedBoost(player, 1.16, 2.2)
+			player:SetAttribute("ShiftRelaySaves", (tonumber(player:GetAttribute("ShiftRelaySaves")) or 0) + 2)
+			ProfileAndShopService.awardMilestoneBadge(player, "MidAirClutchSavior")
+			ProfileAndShopService.logFunnelEvent(player, "Relay_ClutchSaveRate", 1)
 			destroyParcel(dto.parcelId)
 			broadcastParcels()
 			return true
@@ -393,6 +397,7 @@ local function tryAwardParcelToRunner(player: Player, entry: InternalParcel): bo
 		if ok then
 			if kind == "RELAY_CATCH" then
 				OrderManager.grantSpeedBoost(player, 1.14, 2.0)
+				player:SetAttribute("ShiftRelaySaves", (tonumber(player:GetAttribute("ShiftRelaySaves")) or 0) + 1)
 			end
 			destroyParcel(dto.parcelId)
 			broadcastParcels()
@@ -420,6 +425,9 @@ local function tryAwardParcelToRunner(player: Player, entry: InternalParcel): bo
 			local ok = OrderManager.giveOrderToPlayer(player, ord, "VIP_INTERCEPT")
 			if ok then
 				OrderManager.grantSpeedBoost(player, 1.18, 2.5)
+				player:SetAttribute("ShiftShowdownWins", (tonumber(player:GetAttribute("ShiftShowdownWins")) or 0) + 2)
+				ProfileAndShopService.awardMilestoneBadge(player, "GoldenVipInterceptor")
+				ProfileAndShopService.logFunnelEvent(player, "VIP_InterceptCount", 1)
 				destroyParcel(dto.parcelId)
 				broadcastParcels()
 				return true
@@ -502,6 +510,7 @@ local function handleUseWallBoost(player: Player, boostIdRaw: unknown)
 						local oRoot = if oChar then oChar:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
 						if oRoot and (oRoot.Position - root.Position).Magnitude <= 8.5 then
 							hasAllyBracer = true
+							other:SetAttribute("ShiftRelaySaves", (tonumber(other:GetAttribute("ShiftRelaySaves")) or 0) + 1)
 							break
 						end
 					end
@@ -509,6 +518,7 @@ local function handleUseWallBoost(player: Player, boostIdRaw: unknown)
 
 				local targetPos = Vector3.new(wb.xSt, wb.ySt + 3.2, wb.zSt)
 				root.CFrame = CFrame.new(targetPos)
+				player:SetAttribute("ShiftRoofActions", (tonumber(player:GetAttribute("ShiftRoofActions")) or 0) + 2)
 				OrderManager.grantSpeedBoost(player, if hasAllyBracer then 1.22 else 1.08, 2.2)
 				OrderManager.sendFeedback(player, {
 					kind = "WALL_BOOST",
@@ -825,6 +835,9 @@ function RelayAndTandemService.init(remotesFolder: Folder)
 							and (em.pos - pRoot.Position).Magnitude <= Constants.SHARED_UMBRELLA_RADIUS_STUDS
 						then
 							shelteredByAlly = true
+							if em.owner ~= p and ReplicatedStorage:GetAttribute("IsRaining") == true then
+								ProfileAndShopService.awardMilestoneBadge(em.owner, "SharedUmbrellaAlly")
+							end
 							break
 						end
 					end

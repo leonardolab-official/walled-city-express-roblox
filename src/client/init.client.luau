@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared:WaitForChild("Constants"))
@@ -28,6 +29,8 @@ local AtmosphereController = require(script:WaitForChild("AtmosphereController")
 local BulkCrowdAndTrafficController = require(script:WaitForChild("BulkCrowdAndTrafficController"))
 local AudioAndVoiceController = require(script:WaitForChild("AudioAndVoiceController"))
 local CalloutWheelUI = require(script:WaitForChild("CalloutWheelUI"))
+local FTUEController = require(script:WaitForChild("FTUEController"))
+local CosmeticShopUI = require(script:WaitForChild("CosmeticShopUI"))
 
 local UI = Constants.UI
 local localPlayer = Players.LocalPlayer
@@ -91,6 +94,7 @@ local function buildHKNeonHud()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui
 
+	HKNeonTheme.createWetGlassVignette(gui)
 	PromptArbiter.init(gui)
 	MatchModalsUI.init(gui)
 
@@ -129,6 +133,8 @@ local function buildHKNeonHud()
 	GadgetAndVendingUI.init(gui)
 	RelayAndTandemUI.init(gui)
 	CalloutWheelUI.init(gui)
+	FTUEController.init(gui)
+	CosmeticShopUI.init(gui)
 
 	-- 1. TOP-LEFT: Jade Argon Shift Countdown Signbox (#run-clock)
 	local clockBox = HKNeonTheme.createSignbox(
@@ -423,6 +429,7 @@ local function buildHKNeonHud()
 	local syncStandings = remotes:WaitForChild("SyncStandings") :: RemoteEvent
 	local syncAirborneParcels = remotes:WaitForChild("SyncAirborneParcels") :: RemoteEvent
 	local syncSabotageStates = remotes:WaitForChild("SyncSabotageStates") :: RemoteEvent
+	local reportFpsBucket = remotes:WaitForChild("ReportClientFPSBucket") :: RemoteEvent
 
 	local activeOrdersCache: { Types.ActiveOrderDTO } = {}
 
@@ -603,9 +610,20 @@ local function buildHKNeonHud()
 	localPlayer:GetAttributeChangedSignal("PurseCash"):Connect(refreshPurse)
 	localPlayer:GetAttributeChangedSignal("StreakMultiplier"):Connect(refreshPurse)
 
-	-- 5 Hz HUD Guidance & Street Readout Loop
+	-- 5 Hz HUD Guidance & Street Readout Loop + 30s Mobile/Client FPS Telemetry Reporter
 	local accum = 0
+	local fpsFrames = 0
+	local fpsElapsed = 0.0
 	RunService.Heartbeat:Connect(function(dt: number)
+		fpsFrames += 1
+		fpsElapsed += dt
+		if fpsElapsed >= 30.0 then
+			local avgFps = math.clamp(math.round(fpsFrames / math.max(0.01, fpsElapsed)), 1, 240)
+			reportFpsBucket:FireServer(avgFps, UserInputService.TouchEnabled)
+			fpsFrames = 0
+			fpsElapsed = 0.0
+		end
+
 		if #activeOrdersCache > 0 then
 			for i, ord in activeOrdersCache do
 				local bleed = if ord.isRainBleeding then 1.30 else 1.0
