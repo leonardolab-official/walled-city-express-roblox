@@ -672,6 +672,13 @@ def main() -> int:
         markers_p = repo_root / "data" / "compliant" / "world" / "nav-markers.json"
         markers_p.write_text(json.dumps(markers, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+        from export_roblox_data import write_luau_module
+        write_luau_module(
+            repo_root / "src" / "shared" / "Config" / "NavMarkersConfig.luau",
+            "48 Shop Counters, 36 Stairwell Portals, 36 Roof Dropoffs, 42 Skybridges & Gameplay Sockets",
+            markers,
+        )
+
     print(
         f"[build_navgraph] Nodes={len(nodes)}, DirectedEdges={total_edges}, BinarySize={len(raw_bytes)} bytes | "
         f"Shops={len(markers['shops'])} (100% reachable), RoofDropoffs={len(markers['roofDropoffs'])} "

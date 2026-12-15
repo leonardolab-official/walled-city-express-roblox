@@ -1,21 +1,38 @@
 --!strict
--- Walled City Express (城寨快遞) — Client Bootstrap & Polished 1987 HK Neon HUD Shell
+-- Walled City Express (城寨快遞) — Phase 1B Full Client Bootstrap & Polished 1987 HK Neon HUD
+-- Integrates FutureLightPooler, SmartAlleyCam, GuidanceController, PromptArbiter & ArchitecturalRadar.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared:WaitForChild("Constants"))
+local Types = require(Shared:WaitForChild("Types"))
 local ZonesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ZonesConfig"))
 
 local HKNeonTheme = require(script:WaitForChild("HKNeonTheme"))
 local SmartAlleyCam = require(script:WaitForChild("SmartAlleyCam"))
+local FutureLightPooler = require(script:WaitForChild("FutureLightPooler"))
+local GuidanceController = require(script:WaitForChild("GuidanceController"))
+local PromptArbiter = require(script:WaitForChild("PromptArbiter"))
+local ArchitecturalRadar = require(script:WaitForChild("ArchitecturalRadar"))
 
 local UI = Constants.UI
 local localPlayer = Players.LocalPlayer
 
+local TIER_COLORS: { [Types.OrderTier]: Color3 } = {
+	green = UI.JadeTube,
+	yellow = UI.AmberTube,
+	red = UI.VermilionTube,
+	vip = Color3.fromHex("#ffe066"),
+	tandem = Color3.fromHex("#4ef2ff"),
+}
+
 SmartAlleyCam.init()
+FutureLightPooler.init()
+GuidanceController.init()
 
 local function formatClock(totalSecs: number): string
 	local clamped = math.max(0, math.floor(totalSecs))
@@ -60,6 +77,8 @@ local function buildHKNeonHud()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui
 
+	PromptArbiter.init(gui)
+
 	-- 1. TOP-LEFT: Jade Argon Shift Countdown Signbox (#run-clock)
 	local clockBox = HKNeonTheme.createSignbox(
 		"RunClockSignbox",
@@ -93,58 +112,140 @@ local function buildHKNeonHud()
 	clockVal.Text = "04:30"
 	clockVal.Parent = clockBox
 
-	-- 2. TOP-LEFT BELOW CLOCK: 3-Slot Active Order Board (#run-board)
+	-- 2. TOP-LEFT BELOW CLOCK: 3-Slot Cha-Chaan-Teng Order Slip Board (#run-board)
 	local slipBoard = HKNeonTheme.createSignbox(
 		"OrderSlipBoard",
-		UDim2.fromOffset(238, 108),
+		UDim2.fromOffset(252, 134),
 		UDim2.fromOffset(16, 92),
 		Vector2.new(0, 0),
 		"Iron",
 		gui
 	)
 
-	for slotIdx = 1, Constants.MAX_PARCEL_SLOTS do
-		local row = Instance.new("TextLabel")
-		row.Name = `Slot_{slotIdx}`
-		row.Size = UDim2.new(1, -16, 0, 28)
-		row.Position = UDim2.fromOffset(8, 8 + (slotIdx - 1) * 32)
-		row.BackgroundColor3 = UI.IronPrompt
-		row.BorderSizePixel = 0
-		row.Font = Enum.Font.GothamMedium
-		row.TextSize = 12
-		row.TextColor3 = UI.BrassOchre
-		row.Text = `[ 空位 SLOT {slotIdx} · READY ]`
-		row.Parent = slipBoard
+	type SlotWidgets = {
+		card: Frame,
+		stroke: UIStroke,
+		title: TextLabel,
+		fare: TextLabel,
+		barFill: Frame,
+	}
+	local slotRows: { SlotWidgets } = {}
 
-		local rowStroke = Instance.new("UIStroke")
-		rowStroke.Color = UI.IronDivider
-		rowStroke.Thickness = 1
-		rowStroke.Parent = row
+	for slotIdx = 1, Constants.MAX_PARCEL_SLOTS do
+		local card = Instance.new("Frame")
+		card.Name = `SlotCard_{slotIdx}`
+		card.Size = UDim2.new(1, -16, 0, 36)
+		card.Position = UDim2.fromOffset(8, 8 + (slotIdx - 1) * 40)
+		card.BackgroundColor3 = UI.IronPrompt
+		card.BorderSizePixel = 0
+		card.Parent = slipBoard
+
+		local st = Instance.new("UIStroke")
+		st.Color = UI.IronDivider
+		st.Thickness = 1.2
+		st.Parent = card
+
+		local title = Instance.new("TextLabel")
+		title.Size = UDim2.new(1, -62, 0, 22)
+		title.Position = UDim2.fromOffset(8, 3)
+		title.BackgroundTransparency = 1
+		title.Font = Enum.Font.GothamMedium
+		title.TextSize = 12
+		title.TextXAlignment = Enum.TextXAlignment.Left
+		title.TextColor3 = UI.BrassOchre
+		title.Text = `[ 空位 OPEN SLOT {slotIdx} ]`
+		title.Parent = card
+
+		local fare = Instance.new("TextLabel")
+		fare.Size = UDim2.fromOffset(50, 22)
+		fare.AnchorPoint = Vector2.new(1, 0)
+		fare.Position = UDim2.new(1, -8, 0, 3)
+		fare.BackgroundTransparency = 1
+		fare.Font = Enum.Font.RobotoMono
+		fare.TextSize = 13
+		fare.TextXAlignment = Enum.TextXAlignment.Right
+		fare.TextColor3 = UI.AmberTube
+		fare.Text = ""
+		fare.Parent = card
+
+		local barTrack = Instance.new("Frame")
+		barTrack.Size = UDim2.new(1, -16, 0, 4)
+		barTrack.Position = UDim2.fromOffset(8, 28)
+		barTrack.BackgroundColor3 = UI.UnlitGlassTrack
+		barTrack.BorderSizePixel = 0
+		barTrack.Parent = card
+
+		local barFill = Instance.new("Frame")
+		barFill.Size = UDim2.fromScale(0, 1)
+		barFill.BackgroundColor3 = UI.JadeTube
+		barFill.BorderSizePixel = 0
+		barFill.Parent = barTrack
+
+		table.insert(slotRows, {
+			card = card,
+			stroke = st,
+			title = title,
+			fare = fare,
+			barFill = barFill,
+		})
 	end
 
-	-- 3. TOP-CENTER: Hot-Street Rush Neon Banner (#run-arrows)
-	local rushBox = HKNeonTheme.createSignbox(
-		"RushBanner",
-		UDim2.fromOffset(286, 36),
+	-- 3. TOP-CENTER: Live 6.6 Hz A* Guidance & Rush Banner (#run-arrows)
+	local guideBox = HKNeonTheme.createSignbox(
+		"GuidanceBanner",
+		UDim2.fromOffset(324, 38),
 		UDim2.new(0.5, 0, 0, 12),
 		Vector2.new(0.5, 0),
 		"Amber",
 		gui
 	)
 
-	local rushLabel = Instance.new("TextLabel")
-	rushLabel.Size = UDim2.fromScale(1, 1)
-	rushLabel.BackgroundTransparency = 1
-	rushLabel.Font = Enum.Font.GothamBold
-	rushLabel.TextSize = 14
-	rushLabel.TextColor3 = UI.AmberTube
-	rushLabel.Text = "▲ 光明街 · KWONG MING RUSH"
-	rushLabel.Parent = rushBox
+	local guideLabel = Instance.new("TextLabel")
+	guideLabel.Size = UDim2.new(1, -16, 1, 0)
+	guideLabel.Position = UDim2.fromOffset(8, 0)
+	guideLabel.BackgroundTransparency = 1
+	guideLabel.Font = Enum.Font.GothamBold
+	guideLabel.TextSize = 14
+	guideLabel.TextColor3 = UI.AmberTube
+	guideLabel.Text = "▲ 光明街 · KWONG MING RUSH"
+	guideLabel.Parent = guideBox
 
-	-- 4. TOP-RIGHT: Diurnal/Weather Box + Standalone Amber Purse Box (#wx-purse)
+	local guideStroke = guideBox:FindFirstChild("NeonOuterBloom") :: UIStroke?
+
+	-- Kinetic 0.45s HK Cinema Dry-Brush Slash Overlay ("接!" / "送!" / "天台!")
+	local slashLabel = Instance.new("TextLabel")
+	slashLabel.Name = "DryBrushSlash"
+	slashLabel.Size = UDim2.fromOffset(220, 96)
+	slashLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+	slashLabel.Position = UDim2.fromScale(0.5, 0.36)
+	slashLabel.BackgroundTransparency = 1
+	slashLabel.Font = Enum.Font.GothamBlack
+	slashLabel.TextSize = 68
+	slashLabel.TextColor3 = UI.WarmCreamInk
+	slashLabel.TextStrokeColor3 = UI.VermilionTube
+	slashLabel.TextStrokeTransparency = 1
+	slashLabel.TextTransparency = 1
+	slashLabel.Rotation = -8
+	slashLabel.Text = "接!"
+	slashLabel.Parent = gui
+
+	local function triggerDryBrushSlash(glyph: string, strokeCol: Color3)
+		slashLabel.Text = glyph
+		slashLabel.TextStrokeColor3 = strokeCol
+		slashLabel.TextTransparency = 0
+		slashLabel.TextStrokeTransparency = 0.08
+		slashLabel.TextSize = 84
+		TweenService:Create(slashLabel, TweenInfo.new(0.45, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			TextSize = 62,
+			TextTransparency = 1,
+			TextStrokeTransparency = 1,
+		}):Play()
+	end
+
+	-- 4. TOP-RIGHT: Diurnal/Weather Signbox + Standalone Amber Purse + Rival Ticker
 	local wxBox = HKNeonTheme.createSignbox(
 		"WeatherSignbox",
-		UDim2.fromOffset(210, 34),
+		UDim2.fromOffset(214, 34),
 		UDim2.new(1, -16, 0, 12),
 		Vector2.new(1, 0),
 		"Jade",
@@ -162,7 +263,7 @@ local function buildHKNeonHud()
 
 	local purseBox = HKNeonTheme.createSignbox(
 		"PurseSignbox",
-		UDim2.fromOffset(172, 42),
+		UDim2.fromOffset(182, 42),
 		UDim2.new(1, -16, 0, 54),
 		Vector2.new(1, 0),
 		"Amber",
@@ -178,11 +279,47 @@ local function buildHKNeonHud()
 	purseLabel.Text = "$0  ×1.0"
 	purseLabel.Parent = purseBox
 
-	-- 5. BOTTOM-RIGHT: Street Plate (#wx-loc) + Architectural Stone-on-Soot Radar Frame (#minimap)
+	local cashPopLabel = Instance.new("TextLabel")
+	cashPopLabel.Size = UDim2.fromOffset(182, 30)
+	cashPopLabel.AnchorPoint = Vector2.new(1, 0)
+	cashPopLabel.Position = UDim2.new(1, -16, 0, 98)
+	cashPopLabel.BackgroundTransparency = 1
+	cashPopLabel.Font = Enum.Font.RobotoMono
+	cashPopLabel.TextSize = 22
+	cashPopLabel.TextXAlignment = Enum.TextXAlignment.Right
+	cashPopLabel.TextTransparency = 1
+	cashPopLabel.Text = "+$54"
+	cashPopLabel.Parent = gui
+
+	local rivalBox = HKNeonTheme.createSignbox(
+		"RivalTicker",
+		UDim2.fromOffset(196, 84),
+		UDim2.new(1, -16, 0, 104),
+		Vector2.new(1, 0),
+		"Iron",
+		gui
+	)
+
+	local rivalRows: { TextLabel } = {}
+	for i = 1, 3 do
+		local rLbl = Instance.new("TextLabel")
+		rLbl.Size = UDim2.new(1, -16, 0, 22)
+		rLbl.Position = UDim2.fromOffset(8, 6 + (i - 1) * 24)
+		rLbl.BackgroundTransparency = 1
+		rLbl.Font = Enum.Font.RobotoMono
+		rLbl.TextSize = 12
+		rLbl.TextXAlignment = Enum.TextXAlignment.Left
+		rLbl.TextColor3 = if i == 1 then UI.AmberTube else UI.PaperModalInk
+		rLbl.Text = ""
+		rLbl.Parent = rivalBox
+		table.insert(rivalRows, rLbl)
+	end
+
+	-- 5. BOTTOM-RIGHT: Street Plate (#wx-loc) + Architectural Stone-on-Soot Radar (#minimap)
 	local locBox = HKNeonTheme.createSignbox(
 		"StreetPlate",
 		UDim2.fromOffset(168, 30),
-		UDim2.new(1, -16, 1, -190),
+		UDim2.new(1, -16, 1, -188),
 		Vector2.new(1, 1),
 		"Jade",
 		gui
@@ -230,12 +367,100 @@ local function buildHKNeonHud()
 	compassN.Text = "N"
 	compassN.Parent = radarBox
 
-	-- Play 50Hz starter-switch neon ignition flicker on boot
+	ArchitecturalRadar.mount(radarBox, compassN)
+
 	HKNeonTheme.playStarterFlicker(clockBox)
 	HKNeonTheme.playStarterFlicker(purseBox)
-	HKNeonTheme.playStarterFlicker(rushBox)
+	HKNeonTheme.playStarterFlicker(guideBox)
 
-	-- Live bindings
+	-- Bind Remotes from OrderManager
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local syncWorldSlips = remotes:WaitForChild("SyncWorldSlips") :: RemoteEvent
+	local syncActiveOrders = remotes:WaitForChild("SyncActiveOrders") :: RemoteEvent
+	local orderFeedback = remotes:WaitForChild("OrderFeedback") :: RemoteEvent
+
+	local activeOrdersCache: { Types.ActiveOrderDTO } = {}
+
+	local function refreshSlipCards()
+		for i = 1, Constants.MAX_PARCEL_SLOTS do
+			local row = slotRows[i]
+			local ord = activeOrdersCache[i]
+			if ord then
+				local col = TIER_COLORS[ord.tier] or UI.JadeTube
+				local rainIcon = if ord.isRainBleeding then " ☔" else ""
+				local roofIcon = if ord.dropoffIsRoof then " [天台]" else ""
+				row.stroke.Color = col
+				row.title.TextColor3 = UI.WarmCreamInk
+				row.title.Text = `{ord.titleZh}{roofIcon}{rainIcon}`
+				row.fare.TextColor3 = col
+				row.fare.Text = `${ord.baseFare}`
+				local ratio = math.clamp(ord.remainingSecs / math.max(1, ord.maxWindowSecs), 0, 1)
+				row.barFill.Size = UDim2.fromScale(ratio, 1)
+				row.barFill.BackgroundColor3 = if ratio <= 0.25
+					then UI.VermilionTube
+					elseif ratio <= 0.55 then UI.AmberTube
+					else UI.JadeTube
+			else
+				row.stroke.Color = UI.IronDivider
+				row.title.TextColor3 = UI.BrassOchre
+				row.title.Text = `[ 空位 OPEN SLOT {i} ]`
+				row.fare.Text = ""
+				row.barFill.Size = UDim2.fromScale(0, 1)
+			end
+		end
+	end
+
+	syncWorldSlips.OnClientEvent:Connect(function(slips: { Types.WorldSlipDTO })
+		GuidanceController.setWorldSlips(slips)
+		PromptArbiter.setWorldSlips(slips)
+	end)
+
+	syncActiveOrders.OnClientEvent:Connect(function(orders: { Types.ActiveOrderDTO })
+		activeOrdersCache = orders
+		GuidanceController.setActiveOrders(orders)
+		PromptArbiter.setActiveOrders(orders)
+		refreshSlipCards()
+	end)
+
+	orderFeedback.OnClientEvent:Connect(function(fb: Types.OrderFeedbackDTO)
+		if fb.kind == "CLAIMED" then
+			HKNeonTheme.playStarterFlicker(slipBoard)
+			triggerDryBrushSlash("接!", UI.JadeTube)
+		elseif fb.kind == "DELIVERED" then
+			HKNeonTheme.playStarterFlicker(purseBox)
+			triggerDryBrushSlash("送!", UI.AmberTube)
+			cashPopLabel.TextColor3 = UI.AmberTube
+			cashPopLabel.Text = `+$${fb.cashDelta} (×{string.format("%.2f", fb.multiplier)})`
+			cashPopLabel.Position = UDim2.new(1, -16, 0, 96)
+			cashPopLabel.TextTransparency = 0
+			TweenService:Create(cashPopLabel, TweenInfo.new(1.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position = UDim2.new(1, -16, 0, 118),
+				TextTransparency = 1,
+			}):Play()
+		elseif fb.kind == "EXPIRED" then
+			triggerDryBrushSlash("超時!", UI.VermilionTube)
+			if fb.cashDelta < 0 then
+				cashPopLabel.TextColor3 = UI.VermilionTube
+				cashPopLabel.Text = `-$${math.abs(fb.cashDelta)}`
+				cashPopLabel.Position = UDim2.new(1, -16, 0, 96)
+				cashPopLabel.TextTransparency = 0
+				TweenService:Create(
+					cashPopLabel,
+					TweenInfo.new(1.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+					{
+						Position = UDim2.new(1, -16, 0, 118),
+						TextTransparency = 1,
+					}
+				):Play()
+			end
+		elseif fb.kind == "PORTAL_ROOF" then
+			triggerDryBrushSlash("天台!", UI.AmberTube)
+		elseif fb.kind == "SLOTS_FULL" then
+			triggerDryBrushSlash("滿袋!", UI.VermilionTube)
+		end
+	end)
+
+	-- Clock & Weather live bindings
 	ReplicatedStorage:GetAttributeChangedSignal("ShiftRemainingSecs"):Connect(function()
 		local secs = tonumber(ReplicatedStorage:GetAttribute("ShiftRemainingSecs")) or 0
 		clockVal.Text = formatClock(secs)
@@ -248,22 +473,75 @@ local function buildHKNeonHud()
 		end
 	end)
 
+	ReplicatedStorage:GetAttributeChangedSignal("DiurnalWeatherLabel"):Connect(function()
+		wxLabel.Text = tostring(ReplicatedStorage:GetAttribute("DiurnalWeatherLabel") or "")
+		HKNeonTheme.playStarterFlicker(wxBox)
+	end)
+
 	local function refreshPurse()
 		local cash = tonumber(localPlayer:GetAttribute("PurseCash")) or 0
 		local mult = tonumber(localPlayer:GetAttribute("StreakMultiplier")) or 1.0
-		purseLabel.Text = string.format("$%d  ×%.1f", cash, mult)
+		purseLabel.Text = string.format("$%d  ×%.2f", cash, mult)
 	end
 	localPlayer:GetAttributeChangedSignal("PurseCash"):Connect(refreshPurse)
 	localPlayer:GetAttributeChangedSignal("StreakMultiplier"):Connect(refreshPurse)
 
-	-- Throttled 5 Hz Street / Rooftop Tag Readout
+	-- 5 Hz HUD Guidance, Leaderboard & Street Readout Loop
 	local accum = 0
 	RunService.Heartbeat:Connect(function(dt: number)
+		-- Smooth local filament countdown interpolation between 2Hz server syncs
+		if #activeOrdersCache > 0 then
+			for i, ord in activeOrdersCache do
+				local bleed = if ord.isRainBleeding then 1.30 else 1.0
+				ord.remainingSecs = math.max(0, ord.remainingSecs - dt * bleed)
+				local row = slotRows[i]
+				if row then
+					local ratio = math.clamp(ord.remainingSecs / math.max(1, ord.maxWindowSecs), 0, 1)
+					row.barFill.Size = UDim2.fromScale(ratio, 1)
+				end
+			end
+		end
+
 		accum += dt
 		if accum < 0.2 then
 			return
 		end
 		accum = 0
+
+		-- Top-Center Guidance Banner
+		local gState = GuidanceController.getState()
+		if gState.hasTarget then
+			local elevSuffix = if #gState.elevationTag > 0 then ` · {gState.elevationTag}` else ""
+			guideLabel.Text = `▲ {gState.distanceMeters}m  {gState.labelText}{elevSuffix}`
+			guideLabel.TextColor3 = gState.accentColor
+			if guideStroke then
+				guideStroke.Color = gState.accentColor
+			end
+		else
+			guideLabel.Text = tostring(ReplicatedStorage:GetAttribute("RushStreetLabel") or "▲ 光明街 · KWONG MING RUSH")
+			guideLabel.TextColor3 = UI.AmberTube
+		end
+
+		-- Top-Right Rival Leaderboard Ticker
+		local roster = Players:GetPlayers()
+		table.sort(roster, function(a, b)
+			local ca = tonumber(a:GetAttribute("PurseCash")) or 0
+			local cb = tonumber(b:GetAttribute("PurseCash")) or 0
+			return ca > cb
+		end)
+		for i = 1, 3 do
+			local p = roster[i]
+			if p then
+				local c = tonumber(p:GetAttribute("PurseCash")) or 0
+				local crown = if (i == 1 and c > 0) then "👑" else "  "
+				local tag = if p == localPlayer then "YOU" else string.sub(p.DisplayName, 1, 9)
+				rivalRows[i].Text = string.format("%d.%s %-9s $%d", i, crown, tag, c)
+			else
+				rivalRows[i].Text = ""
+			end
+		end
+
+		-- Bottom-Right Street & Roof Badge
 		local char = localPlayer.Character
 		local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
 		if root then

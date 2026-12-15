@@ -768,13 +768,22 @@ flowchart LR
 
 ---
 
-### 8.5 Immediate Next Step: Phase 0 Kickoff Checklist (`Week 1 / Sprint 0`)
+### 8.5 Build Execution Progress (`Phase 0 Gate M0` & `Phase 1 Gate M1 Core` COMPLETE)
 
-Once approved to begin **Phase 0**, we will execute the following 5 concrete engineering & pipeline tasks inside a clean `roblox-port/` workspace directory (leaving `/home/antigravity/leonardolab-official/walled-city-deliver` completely untouched):
+Implemented and verified inside `leonardolab-official/walled-city-express-roblox` (keeping `/home/antigravity/leonardolab-official/walled-city-deliver` 100% untouched):
 
-- [ ] **`Task P0.1` — Scaffold `roblox-port/` Rojo 7 Project:** Create `default.project.json`, `selene.toml`, `stylua.toml`, and the typed `src/shared`, `src/server`, and `src/client` module skeleton.
-- [ ] **`Task P0.2` — Build Compliant JSON → Luau Data Exporter (`tools/export_roblox_data.py`):** Parse `walled-city-deliver/data/*.json`, apply all 11 locked compliance & IP replacements + regex phone-number scrubber, and generate `ZonesConfig.luau`, `TradesConfig.luau`, `EventsConfig.luau`, `LandmarksConfig.luau`, and `Localization_EN_ZH_JA.csv` with automated CI compliance tests.
-- [ ] **`Task P0.3` — Generate Pre-Baked 3D Luau `buffer` A* Navgraph (`tools/build_navgraph.py`):** Build the ground + stairwell + rooftop skybridge + Wall-Boost node graph from `zones-lots.json` (`1 m = 3.5 studs`, Three-Tier Alleys) and verify 100% counter-to-dropoff path reachability.
-- [ ] **`Task P0.4` — Generate Studio 289-Lot Greybox & Beveled `CollisionShell` Builder (`tools/build_studio_greybox.py`):** Output a turnkey Roblox `.rbxlx` / Studio build module generating all 289 greybox lots, widened Three-Tier Alleys, `45°` beveled collision walls, shop markers, Crate/Vending pads, and Wall-Boost ledges for immediate Phase 1B playtesting.
-- [ ] **`Task P0.5` — Build Blender 4.x 12-Sector Layout Importer (`tools/blender_build_city_layout.py`):** Output the Blender Python script constructing the 100% layout-accurate 289-lot `Sector_01..12` collection hierarchy, Three-Tier Alley clearance cages, and prop/sign/puddle socket empties for Track A modeling.
+#### Phase 0 (`Gate M0` — Complete)
+- [x] **`Task P0.1` — Scaffold `walled-city-express-roblox` Rojo 7 Project:** Created `default.project.json`, `rokit.toml`, `selene.toml`, `stylua.toml`, `.github/workflows/ci.yml`, 19-group `CollisionGroupService.luau`, `SmartAlleyCam.luau`, and `HKNeonTheme.luau`.
+- [x] **`Task P0.2` — Build Compliant JSON → Luau Data Exporter (`tools/export_roblox_data.py`):** Parsed all 289 lots & 12 sectors, applied all 11 locked compliance & IP replacements + phone-number PII scrubber (`0` violations), and generated 5 `--!strict` Luau config modules + `Localization_EN_ZH_JA.csv` (`202` rows).
+- [x] **`Task P0.3` — Generate Pre-Baked 3D Luau `buffer` A* Navgraph (`tools/build_navgraph.py`):** Packed `2,617` nodes & `15,912` directed CSR edges (`126 KB` binary buffer) + `NavGraphPathfinder.luau` & `NavMarkersConfig.luau` with `100%` verified reachability.
+- [x] **`Task P0.4` — Generate Studio 289-Lot Greybox & Beveled `CollisionShell` (`places/WalledCity_Greybox.rbxlx`):** Generated turnkey Roblox Studio XML place file (`806` parts, `Future` `ShadowSoftness = 0.18`, `StreamingTargetRadius = 1024`).
+- [x] **`Task P0.5` — Build Blender 4.x 12-Sector Layout & `NG_CityOfDarkness_PBR` Scripts (`tools/blender_build_city_layout.py` & `tools/blender_export_sectors.py`):** Built automated 289-lot `Sector_01..12` scene builder + 1-click Sector × Material Super-Mesh FBX exporter.
+
+#### Phase 1 (`Gate M1` — Complete)
+- [x] **`Task P1.1` & `P1.2` — Kwong Ming Vertical Slice, 8 Core Trim Baker & `Future` Light Pooler:** Added `tools/blender_vertical_slice_setup.py` (`TRIM_01..08` + `VerticalSlice_KwongMing` + `2048→1024 px` Cycles baker), added Kwong Ming `SurfaceGui` (`Brightness = 2.4`) neon blade signs + `+0.05 stud` Mirror Puddle Overlays + 40 street lamps to `WalledCity_Greybox.rbxlx`, and implemented `src/client/FutureLightPooler.luau` (`<= 6` shadow-casting `Future` lights within `90 studs`).
+- [x] **`Task P1.3` — R15 Courier Hitbox Normalization & 3D Carry Stack:** Enforced uniform `1.0` R15 scale / `2.0×2.0×1.0` root envelope and attached tier-banded 3D parcel carry crates in `src/server/CollisionGroupService.luau`.
+- [x] **`Task P1.4` — Narrow-Canyon `SmartAlleyCam` & 6-Priority Single-Prompt Arbiter:** Upgraded `SmartAlleyCam.luau` with lateral `RespectCanCollide` tight-alley shoulder framing and built `src/client/PromptArbiter.luau` (`[F]` `0.35 s` hold Claim, `[F]` Deliver, `[E]` Stairwell Rooftop Portals, mobile touch plate).
+- [x] **`Task P1.5` — Server `OrderManager` v1, `6.6 Hz` A* Arrow & Stone-on-Soot `ArchitecturalRadar`:** Shipped `src/server/OrderManager.luau` (`10 Hz` 3-slot stacking, Monsoon Rain Bleed `☔`, `3.5×` hard cap, `+$50` Rookie First-Delivery Bonus, 36 Stairwell Roof Portals), `src/client/GuidanceController.luau` (`6.6 Hz` 3D A* chevron & dropoff pillar), and `src/client/ArchitecturalRadar.luau` (`10 Hz` rotating `ViewportFrame` in `#090807` / `#c4b8a6` `delivery.json` palette).
+
+
 

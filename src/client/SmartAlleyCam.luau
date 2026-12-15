@@ -1,7 +1,7 @@
 --!strict
--- Smart Alley Camera & Sprint FOV Controller
--- Uses RespectCanCollide = true so non-colliding shop signs, laundry, and Sector Super-Meshes
--- never yank the camera inside tight 6.0-stud Tier-3 Walled City slits.
+-- Phase 1B Smart Alley Camera, Narrow-Canyon Offset Framing & Safe Unstuck Controller
+-- Uses RespectCanCollide = true against CollisionShell so non-colliding signs/Super-Meshes
+-- never yank the camera inside 6.0-stud Tier-3 Walled City slits.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,15 +14,30 @@ local SmartAlleyCam = {}
 
 local BASE_FOV = 70
 local SPRINT_FOV = 78
+local OPEN_OFFSET = Vector3.new(0, 0.45, 0)
+local NARROW_ALLEY_OFFSET = Vector3.new(0.75, 1.35, 0)
 
 function SmartAlleyCam.init()
 	local localPlayer = Players.LocalPlayer
+	localPlayer.CameraMaxZoomDistance = 18
+	localPlayer.CameraMinZoomDistance = 5.5
+
 	local camera = workspace.CurrentCamera
 	if camera then
 		camera.FieldOfView = BASE_FOV
 	end
 
-	-- Configure PopperCam sensitivity through DevCameraOcclusionMode
+	local rayParams = RaycastParams.new()
+	rayParams.RespectCanCollide = true
+	rayParams.IgnoreWater = true
+	local shell = workspace:FindFirstChild("CollisionShell")
+	if shell then
+		rayParams.FilterType = Enum.RaycastFilterType.Include
+		rayParams.FilterDescendantsInstances = { shell }
+	else
+		rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	end
+
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local sprintRemote = remotes:WaitForChild("SetSprinting") :: RemoteEvent
 	local unstuckRemote = remotes:WaitForChild("RequestUnstuck") :: RemoteEvent
@@ -57,19 +72,29 @@ function SmartAlleyCam.init()
 		end
 	end)
 
-	-- Mobile auto-sprint when thumbstick push exceeds 80%
-	RunService.RenderStepped:Connect(function()
-		if not UserInputService.TouchEnabled then
-			return
-		end
+	-- Smooth narrow-canyon shoulder elevation + mobile auto-sprint
+	RunService.RenderStepped:Connect(function(dt: number)
 		local char = localPlayer.Character
 		local hum = if char then char:FindFirstChildOfClass("Humanoid") else nil
-		if hum then
+		local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+		if not hum or not root then
+			return
+		end
+
+		if UserInputService.TouchEnabled then
 			setSprint(hum.MoveDirection.Magnitude > 0.8)
 		end
+
+		-- Probe lateral clearance to detect tight Tier-2 / Tier-3 alleys (< 9.5 studs)
+		local rightVec = root.CFrame.RightVector * 4.8
+		local hitRight = workspace:Raycast(root.Position, rightVec, rayParams)
+		local hitLeft = workspace:Raycast(root.Position, -rightVec, rayParams)
+		local inTightAlley = (hitRight ~= nil and hitLeft ~= nil)
+		local targetOffset = if inTightAlley then NARROW_ALLEY_OFFSET else OPEN_OFFSET
+		hum.CameraOffset = hum.CameraOffset:Lerp(targetOffset, math.clamp(dt * 6.5, 0, 1))
 	end)
 
-	-- Override Reset Button -> Safe 2.5s Alley Unstuck Teleport (preserves cash & streak!)
+	-- Override Reset Button -> Safe Alley Unstuck Teleport (preserves cash & streak)
 	local unstuckBindable = Instance.new("BindableEvent")
 	unstuckBindable.Event:Connect(function()
 		unstuckRemote:FireServer()
