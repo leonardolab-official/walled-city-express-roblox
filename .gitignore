@@ -1,0 +1,17 @@
+# Roblox Studio lock & auto-save files
+*.rbxl.lock
+*.rbxlx.lock
+build.rbxl
+sourcemap.json
+
+# Blender backup & intermediate bakes
+*.blend1
+*.blend2
+blender_exports/
+bakes_tmp/
+
+# Python & OS caches
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
