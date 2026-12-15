@@ -1,0 +1,159 @@
+--!strict
+-- Phase 1A/1B Client Spatial `Future` Shadow-Light Pooler & 2-Layer HK Neon SurfaceGui Hydrator
+-- Enforces <= 6 active shadow-casting lights within 90 studs for 60 FPS mobile performance.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Constants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Constants"))
+
+local FutureLightPooler = {}
+
+local MAX_SHADOW_LIGHTS = 6
+local SHADOW_RADIUS_STUDS = 90.0
+local UNSHADOWED_RADIUS_STUDS = 165.0
+
+type EmitterEntry = {
+	part: BasePart,
+	light: PointLight,
+}
+
+local emitters: { EmitterEntry } = {}
+
+local function hydrateNeonBladeSigns(signsFolder: Instance)
+	for _, inst in signsFolder:GetChildren() do
+		if inst:IsA("BasePart") then
+			-- Parse word from "NeonSign_01_燒味"
+			local word = string.match(inst.Name, "^NeonSign_%d+_(.+)$") or "城寨"
+			local neonColor = inst.Color
+			inst.Color = Constants.UI.IronHousing
+			inst.Material = Enum.Material.Metal
+
+			for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+				local sgui = Instance.new("SurfaceGui")
+				sgui.Name = `HKSign_{face.Name}`
+				sgui.Face = face
+				sgui.Brightness = 2.4
+				sgui.LightInfluence = 0.08
+				sgui.PixelsPerStud = 36
+				sgui.MaxDistance = 220
+				sgui.Parent = inst
+
+				local bg = Instance.new("Frame")
+				bg.Size = UDim2.fromScale(1, 1)
+				bg.BackgroundColor3 = Constants.UI.IronHousing
+				bg.BorderSizePixel = 0
+				bg.Parent = sgui
+
+				local outerTube = Instance.new("Frame")
+				outerTube.Size = UDim2.new(1, -8, 1, -8)
+				outerTube.Position = UDim2.fromOffset(4, 4)
+				outerTube.BackgroundTransparency = 1
+				outerTube.Parent = bg
+
+				local stroke = Instance.new("UIStroke")
+				stroke.Color = neonColor
+				stroke.Thickness = 4
+				stroke.Parent = outerTube
+
+				local lbl = Instance.new("TextLabel")
+				lbl.Size = UDim2.fromScale(1, 1)
+				lbl.BackgroundTransparency = 1
+				lbl.Font = Enum.Font.Michroma
+				lbl.TextScaled = true
+				lbl.TextColor3 = neonColor
+				lbl.TextStrokeColor3 = Color3.new(1, 1, 1)
+				lbl.TextStrokeTransparency = 0.65
+				lbl.Text = word
+				lbl.Parent = outerTube
+			end
+
+			local pt = Instance.new("PointLight")
+			pt.Name = "PooledNeonLight"
+			pt.Color = neonColor
+			pt.Range = 22
+			pt.Brightness = 1.35
+			pt.Shadows = false
+			pt.Enabled = false
+			pt.Parent = inst
+			table.insert(emitters, { part = inst, light = pt })
+		end
+	end
+end
+
+local function hydrateStreetLamps(lampsFolder: Instance)
+	for _, inst in lampsFolder:GetChildren() do
+		if inst:IsA("BasePart") then
+			local pt = Instance.new("PointLight")
+			pt.Name = "PooledStreetLight"
+			pt.Color = inst.Color
+			pt.Range = 30
+			pt.Brightness = 1.65
+			pt.Shadows = false
+			pt.Enabled = false
+			pt.Parent = inst
+			table.insert(emitters, { part = inst, light = pt })
+		end
+	end
+end
+
+function FutureLightPooler.init()
+	local lookDev = workspace:FindFirstChild("VerticalSliceLookDev")
+	if not lookDev then
+		return
+	end
+
+	local lamps = lookDev:FindFirstChild("StreetLampAnchors")
+	if lamps then
+		hydrateStreetLamps(lamps)
+	end
+
+	local signs = lookDev:FindFirstChild("KwongMingNeonSigns")
+	if signs then
+		hydrateNeonBladeSigns(signs)
+	end
+
+	local localPlayer = Players.LocalPlayer
+
+	-- 4 Hz spatial distance sort enforcing <= 6 Future shadow lights
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			local char = localPlayer.Character
+			local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+			local cam = workspace.CurrentCamera
+			local refPos = if root then root.Position elseif cam then cam.CFrame.Position else nil
+
+			if refPos and #emitters > 0 then
+				local scored: { { idx: number, dist: number } } = table.create(#emitters)
+				for i, entry in emitters do
+					table.insert(scored, {
+						idx = i,
+						dist = (entry.part.Position - refPos).Magnitude,
+					})
+				end
+				table.sort(scored, function(a, b)
+					return a.dist < b.dist
+				end)
+
+				local shadowBudgetUsed = 0
+				for _, item in scored do
+					local entry = emitters[item.idx]
+					if item.dist <= SHADOW_RADIUS_STUDS and shadowBudgetUsed < MAX_SHADOW_LIGHTS then
+						shadowBudgetUsed += 1
+						entry.light.Enabled = true
+						entry.light.Shadows = true
+					elseif item.dist <= UNSHADOWED_RADIUS_STUDS then
+						entry.light.Enabled = true
+						entry.light.Shadows = false
+					else
+						entry.light.Enabled = false
+						entry.light.Shadows = false
+					end
+				end
+			end
+		end
+	end)
+end
+
+return table.freeze(FutureLightPooler)

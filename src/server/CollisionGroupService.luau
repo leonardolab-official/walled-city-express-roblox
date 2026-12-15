@@ -1,17 +1,28 @@
 --!strict
--- 19-Group PhysicsService Collision Matrix & R15 Courier Hitbox Normalizer
--- Enforces zero runner-to-runner doorway blocking, zero self-prank hits, and friendly-fire immunity.
+-- 19-Group PhysicsService Collision Matrix, R15 Hitbox Normalizer & Visual Parcel Carry Stack
+-- Enforces uniform 5.2 x 2.0 x 1.2 stud courier envelope, zero runner-to-runner blocking,
+-- zero self-prank hits, and renders carried 1987 HK parcel crates on the courier.
 
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Constants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Constants"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Constants = require(Shared:WaitForChild("Constants"))
+local Types = require(Shared:WaitForChild("Types"))
 
 local CollisionGroupService = {}
 
 local allocatedSlots: { [number]: number } = {} -- [userId] = slotIndex (1..8)
 local slotOccupied: { [number]: boolean } = {}
+
+local TIER_COLORS: { [string]: Color3 } = {
+	green = Constants.UI.JadeTube,
+	yellow = Constants.UI.AmberTube,
+	red = Constants.UI.VermilionTube,
+	vip = Color3.fromHex("#ffe066"),
+	tandem = Color3.fromHex("#4ef2ff"),
+}
 
 local function safeRegisterGroup(groupName: string)
 	local ok, registered = pcall(function()
@@ -34,28 +45,22 @@ function CollisionGroupService.init()
 		safeRegisterGroup(`Hazard_{i}`)
 	end
 
-	-- Configure Runner_1..8 & Hazard_1..8 rules
 	for i = 1, Constants.MAX_RUNNER_SLOTS do
 		local rGroup = `Runner_{i}`
 		local hGroup = `Hazard_{i}`
 
-		-- Runners collide with BeveledShell & Default world, NEVER with other Runners or CrowdVisual
 		PhysicsService:CollisionGroupSetCollidable(rGroup, Constants.COLLISION_GROUP_SHELL, true)
 		PhysicsService:CollisionGroupSetCollidable(rGroup, Constants.COLLISION_GROUP_CROWD, false)
-
-		-- Owner never hits their own deployed prank hazard
 		PhysicsService:CollisionGroupSetCollidable(rGroup, hGroup, false)
 
 		for j = 1, Constants.MAX_RUNNER_SLOTS do
 			PhysicsService:CollisionGroupSetCollidable(rGroup, `Runner_{j}`, false)
 			if i ~= j then
-				-- Default FFA rule: rival hazards collide; reconfigured dynamically in 4v4 / Co-Op
 				PhysicsService:CollisionGroupSetCollidable(rGroup, `Hazard_{j}`, true)
 			end
 		end
 	end
 
-	-- Tag all parts inside Workspace.CollisionShell with BeveledShell
 	local shellFolder = workspace:FindFirstChild("CollisionShell")
 	if shellFolder then
 		for _, desc in shellFolder:GetDescendants() do
@@ -117,6 +122,7 @@ function CollisionGroupService.releasePlayerSlot(player: Player)
 	end
 end
 
+-- Normalizes UGC R15 avatar dimensions to fair 5.2 x 2.0 x 1.2 stud Walled City alley clearance
 function CollisionGroupService.normalizeCharacter(player: Player, character: Model)
 	local slot = CollisionGroupService.assignPlayerSlot(player)
 	local rGroup = `Runner_{slot}`
@@ -126,6 +132,19 @@ function CollisionGroupService.normalizeCharacter(player: Player, character: Mod
 		humanoid.WalkSpeed = Constants.WALK_SPEED_STUDS
 		humanoid.JumpPower = 50
 		humanoid.UseJumpPower = true
+
+		-- Clamp R15 scale values so all couriers fit 6.0-stud Tier-3 slits identically
+		for _, scaleName in { "BodyHeightScale", "BodyWidthScale", "BodyDepthScale", "HeadScale" } do
+			local scaleVal = humanoid:FindFirstChild(scaleName)
+			if scaleVal and scaleVal:IsA("NumberValue") then
+				scaleVal.Value = 1.0
+			end
+		end
+	end
+
+	local rootPart = character:FindFirstChild("HumanoidRootPart")
+	if rootPart and rootPart:IsA("BasePart") then
+		rootPart.Size = Vector3.new(2.0, 2.0, 1.0)
 	end
 
 	local function applyPartGroup(inst: Instance)
@@ -138,6 +157,62 @@ function CollisionGroupService.normalizeCharacter(player: Player, character: Mod
 		applyPartGroup(desc)
 	end
 	character.DescendantAdded:Connect(applyPartGroup)
+end
+
+-- Attaches lightweight zero-collision 3D parcel boxes onto the courier's back/arms
+function CollisionGroupService.updateVisualCarryStack(character: Model?, activeOrders: { Types.ActiveOrderDTO })
+	if not character then
+		return
+	end
+	local oldStack = character:FindFirstChild("CarryStackVisual")
+	if oldStack then
+		oldStack:Destroy()
+	end
+	if #activeOrders == 0 then
+		return
+	end
+
+	local upperTorso = (character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso") or character:FindFirstChild("HumanoidRootPart")) :: BasePart?
+	if not upperTorso then
+		return
+	end
+
+	local folder = Instance.new("Folder")
+	folder.Name = "CarryStackVisual"
+	folder.Parent = character
+
+	local yOffset = -0.2
+	for idx, order in activeOrders do
+		local crateHeight = if order.slotsRequired >= 2 then 1.45 else 0.95
+		local parcel = Instance.new("Part")
+		parcel.Name = `ParcelVisual_{idx}`
+		parcel.Size = Vector3.new(1.55, crateHeight, 1.25)
+		parcel.Color = Color3.fromHex("#8a6848")
+		parcel.Material = Enum.Material.Wood
+		parcel.CanCollide = false
+		parcel.CanQuery = false
+		parcel.CanTouch = false
+		parcel.Massless = true
+		parcel.CastShadow = false
+		parcel.CFrame = upperTorso.CFrame * CFrame.new(0, yOffset + crateHeight * 0.5, 1.15)
+		parcel.Parent = folder
+
+		-- Tier-colored HK neon twine / seal strip around the parcel
+		local band = Instance.new("SelectionBox")
+		band.LineThickness = 0.035
+		band.Color3 = TIER_COLORS[order.tier] or Constants.UI.JadeTube
+		band.SurfaceColor3 = band.Color3
+		band.SurfaceTransparency = 0.85
+		band.Adornee = parcel
+		band.Parent = parcel
+
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = upperTorso
+		weld.Part1 = parcel
+		weld.Parent = parcel
+
+		yOffset += crateHeight + 0.08
+	end
 end
 
 return table.freeze(CollisionGroupService)

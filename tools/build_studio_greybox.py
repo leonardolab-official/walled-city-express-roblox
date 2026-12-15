@@ -442,6 +442,119 @@ def generate_rbxlx(enriched: dict[str, Any], landmarks: dict[str, Any], markers:
     out.append(b.close_item())
 
     out.append(b.close_item())  # Close GameplayMarkers
+
+    # 8. Phase 1 Look-Dev Rig: StreetLampAnchors, +0.05st MirrorPuddleOverlays & Kwong Ming Neon Blade Signs
+    out.append(b.make_folder("VerticalSliceLookDev"))
+
+    out.append(b.make_folder("StreetLampAnchors"))
+    lamp_idx = 0
+    for m in enriched.get("mains", []):
+        if m["axis"] == "x":
+            span_0, span_1 = float(m["z0"]), float(m["z1"])
+            step = max(10.0, (span_1 - span_0) / 3.0)
+            z_cur = span_0 + 2.0
+            while z_cur <= span_1 + 0.1 and lamp_idx < 40:
+                lamp_idx += 1
+                tone = "#ffe2b8" if (lamp_idx % 2 == 0) else "#d8fff0"
+                out.append(
+                    b.make_part(
+                        f"Lamp_{lamp_idx:02d}_{m['id']}",
+                        pos=(float(m["at"]) * STUD_PER_METER, 13.5, z_cur * STUD_PER_METER),
+                        size=(3.2, 0.35, 0.45),
+                        hex_color=tone,
+                        can_collide=False,
+                        can_query=False,
+                        cast_shadow=False,
+                        material_enum=288,
+                    )
+                )
+                z_cur += step
+        else:
+            span_0, span_1 = float(m["x0"]), float(m["x1"])
+            step = max(12.0, (span_1 - span_0) / 3.0)
+            x_cur = span_0 + 2.0
+            while x_cur <= span_1 + 0.1 and lamp_idx < 40:
+                lamp_idx += 1
+                tone = "#ffe2b8" if (lamp_idx % 2 == 0) else "#d8fff0"
+                out.append(
+                    b.make_part(
+                        f"Lamp_{lamp_idx:02d}_{m['id']}",
+                        pos=(x_cur * STUD_PER_METER, 13.5, float(m["at"]) * STUD_PER_METER),
+                        size=(0.45, 0.35, 3.2),
+                        hex_color=tone,
+                        can_collide=False,
+                        can_query=False,
+                        cast_shadow=False,
+                        material_enum=288,
+                    )
+                )
+                x_cur += step
+    out.append(b.close_item())
+
+    out.append(b.make_folder("MirrorPuddleOverlays"))
+    puddle_coords_m = [
+        (138.75, 28.0, 3.1, 5.4),
+        (138.75, 39.5, 2.8, 6.2),
+        (138.75, 52.0, 3.2, 5.8),
+        (138.75, 65.0, 2.9, 5.2),
+        (138.75, 8.5, 3.4, 5.0),
+        (102.5, 86.0, 6.5, 5.5),
+        (96.0, 81.5, 5.0, 4.5),
+        (57.75, 72.0, 2.8, 5.0),
+        (9.75, 44.0, 2.8, 5.4),
+        (92.0, 95.25, 5.8, 2.9),
+        (124.0, 95.25, 6.0, 3.0),
+        (64.0, 108.75, 5.5, 3.0),
+    ]
+    for p_idx, (px_m, pz_m, pw_m, pd_m) in enumerate(puddle_coords_m, start=1):
+        out.append(
+            b.make_part(
+                f"MirrorPuddle_{p_idx:02d}",
+                pos=(px_m * STUD_PER_METER, 0.05, pz_m * STUD_PER_METER),
+                size=(pw_m * STUD_PER_METER, 0.04, pd_m * STUD_PER_METER),
+                hex_color="#121518",
+                transparency=0.08,
+                can_collide=False,
+                can_query=False,
+                cast_shadow=False,
+                material_enum=256,
+                extra_props='<float name="Reflectance">0.58</float>',
+            )
+        )
+    out.append(b.close_item())
+
+    out.append(b.make_folder("KwongMingNeonSigns"))
+    kwong_signs = [
+        ("燒味", "#ff4a38", 136.6, 29.0, 4.6),
+        ("煲仔飯", "#ffc56a", 140.9, 34.5, 5.2),
+        ("茶樓", "#3dff88", 136.6, 41.0, 6.0),
+        ("魚蛋", "#ff4a38", 140.9, 47.5, 4.8),
+        ("涼茶", "#3dff88", 136.6, 54.0, 5.0),
+        ("棋社", "#ffc56a", 140.9, 60.5, 5.6),
+        ("米舖", "#ffc56a", 136.6, 67.0, 4.5),
+        ("牙科", "#ff4a38", 140.9, 24.5, 5.8),
+        ("冰室", "#3dff88", 132.0, 2.2, 5.4),
+        ("跌打", "#ff4a38", 144.0, 2.2, 5.0),
+        ("士多", "#ffc56a", 102.0, 93.2, 4.8),
+        ("五金", "#3dff88", 118.0, 93.2, 5.0),
+    ]
+    for s_idx, (word, hex_col, sx_m, sz_m, sy_m) in enumerate(kwong_signs, start=1):
+        out.append(
+            b.make_part(
+                f"NeonSign_{s_idx:02d}_{word}",
+                pos=(sx_m * STUD_PER_METER, sy_m * STUD_PER_METER, sz_m * STUD_PER_METER),
+                size=(5.2, 2.4, 0.45),
+                hex_color=hex_col,
+                transparency=0.05,
+                can_collide=False,
+                can_query=False,
+                cast_shadow=False,
+                material_enum=256,
+            )
+        )
+    out.append(b.close_item())
+
+    out.append(b.close_item())  # Close VerticalSliceLookDev
     out.append("\t</Item>")  # Close Workspace
 
     # Lighting Service configured to 1987 City of Darkness Chiaroscuro Monsoon Dusk

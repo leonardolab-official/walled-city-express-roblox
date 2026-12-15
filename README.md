@@ -24,36 +24,37 @@ rokit install   # Installs Rojo 7.4.4, Selene 0.27.1, StyLua 2.0.2
    rojo serve
    ```
 3. In Roblox Studio, open the **Rojo** plugin panel → click **Connect** (`localhost:34872`) → press **Play (`F5`)** (or start a **2–4 Player Local Server** under the *Test* tab)!
-4. **Controls Ready in Phase 0:**
-   - `WASD` + `Left Shift` Sprint (`18 → 26 studs/s` with `70° → 78°` Smart Alley Cam FOV & mobile auto-sprint)
-   - Live **1987 HK Bent-Glass Neon HUD Shell** (`#120806` iron signboxes, `#3dff88` Jade Argon Shift Clock, `#ffc56a` Amber Purse, `50Hz` starter-switch ignition flicker, and live `天台` / street readout)
-   - **Reset Character** overridden to a safe **Alley Unstuck Teleport** (snaps to nearest pre-baked A* node without losing cash/streaks).
+4. **Live Gameplay & Controls Ready (`Phase 1 — Gate M1`):**
+   - `WASD` + `Left Shift` Sprint (`18 → 26 studs/s`, `70° → 78°` Smart Alley Cam FOV, narrow-alley shoulder offset framing & mobile auto-sprint).
+   - **6-Priority Single-Prompt Arbiter (`[F]` / `[E]` or Mobile Tap Plate):**
+     - Hold `[F]` (`0.35 s` neon filament bar) at glowing shop counters to **Claim Orders** (`●` Green, `◆` Yellow, `▲天台` Red Rooftop, `★御宴` Golden VIP) into your **3-Slot Order Board** (`1.0× / 1.25× / 1.55×` stack multiplier, `☔` Monsoon Rain Bleed when unsheltered, `3.5×` hard payout cap, `+$50` Rookie First-Delivery Bonus).
+     - Tap `[F]` at your highlighted destination pillar to **Deliver** (`"送!"` dry-brush slash + `+HK$` Amber Purse burst & live leaderboard update).
+     - Tap `[E]` at Amber **Stairwell Portals (`Stair_01..36`)** to shortcut between Ground Alleys and the `10–14F` **Rooftop Skybridges**.
+   - **`6.6 Hz` Overhead Neon A\* Chevron & Architectural Stone-on-Soot `ViewportFrame` Radar (`#map-dock`):** Real-time 3D rotating `#090807` / `#c4b8a6` architectural radar with pooled `#3dff88` A* route tubes and zero Fog-of-War.
+   - **Client `Future` Shadow-Light Pooler (`<= 6` shadows within `90 studs`)** + `+0.05 stud` Mirror Puddle Overlays & 2-layer `SurfaceGui` (`Brightness = 2.4`) HK Neon Shop Signs along **Kwong Ming St × Tung Tau Tsuen Rd**.
 
-### 3. Open & Export the 289-Lot City in Blender 4.x
-1. Open **Blender 4.x** → switch to the **Scripting** workspace → open [`tools/blender_build_city_layout.py`](./tools/blender_build_city_layout.py) → click **Run Script** (or via CLI):
+### 3. Open, Bake & Export the 289-Lot City in Blender 4.x
+1. Open **Blender 4.x** → *Scripting* workspace → run [`tools/blender_build_city_layout.py`](./tools/blender_build_city_layout.py) (or via CLI):
    ```bash
    blender --background --python tools/blender_build_city_layout.py -- --save places/WalledCity_Blockout.blend
    ```
-   This automatically creates:
-   - The **`NG_CityOfDarkness_PBR`** Cycles shader node group (`70/30` mineral gouache wash, `62%` `Multiply` charcoal-umber cavity nib lines, `AO < 0.32` micro-hatching, humid `0.38–0.84` concrete roughness, zero pop-art halftones).
-   - **`MAT_SootMirrorPuddle_003`** (`Roughness = 0.03` mirror puddle overlay shader).
-   - All **289 lots** organized into `CitySectors/Sector_01..Sector_12` with non-destructive `1.5 cm` `Bevel` + `Weighted Normal` modifiers, `HeroLandmarks`, non-rendering `AlleyClearanceCages_NoExport`, and `GameplaySockets_NoExport`.
-2. When ready to export modeled geometry to Roblox Studio, run [`tools/blender_export_sectors.py`](./tools/blender_export_sectors.py) to merge static meshes by `(Sector_ID, Material)` into `blender_exports/Sector_01..12.fbx` (`< 180` total static `MeshPart`s, well under the `< 1,200` mobile part budget).
+2. **Phase 1A Kwong Ming Vertical Slice & 8 Core Trim Sheets:** Run [`tools/blender_vertical_slice_setup.py`](./tools/blender_vertical_slice_setup.py) to generate `TRIM_01..TRIM_08`, isolate the **Kwong Ming St × Tung Tau Tsuen Rd** vertical slice + mirror puddles, and optionally bake `2048 → 1024 px` lossless `.png` PBR maps (`-- --bake-trims`).
+3. When ready to export modeled geometry to Roblox Studio, run [`tools/blender_export_sectors.py`](./tools/blender_export_sectors.py) to merge static meshes by `(Sector_ID, Material)` into `blender_exports/Sector_01..12.fbx` (`< 180` total static `MeshPart`s, well under the `< 1,200` mobile part budget).
 
 ---
 
-## Repository Structure (`Phase 0 — Gate M0 Complete`)
+## Repository Structure (`Phase 0 + Phase 1 Core Complete`)
 
 | Path | Purpose |
 | :--- | :--- |
 | [`docs/MASTER_PLAN.md`](./docs/MASTER_PLAN.md) | Complete `v1.5` Master Game Design, *City of Darkness* 3D Spec, HK Neon UI Spec & 16-Week PM Build Plan + `docs/assets/*.jpg` concept art. |
 | [`default.project.json`](./default.project.json) | Rojo 7 project mapping `src/shared`, `src/server`, and `src/client`. |
-| [`places/WalledCity_Greybox.rbxlx`](./places/WalledCity_Greybox.rbxlx) | Turnkey 289-Lot Roblox Studio place file (`756` parts, `Future` `ShadowSoftness = 0.18` lighting, `StreamingTargetRadius = 1024`). |
-| [`src/shared/`](./src/shared) | `--!strict` Luau `Constants`, `Types`, `NavGraphPathfinder` (`< 0.2 ms` binary `buffer` 3D A*), and auto-generated compliant `Config/*.luau` modules. |
-| [`src/server/`](./src/server) | Server bootstrap & 19-group `PhysicsService` collision matrix (`Runner_1..8 × Hazard_1..8`, zero friendly-fire / zero doorway blocking). |
-| [`src/client/`](./src/client) | Client bootstrap, `SmartAlleyCam` (`FOV 70°→78°` + safe Unstuck), and `HKNeonTheme` (`#120806` wrought-iron & 3-layer bent-glass neon UI). |
+| [`places/WalledCity_Greybox.rbxlx`](./places/WalledCity_Greybox.rbxlx) | Turnkey 289-Lot Roblox Studio place file (`806` parts, Kwong Ming neon signs & mirror puddles, `Future` `ShadowSoftness = 0.18`, `StreamingTargetRadius = 1024`). |
+| [`src/shared/`](./src/shared) | `--!strict` Luau `Constants`, `Types`, `NavGraphPathfinder` (`< 0.2 ms` binary `buffer` 3D A*), and auto-generated compliant `Config/*.luau` modules (`NavMarkersConfig.luau`). |
+| [`src/server/`](./src/server) | `OrderManager` (`10 Hz` 3-slot delivery engine, rain bleed, `3.5×` cap, stairwell portals) & 19-group `CollisionGroupService` + 3D visual parcel carry stack. |
+| [`src/client/`](./src/client) | `SmartAlleyCam`, `FutureLightPooler` (`<= 6` shadows), `PromptArbiter` (6-priority single prompt), `GuidanceController` (`6.6 Hz` A* arrow), `ArchitecturalRadar` (`10 Hz` 3D `ViewportFrame`), and `HKNeonTheme` HUD. |
 | [`data/compliant/`](./data/compliant) | Sanitized standalone JSON data snapshot + `Localization_EN_ZH_JA.csv` (`202` rows ready for Roblox `LocalizationTable` import). |
-| [`tools/`](./tools) | `export_roblox_data.py` (11-item compliance & zero-PII linter), `build_navgraph.py` (`2,617` nodes / `15,912` edges, `100%` reachability), `build_studio_greybox.py`, `blender_build_city_layout.py`, `blender_export_sectors.py`. |
+| [`tools/`](./tools) | `export_roblox_data.py`, `build_navgraph.py`, `build_studio_greybox.py`, `blender_build_city_layout.py`, `blender_vertical_slice_setup.py`, `blender_export_sectors.py`. |
 
 ---
 
