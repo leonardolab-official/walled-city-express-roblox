@@ -1,7 +1,9 @@
 --!strict
--- Phase 1B Architectural Stone-on-Soot 3D Rotating `ViewportFrame` Radar (`#map-dock`)
--- Uses the exact HTML `delivery.json` architectural palette (#090807 ground, #3d342b lot plate,
--- #c4b8a6 warm stone blocks, #ffc56a roof skybridges, #3dff88 Jade Argon A* route tubes, zero Fog-of-War).
+-- Phase 2B Architectural Stone-on-Soot 3D Rotating `ViewportFrame` Radar (`#map-dock`)
+-- Upgraded with:
+--   - Live Human & AI Courier Rival Pips + Top-Earner Leader Beacon
+--   - 60s Hot-Street Rush Sector Highlight Plate
+--   - Exact HTML `delivery.json` Stone-on-Soot Palette (#090807, #3d342b, #c4b8a6, #ffc56a, #3dff88)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +11,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared:WaitForChild("Constants"))
+local Types = require(Shared:WaitForChild("Types"))
 local ZonesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ZonesConfig"))
 local NavMarkersConfig = require(Shared:WaitForChild("Config"):WaitForChild("NavMarkersConfig"))
 
@@ -16,8 +19,32 @@ local GuidanceController = require(script.Parent:WaitForChild("GuidanceControlle
 
 local ArchitecturalRadar = {}
 
-local MAP_SCALE = 0.12 -- Scales 735x420 stud world cleanly into miniature ViewportFrame space
+local MAP_SCALE = 0.12
 local MAX_ROUTE_SEGMENTS = 18
+local MAX_RIVAL_PIPS = 8
+
+local latestStandings: { Types.RivalLeaderboardEntryDTO } = {}
+local activeRushSector = "Sector_03"
+
+function ArchitecturalRadar.setStandings(standings: { Types.RivalLeaderboardEntryDTO })
+	latestStandings = standings
+end
+
+function ArchitecturalRadar.setRushSector(sectorId: string)
+	activeRushSector = sectorId
+end
+
+local function sectorBoundsStuds(sectorId: string): (Vector3, Vector3)
+	local idx = tonumber(string.match(sectorId, "%d+")) or 3
+	local zeroIdx = math.clamp(idx - 1, 0, 11)
+	local col = zeroIdx % 4
+	local row = math.floor(zeroIdx / 4)
+	local cellW = ZonesConfig.siteWidthStuds / 4.0
+	local cellD = ZonesConfig.siteDepthStuds / 3.0
+	local center = Vector3.new((col + 0.5) * cellW, 0.2, (row + 0.5) * cellD)
+	local size = Vector3.new(cellW, 0.25, cellD)
+	return center, size
+end
 
 function ArchitecturalRadar.mount(radarFrame: Frame, compassLabel: TextLabel)
 	local UI = Constants.UI
@@ -50,6 +77,15 @@ function ArchitecturalRadar.mount(radarFrame: Frame, compassLabel: TextLabel)
 	lotPlate.Color = UI.RadarLotPlate
 	lotPlate.Material = Enum.Material.SmoothPlastic
 	lotPlate.Parent = worldModel
+
+	-- 1b. 60s Hot-Street Rush Sector Highlight Pad
+	local rushPad = Instance.new("Part")
+	rushPad.Name = "RushSectorGlow"
+	rushPad.Anchored = true
+	rushPad.Color = UI.AmberHalo
+	rushPad.Material = Enum.Material.Neon
+	rushPad.Transparency = 0.72
+	rushPad.Parent = worldModel
 
 	-- 2. All 289 Tenement Massings (#c4b8a6 warm architectural stone)
 	for _, lot in (ZonesConfig.lots :: { any }) do
@@ -85,7 +121,7 @@ function ArchitecturalRadar.mount(radarFrame: Frame, compassLabel: TextLabel)
 		end
 	end
 
-	-- 4. Dynamic Player Pip (#ffc56a) & Target Destination Pin
+	-- 4. Dynamic Player Pip (#ffc56a), Rival Pips & Target Destination Pin
 	local playerPip = Instance.new("Part")
 	playerPip.Name = "PlayerPip"
 	playerPip.Anchored = true
@@ -103,6 +139,20 @@ function ArchitecturalRadar.mount(radarFrame: Frame, compassLabel: TextLabel)
 	targetPip.Material = Enum.Material.Neon
 	targetPip.Parent = worldModel
 
+	local rivalPips: { Part } = table.create(MAX_RIVAL_PIPS)
+	for i = 1, MAX_RIVAL_PIPS do
+		local rp = Instance.new("Part")
+		rp.Name = `RivalPip_{i}`
+		rp.Shape = Enum.PartType.Ball
+		rp.Anchored = true
+		rp.Size = Vector3.new(1.5, 1.5, 1.5)
+		rp.Color = UI.VermilionTube
+		rp.Material = Enum.Material.Neon
+		rp.Transparency = 1.0
+		rp.Parent = worldModel
+		table.insert(rivalPips, rp)
+	end
+
 	-- 5. Pooled 3D Neon A* Route Strips (#3dff88 Jade Argon)
 	local routePool: { Part } = table.create(MAX_ROUTE_SEGMENTS)
 	for i = 1, MAX_ROUTE_SEGMENTS do
@@ -118,14 +168,13 @@ function ArchitecturalRadar.mount(radarFrame: Frame, compassLabel: TextLabel)
 	end
 
 	local cam = Instance.new("Camera")
-	cam.FieldOfView = 12 -- Narrow orthographic-like architectural projection
+	cam.FieldOfView = 12
 	cam.Parent = vpf
 	vpf.CurrentCamera = cam
 
 	local localPlayer = Players.LocalPlayer
 	local accum = 0
 
-	-- Throttled 10 Hz Radar Update for 60 FPS mobile budget
 	RunService.Heartbeat:Connect(function(dt: number)
 		accum += dt
 		if accum < 0.1 then
@@ -139,6 +188,11 @@ function ArchitecturalRadar.mount(radarFrame: Frame, compassLabel: TextLabel)
 			return
 		end
 
+		-- Update Rush Sector Glow Pad
+		local rCenter, rSize = sectorBoundsStuds(activeRushSector)
+		rushPad.Size = Vector3.new(rSize.X * MAP_SCALE, 0.22, rSize.Z * MAP_SCALE)
+		rushPad.Position = Vector3.new(rCenter.X * MAP_SCALE, 0.08, rCenter.Z * MAP_SCALE)
+
 		local worldCam = workspace.CurrentCamera
 		local look = if worldCam then worldCam.CFrame.LookVector else root.CFrame.LookVector
 		local yaw = math.atan2(-look.X, -look.Z)
@@ -149,13 +203,11 @@ function ArchitecturalRadar.mount(radarFrame: Frame, compassLabel: TextLabel)
 
 		playerPip.CFrame = CFrame.new(focus) * CFrame.Angles(0, yaw, 0)
 
-		-- Top-down narrow-FOV camera rotating smoothly with player camera yaw
 		local camHeight = 148.0
 		cam.CFrame = CFrame.new(focus + Vector3.new(0, camHeight, 0))
 			* CFrame.Angles(math.rad(-90), 0, 0)
 			* CFrame.Angles(0, 0, -yaw)
 
-		-- Orbit North indicator around radar rim
 		local nAngle = -yaw - math.pi * 0.5
 		local rimR = 68
 		compassLabel.Position = UDim2.new(
@@ -164,6 +216,31 @@ function ArchitecturalRadar.mount(radarFrame: Frame, compassLabel: TextLabel)
 			0.5,
 			math.round(math.sin(nAngle) * rimR) - 9
 		)
+
+		-- Render Rival & AI Courier Pips (Rank #1 leader glows bright Gold!)
+		local myId = `P_{localPlayer.UserId}`
+		local pipUsed = 0
+		for rankIdx, entry in latestStandings do
+			if entry.id ~= myId and entry.worldPos and pipUsed < MAX_RIVAL_PIPS then
+				pipUsed += 1
+				local pip = rivalPips[pipUsed]
+				pip.Transparency = 0.05
+				if rankIdx == 1 and entry.cash > 0 then
+					pip.Color = Color3.fromHex("#ffe066") -- Crown Leader Pin
+					pip.Size = Vector3.new(2.0, 2.0, 2.0)
+				elseif localPlayer.Team and entry.teamName == localPlayer.Team.Name then
+					pip.Color = UI.JadeTube
+					pip.Size = Vector3.new(1.4, 1.4, 1.4)
+				else
+					pip.Color = UI.VermilionTube
+					pip.Size = Vector3.new(1.4, 1.4, 1.4)
+				end
+				pip.Position = Vector3.new(entry.worldPos.X * MAP_SCALE, 5.0, entry.worldPos.Z * MAP_SCALE)
+			end
+		end
+		for i = pipUsed + 1, MAX_RIVAL_PIPS do
+			rivalPips[i].Transparency = 1.0
+		end
 
 		-- Update A* Route Segments & Destination Pin
 		local gState = GuidanceController.getState()
@@ -198,7 +275,7 @@ function ArchitecturalRadar.mount(radarFrame: Frame, compassLabel: TextLabel)
 			end
 		else
 			targetPip.Transparency = 1.0
-			for i = 1, MAX_ROUTE_SEGMENTS do
+			for i = segUsed + 1, MAX_ROUTE_SEGMENTS do
 				routePool[i].Transparency = 1.0
 			end
 		end

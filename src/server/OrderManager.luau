@@ -1,6 +1,9 @@
 --!strict
--- Phase 1B Server-Authoritative OrderManager & Stairwell Portal Service (10 Hz Tick)
--- Walled City Express (城寨快遞)
+-- Phase 2B Server-Authoritative OrderManager:
+--   - Scarcity Spawner + 60s Hot-Street Rush Waves (60% high-tier concentration)
+--   - 25-Stud Call-Dibs Bell [Q] (2.5s telegraph) & 1.6s Bell-Mash Counter Showdowns (<= 10 taps/s cap)
+--   - Supports both Human Players and 1-Player AI Courier Rivals
+--   - 3-Slot Stacking, Monsoon Rain Bleed, 3.5x Payout Cap, 4v4 / Co-Op Hooks & Shift Receipt Log
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,10 +23,36 @@ local OrderManager = {}
 
 type PlayerOrderState = {
 	active: { Types.ActiveOrderDTO },
+	receipts: { Types.ShiftReceiptRowDTO },
 	streakIndex: number,
+	peakStreakMult: number,
 	deliveriesCompleted: number,
+	lifetimeDeliveries: number,
 	lastActionClock: number,
 	lastPortalClock: number,
+	speedBoostUntil: number,
+	speedBoostMult: number,
+	isSprinting: boolean,
+}
+
+type ContenderRef = {
+	key: string, -- "P_<userId>" or "AI_<botId>"
+	displayName: string,
+	player: Player?,
+	isAI: boolean,
+	aiTapRate: number,
+	taps: number,
+	lastTapClock: number,
+	tapWindowStart: number,
+	tapsInWindow: number,
+}
+
+type ActiveShowdown = {
+	showdownId: string,
+	slip: Types.WorldSlipDTO,
+	endsAt: number,
+	a: ContenderRef,
+	b: ContenderRef,
 }
 
 local STREAK_STEPS = { 1.0, 1.1, 1.25, 1.4, 1.5 }
@@ -46,9 +75,28 @@ local TIER_GLYPHS: { [Types.OrderTier]: string } = {
 }
 
 local worldSlips: { [string]: Types.WorldSlipDTO } = {}
+local slipDibsInternal: {
+	[string]: {
+		ownerKey: string,
+		ownerName: string,
+		ownerPlayer: Player?,
+		isAI: boolean,
+		expiresAt: number,
+	},
+} = {}
 local worldBeacons: { [string]: BasePart } = {}
 local playerStates: { [number]: PlayerOrderState } = {}
+local activeShowdowns: { [string]: ActiveShowdown } = {}
+
+local matchActive = true
+local currentMode: Types.MatchMode = "TurfScrambleFFA"
+local currentRushZone = "kwong"
+local currentRushSector = "Sector_03"
+local activeRunnerCountOverride: (() -> number)? = nil
+local onCashEarnedCallback: ((player: Player?, botId: string?, amount: number) -> ())? = nil
+
 local nextOrderSeq = 0
+local nextShowdownSeq = 0
 local rng = Random.new()
 
 local beaconsFolder: Folder
@@ -58,12 +106,25 @@ local orderFeedbackRemote: RemoteEvent
 local claimOrderRemote: RemoteEvent
 local deliverOrderRemote: RemoteEvent
 local useStairPortalRemote: RemoteEvent
+local callDibsRemote: RemoteEvent
+local showdownTapRemote: RemoteEvent
+local showdownStateRemote: RemoteEvent
 
 local shelterRayParams = RaycastParams.new()
 shelterRayParams.FilterType = Enum.RaycastFilterType.Include
 
+function OrderManager.setHooks(
+	runnerCountFn: () -> number,
+	cashEarnedFn: (player: Player?, botId: string?, amount: number) -> ()
+)
+	activeRunnerCountOverride = runnerCountFn
+	onCashEarnedCallback = cashEarnedFn
+end
+
 local function getTargetSlipCap(): number
-	local runnerCount = math.max(1, #Players:GetPlayers())
+	local runnerCount = if activeRunnerCountOverride
+		then math.max(1, activeRunnerCountOverride())
+		else math.max(1, #Players:GetPlayers())
 	return math.clamp(math.ceil(runnerCount * 1.25) + 1, 5, 11)
 end
 
@@ -75,9 +136,51 @@ local function getUsedSlots(active: { Types.ActiveOrderDTO }): number
 	return total
 end
 
+local function applyEffectiveWalkSpeed(player: Player)
+	local st = playerStates[player.UserId]
+	local char = player.Character
+	local hum = if char then char:FindFirstChildOfClass("Humanoid") else nil
+	if not st or not hum then
+		return
+	end
+	local base = if st.isSprinting then Constants.SPRINT_SPEED_STUDS else Constants.WALK_SPEED_STUDS
+	local boost = if os.clock() < st.speedBoostUntil then st.speedBoostMult else 1.0
+	hum.WalkSpeed = base * boost
+end
+
+function OrderManager.setPlayerSprinting(player: Player, sprinting: boolean)
+	local st = playerStates[player.UserId]
+	if st then
+		st.isSprinting = sprinting
+		applyEffectiveWalkSpeed(player)
+	end
+end
+
+local function grantTemporarySpeedBoost(player: Player?, mult: number, durationSecs: number)
+	if not player then
+		return
+	end
+	local st = playerStates[player.UserId]
+	if st then
+		st.speedBoostMult = mult
+		st.speedBoostUntil = os.clock() + durationSecs
+		applyEffectiveWalkSpeed(player)
+	end
+end
+
 local function serializeWorldSlips(): { Types.WorldSlipDTO }
+	local nowServer = workspace:GetServerTimeNow()
 	local list: { Types.WorldSlipDTO } = {}
-	for _, slip in worldSlips do
+	for id, slip in worldSlips do
+		local dibs = slipDibsInternal[id]
+		if dibs and dibs.expiresAt > nowServer then
+			slip.dibsOwnerName = dibs.ownerName
+			slip.dibsExpiresAt = dibs.expiresAt
+		else
+			slip.dibsOwnerName = nil
+			slip.dibsExpiresAt = nil
+			slipDibsInternal[id] = nil
+		end
 		table.insert(list, slip)
 	end
 	return list
@@ -94,7 +197,7 @@ local function sendActiveOrders(player: Player)
 	end
 end
 
-local function createWorldSlipBeacon(slip: Types.WorldSlipDTO)
+local function createOrRefreshBeacon(slip: Types.WorldSlipDTO)
 	local old = worldBeacons[slip.orderId]
 	if old then
 		old:Destroy()
@@ -111,50 +214,55 @@ local function createWorldSlipBeacon(slip: Types.WorldSlipDTO)
 	part.CastShadow = false
 	part.Material = Enum.Material.Neon
 	part.Color = TIER_COLORS[slip.tier]
-	part.Transparency = 0.25
+	part.Transparency = 0.22
 	part.Parent = beaconsFolder
 
 	local bbg = Instance.new("BillboardGui")
 	bbg.Name = "HKSlipSign"
-	bbg.Size = UDim2.fromOffset(148, 46)
-	bbg.StudsOffset = Vector3.new(0, 2.8, 0)
+	bbg.Size = UDim2.fromOffset(162, 50)
+	bbg.StudsOffset = Vector3.new(0, 2.9, 0)
 	bbg.AlwaysOnTop = false
-	bbg.MaxDistance = 135
+	bbg.MaxDistance = 145
 	bbg.Parent = part
 
 	local plate = Instance.new("Frame")
 	plate.Size = UDim2.fromScale(1, 1)
 	plate.BackgroundColor3 = Constants.UI.IronHousing
-	plate.BackgroundTransparency = 0.06
+	plate.BackgroundTransparency = 0.05
 	plate.BorderSizePixel = 0
 	plate.Parent = bbg
 
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = TIER_COLORS[slip.tier]
-	stroke.Thickness = 2
+	stroke.Color = if slip.dibsOwnerName then Constants.UI.VermilionTube else TIER_COLORS[slip.tier]
+	stroke.Thickness = if slip.isRushBoosted then 2.8 else 2.0
 	stroke.Parent = plate
 
+	local rushTag = if slip.isRushBoosted then "🔥" else ""
 	local title = Instance.new("TextLabel")
-	title.Size = UDim2.new(1, -10, 0, 22)
+	title.Size = UDim2.new(1, -10, 0, 23)
 	title.Position = UDim2.fromOffset(5, 3)
 	title.BackgroundTransparency = 1
 	title.Font = Enum.Font.GothamBold
 	title.TextSize = 13
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextColor3 = Constants.UI.WarmCreamInk
-	title.Text = `{TIER_GLYPHS[slip.tier]} {slip.titleZh}`
+	title.Text = `{rushTag}{TIER_GLYPHS[slip.tier]} {slip.titleZh}`
 	title.Parent = plate
 
 	local sub = Instance.new("TextLabel")
-	sub.Size = UDim2.new(1, -10, 0, 18)
-	sub.Position = UDim2.fromOffset(5, 24)
+	sub.Size = UDim2.new(1, -10, 0, 20)
+	sub.Position = UDim2.fromOffset(5, 26)
 	sub.BackgroundTransparency = 1
 	sub.Font = Enum.Font.RobotoMono
 	sub.TextSize = 12
 	sub.TextXAlignment = Enum.TextXAlignment.Left
-	sub.TextColor3 = TIER_COLORS[slip.tier]
+	sub.TextColor3 = if slip.dibsOwnerName then Constants.UI.VermilionTube else TIER_COLORS[slip.tier]
 	local slotDots = string.rep("■", slip.slotsRequired)
-	sub.Text = `${slip.baseFare} · {slotDots} · {slip.windowSecs}s`
+	if slip.dibsOwnerName then
+		sub.Text = `🔔DIBS: {string.sub(slip.dibsOwnerName, 1, 8)}`
+	else
+		sub.Text = `${slip.baseFare} · {slotDots} · {slip.windowSecs}s`
+	end
 	sub.Parent = plate
 
 	worldBeacons[slip.orderId] = part
@@ -162,6 +270,7 @@ end
 
 local function removeWorldSlip(orderId: string)
 	worldSlips[orderId] = nil
+	slipDibsInternal[orderId] = nil
 	local beacon = worldBeacons[orderId]
 	if beacon then
 		beacon:Destroy()
@@ -183,45 +292,68 @@ local function pickCargoForShopKind(shopKind: string): (string, any)
 end
 
 local function spawnOneWorldSlip()
+	if not matchActive then
+		return
+	end
 	local shops = NavMarkersConfig.shops :: { any }
 	local roofs = NavMarkersConfig.roofDropoffs :: { any }
 	if #shops < 2 then
 		return
 	end
 
-	-- Pick a shop without an existing active pickup slip
 	local busyShops: { [string]: boolean } = {}
 	for _, s in worldSlips do
 		busyShops[s.pickupShopId] = true
 	end
+	for _, sd in activeShowdowns do
+		busyShops[sd.slip.pickupShopId] = true
+	end
 
+	local shiftLeft = tonumber(ReplicatedStorage:GetAttribute("ShiftRemainingSecs")) or 270
+	local roll = rng:NextNumber()
+	local tier: Types.OrderTier
+	if shiftLeft <= 60 and roll < 0.25 then
+		tier = "vip"
+	elseif roll < 0.10 then
+		tier = "vip"
+	elseif roll < 0.32 and #roofs > 0 then
+		tier = "red"
+	elseif roll < 0.64 then
+		tier = "yellow"
+	else
+		tier = "green"
+	end
+
+	-- 60% of high-tier (Yellow/Red/VIP) orders concentrate in the active 60s Hot-Street Rush District!
+	local preferRush = (tier ~= "green") and (rng:NextNumber() < 0.60)
 	local pickupShop: any = nil
-	for _ = 1, 16 do
-		local cand = shops[rng:NextInteger(1, #shops)]
-		if not busyShops[cand.shopId] then
-			pickupShop = cand
-			break
+
+	if preferRush then
+		local rushCandidates: { any } = {}
+		for _, cand in shops do
+			if not busyShops[cand.shopId] and (cand.zone == currentRushZone or cand.sector == currentRushSector) then
+				table.insert(rushCandidates, cand)
+			end
+		end
+		if #rushCandidates > 0 then
+			pickupShop = rushCandidates[rng:NextInteger(1, #rushCandidates)]
+		end
+	end
+
+	if not pickupShop then
+		for _ = 1, 18 do
+			local cand = shops[rng:NextInteger(1, #shops)]
+			if not busyShops[cand.shopId] then
+				pickupShop = cand
+				break
+			end
 		end
 	end
 	if not pickupShop then
 		return
 	end
 
-	local shiftLeft = tonumber(ReplicatedStorage:GetAttribute("ShiftRemainingSecs")) or 270
-	local roll = rng:NextNumber()
-	local tier: Types.OrderTier
-	if shiftLeft <= 60 and roll < 0.24 then
-		tier = "vip"
-	elseif roll < 0.08 then
-		tier = "vip"
-	elseif roll < 0.28 and #roofs > 0 then
-		tier = "red"
-	elseif roll < 0.60 then
-		tier = "yellow"
-	else
-		tier = "green"
-	end
-
+	local isRushSpot = (pickupShop.zone == currentRushZone or pickupShop.sector == currentRushSector)
 	local pickupPos = Vector3.new(pickupShop.xSt, pickupShop.ySt, pickupShop.zSt)
 	local dropoffId = ""
 	local dropoffSector = ""
@@ -235,7 +367,6 @@ local function spawnOneWorldSlip()
 		dropoffPos = Vector3.new(roofTarget.xSt, roofTarget.ySt, roofTarget.zSt)
 		dropoffIsRoof = true
 	else
-		-- Select ground shop matching tier distance band
 		local minD = if tier == "green" then 45 elseif tier == "yellow" then 135 else 210
 		local maxD = if tier == "green" then 215 elseif tier == "yellow" then 430 else 750
 		local bestCand = shops[1]
@@ -288,6 +419,10 @@ local function spawnOneWorldSlip()
 		bonusSecs = 34
 	end
 
+	if isRushSpot then
+		baseFare = math.round(baseFare * 1.15)
+	end
+
 	local routeBonus = 0
 	if pickupShop.sector ~= dropoffSector then
 		routeBonus += 6
@@ -310,6 +445,7 @@ local function spawnOneWorldSlip()
 		slotsRequired = math.clamp(tonumber(itemMeta.slots) or 1, 1, 2),
 		pickupShopId = pickupShop.shopId,
 		pickupSector = pickupShop.sector,
+		pickupZone = tostring(pickupShop.zone),
 		dropoffId = dropoffId,
 		dropoffSector = dropoffSector,
 		dropoffIsRoof = dropoffIsRoof,
@@ -321,13 +457,19 @@ local function spawnOneWorldSlip()
 		rainSensitive = itemMeta.rain == true,
 		itemCost = tonumber(itemMeta.cost) or 10,
 		spawnedAt = workspace:GetServerTimeNow(),
+		dibsOwnerName = nil,
+		dibsExpiresAt = nil,
+		isRushBoosted = isRushSpot,
 	}
 
 	worldSlips[orderId] = slip
-	createWorldSlipBeacon(slip)
+	createOrRefreshBeacon(slip)
 end
 
 local function replenishWorldSlips()
+	if not matchActive then
+		return
+	end
 	local target = getTargetSlipCap()
 	local current = 0
 	for _ in worldSlips do
@@ -351,64 +493,10 @@ local function replenishWorldSlips()
 	end
 end
 
-local function isPlayerExposedToRain(player: Player): boolean
-	if ReplicatedStorage:GetAttribute("IsRaining") ~= true then
-		return false
-	end
-	local char = player.Character
-	local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
-	if not root then
-		return false
-	end
-	local hit = workspace:Raycast(root.Position, Vector3.new(0, 45, 0), shelterRayParams)
-	return hit == nil
-end
-
-local function handleClaimOrder(player: Player, orderIdRaw: unknown)
-	if typeof(orderIdRaw) ~= "string" then
-		return
-	end
-	local st = playerStates[player.UserId]
-	if not st then
-		return
-	end
-	local now = os.clock()
-	if now - st.lastActionClock < 0.12 then
-		return
-	end
-	st.lastActionClock = now
-
-	local slip = worldSlips[orderIdRaw]
-	if not slip then
-		return
-	end
-
-	local char = player.Character
-	local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
-	if not root or (root.Position - slip.pickupPos).Magnitude > 16.0 then
-		return
-	end
-
-	local usedSlots = getUsedSlots(st.active)
-	if usedSlots + slip.slotsRequired > Constants.MAX_PARCEL_SLOTS then
-		orderFeedbackRemote:FireClient(player, {
-			kind = "SLOTS_FULL",
-			cashDelta = 0,
-			titleZh = "貨袋已滿 (3/3)",
-			titleEn = "SLOTS FULL (3/3)",
-			multiplier = STREAK_STEPS[st.streakIndex],
-			tier = slip.tier,
-		})
-		return
-	end
-
-	-- Surge +25% base fare if slip waited > 20s unclaimed
+local function slipToActiveOrder(slip: Types.WorldSlipDTO): Types.ActiveOrderDTO
 	local age = workspace:GetServerTimeNow() - slip.spawnedAt
 	local finalBase = if age >= 20.0 then math.round(slip.baseFare * 1.25) else slip.baseFare
-
-	removeWorldSlip(slip.orderId)
-
-	local activeOrder: Types.ActiveOrderDTO = {
+	return {
 		orderId = slip.orderId,
 		itemKey = slip.itemKey,
 		titleZh = slip.titleZh,
@@ -427,24 +515,421 @@ local function handleClaimOrder(player: Player, orderIdRaw: unknown)
 		isRainBleeding = false,
 		itemCost = slip.itemCost,
 	}
+end
 
-	table.insert(st.active, activeOrder)
+local function awardSlipToHuman(player: Player, slip: Types.WorldSlipDTO, fromShowdown: boolean)
+	local st = playerStates[player.UserId]
+	if not st then
+		return
+	end
+	local activeOrd = slipToActiveOrder(slip)
+	table.insert(st.active, activeOrd)
 	CollisionGroupService.updateVisualCarryStack(player.Character, st.active)
 	sendActiveOrders(player)
-	orderFeedbackRemote:FireClient(player, {
-		kind = "CLAIMED",
-		cashDelta = 0,
-		titleZh = activeOrder.titleZh,
-		titleEn = activeOrder.titleEn,
-		multiplier = STREAK_STEPS[st.streakIndex],
-		tier = activeOrder.tier,
-	})
 
+	if fromShowdown then
+		grantTemporarySpeedBoost(player, 1.15, 3.0)
+	end
+
+	orderFeedbackRemote:FireClient(player, {
+		kind = if fromShowdown then "SHOWDOWN_WIN" else "CLAIMED",
+		cashDelta = 0,
+		titleZh = activeOrd.titleZh,
+		titleEn = activeOrd.titleEn,
+		multiplier = STREAK_STEPS[st.streakIndex],
+		tier = activeOrd.tier,
+	})
+end
+
+-- AI Showdown Result callback table so bots know when they won a contested slip
+local aiWonSlipCallbacks: { [string]: (Types.ActiveOrderDTO) -> () } = {}
+
+function OrderManager.registerAIShowdownCallback(botKey: string, cb: (Types.ActiveOrderDTO) -> ())
+	aiWonSlipCallbacks[botKey] = cb
+end
+
+local function sendShowdownSnapshot(sd: ActiveShowdown, winnerName: string?)
+	local rem = math.max(0, sd.endsAt - os.clock())
+	if sd.a.player then
+		showdownStateRemote:FireClient(sd.a.player, {
+			showdownId = sd.showdownId,
+			orderId = sd.slip.orderId,
+			titleZh = sd.slip.titleZh,
+			tier = sd.slip.tier,
+			baseFare = sd.slip.baseFare,
+			opponentName = sd.b.displayName,
+			myTaps = sd.a.taps,
+			oppTaps = sd.b.taps,
+			remainingSecs = rem,
+			resolvedWinnerName = winnerName,
+			didWin = if winnerName then (winnerName == sd.a.displayName) else nil,
+		})
+	end
+	if sd.b.player then
+		showdownStateRemote:FireClient(sd.b.player, {
+			showdownId = sd.showdownId,
+			orderId = sd.slip.orderId,
+			titleZh = sd.slip.titleZh,
+			tier = sd.slip.tier,
+			baseFare = sd.slip.baseFare,
+			opponentName = sd.a.displayName,
+			myTaps = sd.b.taps,
+			oppTaps = sd.a.taps,
+			remainingSecs = rem,
+			resolvedWinnerName = winnerName,
+			didWin = if winnerName then (winnerName == sd.b.displayName) else nil,
+		})
+	end
+end
+
+local function startCounterShowdown(
+	slip: Types.WorldSlipDTO,
+	ownerKey: string,
+	ownerName: string,
+	ownerPlayer: Player?,
+	ownerIsAI: boolean,
+	challengerKey: string,
+	challengerName: string,
+	challengerPlayer: Player?,
+	challengerIsAI: boolean
+)
+	-- In Co-Op mode, runners cooperate — never lock teammates into a PvP counter showdown
+	if currentMode == "CoOpKaiTakRush" then
+		return false
+	end
+	if
+		currentMode == "SyndicateRelay4v4"
+		and ownerPlayer
+		and challengerPlayer
+		and ownerPlayer.Team ~= nil
+		and ownerPlayer.Team == challengerPlayer.Team
+	then
+		return false
+	end
+
+	removeWorldSlip(slip.orderId)
+	broadcastWorldSlips()
+
+	nextShowdownSeq += 1
+	local sid = string.format("SD_%04d", nextShowdownSeq)
+	local now = os.clock()
+
+	local sd: ActiveShowdown = {
+		showdownId = sid,
+		slip = slip,
+		endsAt = now + Constants.SHOWDOWN_DURATION_SECS,
+		a = {
+			key = ownerKey,
+			displayName = ownerName,
+			player = ownerPlayer,
+			isAI = ownerIsAI,
+			aiTapRate = rng:NextNumber(4.4, 6.0),
+			taps = 1, -- Slight 1-tap head start for calling Dibs first!
+			lastTapClock = now,
+			tapWindowStart = now,
+			tapsInWindow = 0,
+		},
+		b = {
+			key = challengerKey,
+			displayName = challengerName,
+			player = challengerPlayer,
+			isAI = challengerIsAI,
+			aiTapRate = rng:NextNumber(4.4, 6.0),
+			taps = 1,
+			lastTapClock = now,
+			tapWindowStart = now,
+			tapsInWindow = 0,
+		},
+	}
+
+	activeShowdowns[sid] = sd
+	sendShowdownSnapshot(sd, nil)
+	return true
+end
+
+-- Public API used by both Human Remotes and AICourierController
+function OrderManager.callDibsByRunner(
+	runnerKey: string,
+	displayName: string,
+	position: Vector3,
+	player: Player?,
+	isAI: boolean
+): boolean
+	if not matchActive or player and player:GetAttribute("IsSpectator") == true then
+		return false
+	end
+
+	-- Find closest unclaimed world slip within 25 studs
+	local bestSlip: Types.WorldSlipDTO? = nil
+	local bestDist = Constants.DIBS_TELEGRAPH_RADIUS_STUDS
+	for _, slip in worldSlips do
+		local d = (slip.pickupPos - position).Magnitude
+		if d <= bestDist then
+			bestDist = d
+			bestSlip = slip
+		end
+	end
+	if not bestSlip then
+		return false
+	end
+
+	local nowServer = workspace:GetServerTimeNow()
+	local existingDibs = slipDibsInternal[bestSlip.orderId]
+
+	if existingDibs and existingDibs.expiresAt > nowServer and existingDibs.ownerKey ~= runnerKey then
+		-- Rival already called Dibs! If we're within 18 studs, trigger an immediate 1.6s Counter Showdown!
+		if bestDist <= 18.5 then
+			local started = startCounterShowdown(
+				bestSlip,
+				existingDibs.ownerKey,
+				existingDibs.ownerName,
+				existingDibs.ownerPlayer,
+				existingDibs.isAI,
+				runnerKey,
+				displayName,
+				player,
+				isAI
+			)
+			if started then
+				replenishWorldSlips()
+				return true
+			end
+		end
+		return false
+	end
+
+	slipDibsInternal[bestSlip.orderId] = {
+		ownerKey = runnerKey,
+		ownerName = displayName,
+		ownerPlayer = player,
+		isAI = isAI,
+		expiresAt = nowServer + 2.5,
+	}
+	bestSlip.dibsOwnerName = displayName
+	bestSlip.dibsExpiresAt = nowServer + 2.5
+	createOrRefreshBeacon(bestSlip)
+	broadcastWorldSlips()
+
+	if player then
+		orderFeedbackRemote:FireClient(player, {
+			kind = "DIBS_CALLED",
+			cashDelta = 0,
+			titleZh = bestSlip.titleZh,
+			titleEn = bestSlip.titleEn,
+			multiplier = 1.0,
+			tier = bestSlip.tier,
+		})
+	end
+	return true
+end
+
+function OrderManager.attemptClaimByRunner(
+	runnerKey: string,
+	displayName: string,
+	position: Vector3,
+	orderId: string,
+	usedSlots: number,
+	player: Player?,
+	isAI: boolean
+): Types.ActiveOrderDTO?
+	if not matchActive then
+		return nil
+	end
+	if player and player:GetAttribute("IsSpectator") == true then
+		return nil
+	end
+
+	local slip = worldSlips[orderId]
+	if not slip or (position - slip.pickupPos).Magnitude > 16.5 then
+		return nil
+	end
+
+	if usedSlots + slip.slotsRequired > Constants.MAX_PARCEL_SLOTS then
+		if player then
+			orderFeedbackRemote:FireClient(player, {
+				kind = "SLOTS_FULL",
+				cashDelta = 0,
+				titleZh = "貨袋已滿 (3/3)",
+				titleEn = "SLOTS FULL (3/3)",
+				multiplier = 1.0,
+				tier = slip.tier,
+			})
+		end
+		return nil
+	end
+
+	-- Check if another rival holds active Dibs OR is standing right beside the counter (< 14 studs)
+	local nowServer = workspace:GetServerTimeNow()
+	local dibs = slipDibsInternal[orderId]
+	if dibs and dibs.expiresAt > nowServer and dibs.ownerKey ~= runnerKey then
+		local started = startCounterShowdown(
+			slip,
+			dibs.ownerKey,
+			dibs.ownerName,
+			dibs.ownerPlayer,
+			dibs.isAI,
+			runnerKey,
+			displayName,
+			player,
+			isAI
+		)
+		if started then
+			replenishWorldSlips()
+			return nil
+		end
+	end
+
+	removeWorldSlip(orderId)
+	local activeOrd = slipToActiveOrder(slip)
+
+	if player then
+		local st = playerStates[player.UserId]
+		if st then
+			table.insert(st.active, activeOrd)
+			CollisionGroupService.updateVisualCarryStack(player.Character, st.active)
+			sendActiveOrders(player)
+			orderFeedbackRemote:FireClient(player, {
+				kind = "CLAIMED",
+				cashDelta = 0,
+				titleZh = activeOrd.titleZh,
+				titleEn = activeOrd.titleEn,
+				multiplier = STREAK_STEPS[st.streakIndex],
+				tier = activeOrd.tier,
+			})
+		end
+	end
+
+	replenishWorldSlips()
+	broadcastWorldSlips()
+	return activeOrd
+end
+
+function OrderManager.getOpenWorldSlips(): { Types.WorldSlipDTO }
+	return serializeWorldSlips()
+end
+
+local function creditCashToHuman(player: Player, amount: number)
+	local curCash = tonumber(player:GetAttribute("PurseCash")) or 0
+	local newCash = math.max(0, curCash + amount)
+	player:SetAttribute("PurseCash", newCash)
+
+	local ls = player:FindFirstChild("leaderstats")
+	local cashStat = if ls then ls:FindFirstChild("HK$") :: IntValue? else nil
+	if cashStat then
+		cashStat.Value = newCash
+	end
+
+	if amount > 0 and onCashEarnedCallback then
+		onCashEarnedCallback(player, nil, amount)
+	end
+end
+
+function OrderManager.grantLateJoinStarterPack(player: Player)
+	local st = playerStates[player.UserId]
+	if not st then
+		return
+	end
+	creditCashToHuman(player, 40)
+	grantTemporarySpeedBoost(player, 1.18, 6.0)
+	table.insert(st.receipts, {
+		titleZh = "中途入城開工利是",
+		titleEn = "Late-Join Starter Pack",
+		tier = "yellow",
+		cashDelta = 40,
+		status = "STARTER",
+	})
+	orderFeedbackRemote:FireClient(player, {
+		kind = "LATE_JOIN_PACK",
+		cashDelta = 40,
+		titleZh = "開工利是 +$40",
+		titleEn = "LATE-JOIN PACK +$40",
+		multiplier = 1.0,
+		tier = "yellow",
+	})
+end
+
+function OrderManager.setRushDistrict(zoneId: string, sectorId: string)
+	currentRushZone = zoneId
+	currentRushSector = sectorId
 	replenishWorldSlips()
 	broadcastWorldSlips()
 end
 
+function OrderManager.resetForNewShift(active: boolean, mode: Types.MatchMode, zoneId: string, sectorId: string)
+	matchActive = active
+	currentMode = mode
+	currentRushZone = zoneId
+	currentRushSector = sectorId
+
+	-- Clear existing slips & showdowns
+	for id in worldSlips do
+		removeWorldSlip(id)
+	end
+	table.clear(activeShowdowns)
+
+	if active then
+		for _, player in Players:GetPlayers() do
+			local st = playerStates[player.UserId]
+			if st then
+				table.clear(st.active)
+				table.clear(st.receipts)
+				st.streakIndex = 1
+				st.peakStreakMult = 1.0
+				st.deliveriesCompleted = 0
+				CollisionGroupService.updateVisualCarryStack(player.Character, st.active)
+				sendActiveOrders(player)
+			end
+			player:SetAttribute("PurseCash", 0)
+			player:SetAttribute("StreakMultiplier", 1.0)
+			player:SetAttribute("DeliveriesDone", 0)
+			local ls = player:FindFirstChild("leaderstats")
+			local cashStat = if ls then ls:FindFirstChild("HK$") :: IntValue? else nil
+			if cashStat then
+				cashStat.Value = 0
+			end
+		end
+		replenishWorldSlips()
+	end
+	broadcastWorldSlips()
+end
+
+function OrderManager.setMatchActive(active: boolean)
+	matchActive = active
+	if not active then
+		for id in worldSlips do
+			removeWorldSlip(id)
+		end
+		table.clear(activeShowdowns)
+		broadcastWorldSlips()
+	end
+end
+
+function OrderManager.getPlayerShiftStats(player: Player): (number, number, number, { Types.ShiftReceiptRowDTO })
+	local st = playerStates[player.UserId]
+	local cash = tonumber(player:GetAttribute("PurseCash")) or 0
+	if not st then
+		return 0, 1.0, cash, {}
+	end
+	return st.deliveriesCompleted, st.peakStreakMult, cash, table.clone(st.receipts)
+end
+
+local function isPlayerExposedToRain(player: Player): boolean
+	if ReplicatedStorage:GetAttribute("IsRaining") ~= true then
+		return false
+	end
+	local char = player.Character
+	local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+	if not root then
+		return false
+	end
+	local hit = workspace:Raycast(root.Position, Vector3.new(0, 45, 0), shelterRayParams)
+	return hit == nil
+end
+
 local function handleDeliverOrder(player: Player)
+	if not matchActive or player:GetAttribute("IsSpectator") == true then
+		return
+	end
 	local st = playerStates[player.UserId]
 	if not st or #st.active == 0 then
 		return
@@ -477,26 +962,27 @@ local function handleDeliverOrder(player: Player)
 			local speedTip = math.floor(math.max(0, ord.remainingSecs) * 0.75)
 			local payout = math.round((ord.baseFare + ord.routeBonus + speedTip) * combinedMult)
 
-			-- First-ever rookie delivery bonus (+$50)
 			st.deliveriesCompleted += 1
-			if st.deliveriesCompleted == 1 then
-				payout += 50
+			st.lifetimeDeliveries += 1
+			if st.lifetimeDeliveries == 1 then
+				payout += 50 -- First-ever Rookie Bonus
 			end
 
-			local curCash = tonumber(player:GetAttribute("PurseCash")) or 0
-			local newCash = curCash + payout
 			st.streakIndex = math.min(#STREAK_STEPS, st.streakIndex + 1)
 			local nextStreak = STREAK_STEPS[st.streakIndex]
+			st.peakStreakMult = math.max(st.peakStreakMult, nextStreak)
 
-			player:SetAttribute("PurseCash", newCash)
 			player:SetAttribute("StreakMultiplier", nextStreak)
 			player:SetAttribute("DeliveriesDone", st.deliveriesCompleted)
+			creditCashToHuman(player, payout)
 
-			local leaderstats = player:FindFirstChild("leaderstats")
-			local cashStat = if leaderstats then leaderstats:FindFirstChild("HK$") :: IntValue? else nil
-			if cashStat then
-				cashStat.Value = newCash
-			end
+			table.insert(st.receipts, {
+				titleZh = ord.titleZh,
+				titleEn = ord.titleEn,
+				tier = ord.tier,
+				cashDelta = payout,
+				status = "DONE",
+			})
 
 			orderFeedbackRemote:FireClient(player, {
 				kind = "DELIVERED",
@@ -518,8 +1004,32 @@ local function handleDeliverOrder(player: Player)
 	end
 end
 
+local function handleShowdownTap(player: Player)
+	local pKey = `P_{player.UserId}`
+	local now = os.clock()
+	for _, sd in activeShowdowns do
+		local c: ContenderRef? = if sd.a.key == pKey
+			then sd.a
+			elseif sd.b.key == pKey then sd.b
+			else nil
+		if c then
+			if now - c.tapWindowStart >= 1.0 then
+				c.tapWindowStart = now
+				c.tapsInWindow = 0
+			end
+			-- Strict <= 10 taps/s server anti-macro cap
+			if c.tapsInWindow < Constants.SHOWDOWN_MAX_TAPS_PER_SEC and (now - c.lastTapClock) >= 0.065 then
+				c.tapsInWindow += 1
+				c.lastTapClock = now
+				c.taps += 1
+			end
+			break
+		end
+	end
+end
+
 local function handleUseStairPortal(player: Player, stairIdRaw: unknown)
-	if typeof(stairIdRaw) ~= "string" then
+	if typeof(stairIdRaw) ~= "string" or player:GetAttribute("IsSpectator") == true then
 		return
 	end
 	local st = playerStates[player.UserId]
@@ -541,10 +1051,7 @@ local function handleUseStairPortal(player: Player, stairIdRaw: unknown)
 		if stair.stairId == stairIdRaw then
 			local groundPos = Vector3.new(stair.xSt, 3.2, stair.zSt)
 			local roofPos = Vector3.new(stair.xSt, stair.roofYSt + 3.4, stair.zSt)
-			local distGround = (root.Position - groundPos).Magnitude
-			local distRoof = (root.Position - roofPos).Magnitude
-
-			if distGround <= 15.0 then
+			if (root.Position - groundPos).Magnitude <= 15.0 then
 				st.lastPortalClock = now
 				root.CFrame = CFrame.new(roofPos)
 				orderFeedbackRemote:FireClient(player, {
@@ -554,7 +1061,7 @@ local function handleUseStairPortal(player: Player, stairIdRaw: unknown)
 					titleEn = "ROOFTOP SHORTCUT",
 					multiplier = STREAK_STEPS[st.streakIndex],
 				})
-			elseif distRoof <= 18.0 then
+			elseif (root.Position - roofPos).Magnitude <= 18.0 then
 				st.lastPortalClock = now
 				root.CFrame = CFrame.new(groundPos)
 				orderFeedbackRemote:FireClient(player, {
@@ -597,18 +1104,55 @@ function OrderManager.init(remotesFolder: Folder)
 	claimOrderRemote = makeRemote("ClaimOrder")
 	deliverOrderRemote = makeRemote("DeliverOrder")
 	useStairPortalRemote = makeRemote("UseStairPortal")
+	callDibsRemote = makeRemote("CallDibs")
+	showdownTapRemote = makeRemote("ShowdownTap")
+	showdownStateRemote = makeRemote("ShowdownState")
 
-	claimOrderRemote.OnServerEvent:Connect(handleClaimOrder)
+	claimOrderRemote.OnServerEvent:Connect(function(player: Player, orderIdRaw: unknown)
+		if typeof(orderIdRaw) ~= "string" then
+			return
+		end
+		local st = playerStates[player.UserId]
+		local char = player.Character
+		local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+		if st and root then
+			OrderManager.attemptClaimByRunner(
+				`P_{player.UserId}`,
+				player.DisplayName,
+				root.Position,
+				orderIdRaw,
+				getUsedSlots(st.active),
+				player,
+				false
+			)
+		end
+	end)
+
+	callDibsRemote.OnServerEvent:Connect(function(player: Player)
+		local char = player.Character
+		local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+		if root then
+			OrderManager.callDibsByRunner(`P_{player.UserId}`, player.DisplayName, root.Position, player, false)
+		end
+	end)
+
+	showdownTapRemote.OnServerEvent:Connect(handleShowdownTap)
 	deliverOrderRemote.OnServerEvent:Connect(handleDeliverOrder)
 	useStairPortalRemote.OnServerEvent:Connect(handleUseStairPortal)
 
 	local function registerPlayer(player: Player)
 		playerStates[player.UserId] = {
 			active = {},
+			receipts = {},
 			streakIndex = 1,
+			peakStreakMult = 1.0,
 			deliveriesCompleted = 0,
+			lifetimeDeliveries = 0,
 			lastActionClock = 0,
 			lastPortalClock = 0,
+			speedBoostUntil = 0,
+			speedBoostMult = 1.0,
+			isSprinting = false,
 		}
 
 		local ls = Instance.new("Folder")
@@ -625,6 +1169,7 @@ function OrderManager.init(remotesFolder: Folder)
 				local st = playerStates[player.UserId]
 				if st then
 					CollisionGroupService.updateVisualCarryStack(char, st.active)
+					applyEffectiveWalkSpeed(player)
 				end
 			end)
 		end)
@@ -645,73 +1190,152 @@ function OrderManager.init(remotesFolder: Folder)
 		playerStates[player.UserId] = nil
 	end)
 
-	replenishWorldSlips()
-
-	-- 10 Hz Server Order Decay & Monsoon Rain-Bleed Simulation Loop
+	-- 10 Hz Simulation Loop: Showdown Resolution, AI Taps, Speed-Boost Expiry & Order Rain-Bleed Decay
 	task.spawn(function()
 		local DT = 0.1
 		local syncTick = 0
 		while true do
 			task.wait(DT)
 			syncTick += 1
+			local now = os.clock()
 
-			for _, player in Players:GetPlayers() do
-				local st = playerStates[player.UserId]
-				if st and #st.active > 0 then
-					local exposedRain = isPlayerExposedToRain(player)
-					local changed = false
-					local kept: { Types.ActiveOrderDTO } = {}
+			-- 1. Advance & Resolve Active 1.6s Counter Showdowns
+			for sid, sd in activeShowdowns do
+				if sd.a.isAI and rng:NextNumber() < (sd.a.aiTapRate * DT) then
+					sd.a.taps += 1
+				end
+				if sd.b.isAI and rng:NextNumber() < (sd.b.aiTapRate * DT) then
+					sd.b.taps += 1
+				end
 
-					for _, ord in st.active do
-						local bleed = if (ord.rainSensitive and exposedRain) then 1.30 else 1.0
-						if ord.isRainBleeding ~= (bleed > 1.0) then
-							ord.isRainBleeding = bleed > 1.0
-							changed = true
-						end
-						ord.remainingSecs -= DT * bleed
+				if now >= sd.endsAt then
+					local aWins = if sd.a.taps ~= sd.b.taps then (sd.a.taps > sd.b.taps) else (rng:NextNumber() < 0.5)
+					local winner = if aWins then sd.a else sd.b
+					local loser = if aWins then sd.b else sd.a
 
-						if ord.remainingSecs <= 0 then
-							changed = true
-							st.streakIndex = 1
-							local curCash = tonumber(player:GetAttribute("PurseCash")) or 0
-							local newCash = math.max(0, curCash - ord.itemCost)
-							local actualLoss = curCash - newCash
+					sendShowdownSnapshot(sd, winner.displayName)
+					activeShowdowns[sid] = nil
 
-							player:SetAttribute("PurseCash", newCash)
-							player:SetAttribute("StreakMultiplier", 1.0)
-
-							local ls = player:FindFirstChild("leaderstats")
-							local cashStat = if ls then ls:FindFirstChild("HK$") :: IntValue? else nil
-							if cashStat then
-								cashStat.Value = newCash
-							end
-
-							orderFeedbackRemote:FireClient(player, {
-								kind = "EXPIRED",
-								cashDelta = -actualLoss,
-								titleZh = ord.titleZh,
-								titleEn = ord.titleEn,
-								multiplier = 1.0,
-								tier = ord.tier,
-							})
-						else
-							table.insert(kept, ord)
-						end
+					-- Award contested parcel to Winner
+					if winner.player then
+						awardSlipToHuman(winner.player, sd.slip, true)
+					elseif winner.isAI and aiWonSlipCallbacks[winner.key] then
+						aiWonSlipCallbacks[winner.key](slipToActiveOrder(sd.slip))
 					end
 
-					if #kept ~= #st.active then
-						st.active = kept
-						CollisionGroupService.updateVisualCarryStack(player.Character, st.active)
-						sendActiveOrders(player)
-					elseif changed or (syncTick % 5 == 0) then
-						-- Push 2 Hz lightweight remaining-time sync for HUD filament bars
-						sendActiveOrders(player)
+					-- Consolation Rebound Sprint (+20% for 2.5s) + $10 Hustle Tip for Runner-Up
+					if loser.player then
+						grantTemporarySpeedBoost(loser.player, 1.20, 2.5)
+						creditCashToHuman(loser.player, 10)
+						orderFeedbackRemote:FireClient(loser.player, {
+							kind = "SHOWDOWN_CONSOLATION",
+							cashDelta = 10,
+							titleZh = "搶輸回氣加速 +$10",
+							titleEn = "REBOUND SPRINT +$10",
+							multiplier = 1.2,
+							tier = sd.slip.tier,
+						})
 					end
+					replenishWorldSlips()
+				else
+					sendShowdownSnapshot(sd, nil)
 				end
 			end
 
-			if syncTick % 30 == 0 then
-				replenishWorldSlips()
+			-- 2. Active Parcel Decay & Speed Boost Refresh
+			if matchActive then
+				for _, player in Players:GetPlayers() do
+					local st = playerStates[player.UserId]
+					if st then
+						if st.speedBoostMult > 1.0 and now >= st.speedBoostUntil then
+							st.speedBoostMult = 1.0
+							applyEffectiveWalkSpeed(player)
+						end
+
+						if #st.active > 0 then
+							local exposedRain = isPlayerExposedToRain(player)
+							local changed = false
+							local kept: { Types.ActiveOrderDTO } = {}
+
+							for _, ord in st.active do
+								local bleed = if (ord.rainSensitive and exposedRain) then 1.30 else 1.0
+								if ord.isRainBleeding ~= (bleed > 1.0) then
+									ord.isRainBleeding = bleed > 1.0
+									changed = true
+								end
+								ord.remainingSecs -= DT * bleed
+
+								if ord.remainingSecs <= 0 then
+									changed = true
+									st.streakIndex = 1
+									local curCash = tonumber(player:GetAttribute("PurseCash")) or 0
+									local newCash = math.max(0, curCash - ord.itemCost)
+									local actualLoss = curCash - newCash
+
+									player:SetAttribute("PurseCash", newCash)
+									player:SetAttribute("StreakMultiplier", 1.0)
+									local ls = player:FindFirstChild("leaderstats")
+									local cashStat = if ls then ls:FindFirstChild("HK$") :: IntValue? else nil
+									if cashStat then
+										cashStat.Value = newCash
+									end
+
+									table.insert(st.receipts, {
+										titleZh = ord.titleZh,
+										titleEn = ord.titleEn,
+										tier = ord.tier,
+										cashDelta = -actualLoss,
+										status = "EXPIRED",
+									})
+
+									orderFeedbackRemote:FireClient(player, {
+										kind = "EXPIRED",
+										cashDelta = -actualLoss,
+										titleZh = ord.titleZh,
+										titleEn = ord.titleEn,
+										multiplier = 1.0,
+										tier = ord.tier,
+									})
+								else
+									table.insert(kept, ord)
+								end
+							end
+
+							if #kept ~= #st.active then
+								st.active = kept
+								CollisionGroupService.updateVisualCarryStack(player.Character, st.active)
+								sendActiveOrders(player)
+							elseif changed or (syncTick % 5 == 0) then
+								sendActiveOrders(player)
+							end
+						end
+					end
+				end
+
+				-- Clean expired Dibs badges periodically
+				if syncTick % 10 == 0 then
+					local nowSrv = workspace:GetServerTimeNow()
+					local dibsExpiredAny = false
+					for oid, dibs in slipDibsInternal do
+						if nowSrv >= dibs.expiresAt then
+							slipDibsInternal[oid] = nil
+							local sl = worldSlips[oid]
+							if sl then
+								sl.dibsOwnerName = nil
+								sl.dibsExpiresAt = nil
+								createOrRefreshBeacon(sl)
+								dibsExpiredAny = true
+							end
+						end
+					end
+					if dibsExpiredAny then
+						broadcastWorldSlips()
+					end
+				end
+
+				if syncTick % 30 == 0 then
+					replenishWorldSlips()
+				end
 			end
 		end
 	end)
