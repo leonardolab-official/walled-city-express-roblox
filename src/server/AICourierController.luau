@@ -410,6 +410,54 @@ function AICourierController.getStandings(): { Types.RivalLeaderboardEntryDTO }
 	return out
 end
 
+function AICourierController.handlePlayerCallout(
+	player: Player,
+	calloutId: Types.CalloutId,
+	worldPos: Vector3,
+	emitBotReply: (botName: string, botId: string, replyId: Types.CalloutId, pos: Vector3) -> ()
+)
+	if not isShiftActive then
+		return
+	end
+
+	if calloutId == "PASS_HERE" then
+		-- Little Kwok / squadmate bots within 28 studs pass their top carried parcel to the calling player!
+		for _, bot in activeBots do
+			if #bot.activeOrders > 0 and (bot.position - worldPos).Magnitude <= 28.0 then
+				local topOrd = bot.activeOrders[#bot.activeOrders]
+				if OrderManager.getPlayerFreeSlots(player) >= topOrd.slotsRequired then
+					table.remove(bot.activeOrders, #bot.activeOrders)
+					topOrd.relayPasses = math.min(3, topOrd.relayPasses + 1)
+					if OrderManager.giveOrderToPlayer(player, topOrd, "RELAY_CATCH") then
+						bot.waypoints = {}
+						bot.wpIndex = 1
+						updateBotModelPose(bot)
+						emitBotReply(bot.spec.displayName, bot.spec.botId, "NICE_CATCH", bot.position)
+						break
+					end
+				end
+			end
+		end
+	elseif calloutId == "HELP_CARRY" then
+		-- Water-Room Ah Piu (or nearest AI bot) assists a solo player pushing a Heavy Tandem crate!
+		if OrderManager.hasActiveTandemOrder(player) and player:GetAttribute("TandemRole") == "SOLO_PIONEER" then
+			local helper = activeBots["piu"]
+			if not helper then
+				for _, b in activeBots do
+					helper = b
+					break
+				end
+			end
+			if helper then
+				player:SetAttribute("TandemRole", "FRONT_PIONEER")
+				OrderManager.setTandemPartner(player, nil, false)
+				OrderManager.grantSpeedBoost(player, Constants.TANDEM_SYNC_SPRINT_MULT, 4.0)
+				emitBotReply(helper.spec.displayName, helper.spec.botId, "NICE_CATCH", helper.position)
+			end
+		end
+	end
+end
+
 function AICourierController.resetForShift(active: boolean, mode: Types.MatchMode)
 	isShiftActive = active
 	currentMode = mode

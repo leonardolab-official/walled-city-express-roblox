@@ -14,6 +14,7 @@ local CollisionGroupService = require(script:WaitForChild("CollisionGroupService
 local OrderManager = require(script:WaitForChild("OrderManager"))
 local RelayAndTandemService = require(script:WaitForChild("RelayAndTandemService"))
 local GadgetAndPrankService = require(script:WaitForChild("GadgetAndPrankService"))
+local WorldClockService = require(script:WaitForChild("WorldClockService"))
 local MatchManager = require(script:WaitForChild("MatchManager"))
 
 CollisionGroupService.init()
@@ -21,7 +22,10 @@ CollisionGroupService.init()
 ReplicatedStorage:SetAttribute("MatchMode", "TurfScrambleFFA")
 ReplicatedStorage:SetAttribute("MatchPhase", "VOTING")
 ReplicatedStorage:SetAttribute("IsRaining", true)
-ReplicatedStorage:SetAttribute("DiurnalWeatherLabel", "黃昏 · 暴雨 | DUSK · RAIN")
+ReplicatedStorage:SetAttribute("RainIntensity", 0.48)
+ReplicatedStorage:SetAttribute("ClockHour", 18.5)
+ReplicatedStorage:SetAttribute("WeatherState", "LightRain")
+ReplicatedStorage:SetAttribute("DiurnalWeatherLabel", "黃昏 · 微雨 | DUSK · LIGHT RAIN")
 ReplicatedStorage:SetAttribute("RushStreetLabel", "光明街 · KWONG MING RUSH")
 ReplicatedStorage:SetAttribute("ShiftRemainingSecs", DeliveryConfig.shiftSecs)
 
@@ -37,6 +41,7 @@ local unstuckRemote = Instance.new("RemoteEvent")
 unstuckRemote.Name = "RequestUnstuck"
 unstuckRemote.Parent = remotesFolder
 
+WorldClockService.init(remotesFolder)
 OrderManager.init(remotesFolder)
 RelayAndTandemService.init(remotesFolder)
 GadgetAndPrankService.init(remotesFolder)
@@ -92,7 +97,7 @@ end)
 
 print(
 	string.format(
-		"[WalledCityExpress Server] Phase 3 Ready (%d Lots, 19-Group Pranks, Alley Sabotage, 85%% Relays, Clutch Saves & Tandems).",
+		"[WalledCityExpress Server] Phase 4 Alpha Ready (%d Lots, 24h Diurnal/Monsoon, BulkMoveTo Crowds/KCB/747 & Spatial Callouts).",
 		#ZonesConfig.lots
 	)
 )

@@ -23,6 +23,11 @@ local MatchModalsUI = require(script:WaitForChild("MatchModalsUI"))
 local ShowdownAndDibsUI = require(script:WaitForChild("ShowdownAndDibsUI"))
 local GadgetAndVendingUI = require(script:WaitForChild("GadgetAndVendingUI"))
 local RelayAndTandemUI = require(script:WaitForChild("RelayAndTandemUI"))
+local SectorAndShopWorldController = require(script:WaitForChild("SectorAndShopWorldController"))
+local AtmosphereController = require(script:WaitForChild("AtmosphereController"))
+local AmbientTrafficAndCrowdSim = require(script:WaitForChild("AmbientTrafficAndCrowdSim"))
+local AudioAndVoiceController = require(script:WaitForChild("AudioAndVoiceController"))
+local CalloutWheelUI = require(script:WaitForChild("CalloutWheelUI"))
 
 local UI = Constants.UI
 local localPlayer = Players.LocalPlayer
@@ -37,6 +42,10 @@ local TIER_COLORS: { [Types.OrderTier]: Color3 } = {
 
 SmartAlleyCam.init()
 FutureLightPooler.init()
+SectorAndShopWorldController.init()
+AtmosphereController.init()
+AmbientTrafficAndCrowdSim.init()
+AudioAndVoiceController.init()
 GuidanceController.init()
 
 local function formatClock(totalSecs: number): string
@@ -119,6 +128,7 @@ local function buildHKNeonHud()
 	ShowdownAndDibsUI.init(gui, triggerDryBrushSlash)
 	GadgetAndVendingUI.init(gui)
 	RelayAndTandemUI.init(gui)
+	CalloutWheelUI.init(gui)
 
 	-- 1. TOP-LEFT: Jade Argon Shift Countdown Signbox (#run-clock)
 	local clockBox = HKNeonTheme.createSignbox(
