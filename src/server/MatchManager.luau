@@ -18,6 +18,8 @@ local DeliveryConfig = require(Shared:WaitForChild("Config"):WaitForChild("Deliv
 local CollisionGroupService = require(script.Parent:WaitForChild("CollisionGroupService"))
 local OrderManager = require(script.Parent:WaitForChild("OrderManager"))
 local AICourierController = require(script.Parent:WaitForChild("AICourierController"))
+local RelayAndTandemService = require(script.Parent:WaitForChild("RelayAndTandemService"))
+local GadgetAndPrankService = require(script.Parent:WaitForChild("GadgetAndPrankService"))
 
 local MatchManager = {}
 
@@ -226,6 +228,7 @@ local function collectUnifiedStandings(): { Types.RivalLeaderboardEntryDTO }
 			deliveries = tonumber(p:GetAttribute("DeliveriesDone")) or 0,
 			streakMult = tonumber(p:GetAttribute("StreakMultiplier")) or 1.0,
 			onTeaBreak = onTeaBreak[p.UserId] == true,
+			hasLeaderHeat = OrderManager.hasLeaderHeat(p),
 			worldPos = if root then root.Position else nil,
 		})
 	end
@@ -284,6 +287,8 @@ local function beginVotingPhase()
 	end
 
 	OrderManager.setMatchActive(false)
+	RelayAndTandemService.resetForShift()
+	GadgetAndPrankService.resetForShift()
 	AICourierController.resetForShift(false, selectedMode)
 	broadcastMatchState()
 	broadcastStandings()
@@ -320,6 +325,8 @@ local function beginActiveShift()
 	OrderManager.resetForNewShift(true, selectedMode, rush.zone, rush.sector)
 
 	broadcastMatchState()
+	RelayAndTandemService.resetForShift()
+	GadgetAndPrankService.resetForShift()
 	broadcastStandings()
 end
 
@@ -332,6 +339,8 @@ local function beginPostShiftSummary()
 	local coopCleared = coopEarnedCash >= quota
 
 	OrderManager.setMatchActive(false)
+	RelayAndTandemService.resetForShift()
+	GadgetAndPrankService.resetForShift()
 
 	local winZh = "收工結算！"
 	local winEn = "SHIFT COMPLETE!"
@@ -345,14 +354,14 @@ local function beginPostShiftSummary()
 		end
 	elseif selectedMode == "SyndicateRelay4v4" then
 		if teamScores.DragonRed >= teamScores.JadeGreen then
-			winZh = `紅龍堂勝出！($${teamScores.DragonRed})`
+			winZh = `紅龍堂勝出！(${teamScores.DragonRed})`
 			winEn = "DRAGON RED CREW WINS!"
 		else
-			winZh = `翡翠幫勝出！($${teamScores.JadeGreen})`
+			winZh = `翡翠幫勝出！(${teamScores.JadeGreen})`
 			winEn = "JADE GREEN CREW WINS!"
 		end
 	elseif #standings > 0 then
-		winZh = `城寨送貨王：{standings[1].displayName} ($${standings[1].cash})`
+		winZh = `城寨送貨王：{standings[1].displayName} (${standings[1].cash})`
 		winEn = `TOP COURIER: {standings[1].displayName}`
 	end
 
@@ -446,6 +455,8 @@ function MatchManager.init(remotesFolder: Folder)
 						CollisionGroupService.updateTeamFriendlyFire(selectedMode)
 					end
 					OrderManager.grantLateJoinStarterPack(player)
+					GadgetAndPrankService.grantRandomFreeGadget(player)
+					GadgetAndPrankService.broadcastVendingMenus()
 				else
 					-- < 90s remaining: Rooftop Spectator Cam until next voting ballot
 					player:SetAttribute("IsSpectator", true)

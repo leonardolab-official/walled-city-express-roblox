@@ -26,3 +26,6 @@ jobs:
 
       - name: Validate Studio 289-Lot Greybox .rbxlx XML Integrity
         run: python3 tools/build_studio_greybox.py --verify-only
+
+      - name: Audit 289-Lot R15 Clearances & 12-Sector Super-Mesh Budget (< 1,200 Parts)
+        run: python3 tools/blender_sync_clearances_and_bake.py --verify-only

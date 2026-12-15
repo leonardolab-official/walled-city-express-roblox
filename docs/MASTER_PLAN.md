@@ -768,7 +768,7 @@ flowchart LR
 
 ---
 
-### 8.5 Build Execution Progress (`Phases 0–2 / Gates M0–M2` COMPLETE)
+### 8.5 Build Execution Progress (`Phases 0–3 / Gates M0–M3` COMPLETE)
 
 Implemented and verified inside `leonardolab-official/walled-city-express-roblox` (keeping `/home/antigravity/leonardolab-official/walled-city-deliver` 100% untouched):
 
@@ -790,6 +790,13 @@ Implemented and verified inside `leonardolab-official/walled-city-express-roblox
 - [x] **`Task P2.2` — Scarcity Spawner, `60 s` Rush Waves, Rival Radar & `1.6 s` Call-Dibs Showdowns:** Upgraded `OrderManager.luau`, `ArchitecturalRadar.luau`, and `src/client/ShowdownAndDibsUI.luau` (`60%` high-tier Rush concentration, `45-stud` Vermilion Rival Closing alert, `25-stud` `[Q]` Dibs Bell `2.5 s` telegraph, and `1.6 s` `<= 10 taps/s` Bell-Mash Counter Showdowns with winner adrenaline burst & runner-up `+$10` rebound sprint).
 - [x] **`Task P2.3` — 1-Player Cold-Start AI Courier Rivals:** Built `src/server/AICourierController.luau` spawning *Little Kwok*, *Auntie May*, and *Ah Piu* on real 3D A* street/rooftop routes in 1-player lobbies and hot-swapping them out as human players join.
 - [x] **`Task P2.4` — Remaining 6 Trim Sheets (`14` Total), Modular Kits, `KCB` Fleet & 22 Micro-Rimmed Parcels:** Built `tools/blender_modular_kits_and_props.py` generating `TRIM_09..14`, 10 modular tenement/rooftop/sabotage prefabs, `KCB` 7-vehicle compliant fleet + Kai Tak 747 widebody, and all 22 `-0.018 stud` charcoal-rimmed delivery parcels.
+
+#### Phase 3 (`Gate M3` — Complete)
+- [x] **`Task P3.1` — Hybrid Supply Crates, Quick-Buy Vending Strips & 19-Group `PhysicsService` Pranks:** Built `src/server/GadgetAndPrankService.luau` and `src/client/GadgetAndVendingUI.luau` (`10` `22 s`-respawn Supply Crates, `6` Amber `#ffc56a` `[1]..[4]` Cash Vending Strips with `-20%` 4v4 Underdog Discount, `Hazard_1..8` Sawhorses/Soap Puddles/Megaphones + Co-Op utilities, `1.4 s` non-ragdoll skid + `6.0 s` Cyan Immunity Shield, `★` Golden VIP `> 1.5 s` Ground Intercepts `"截!"`, and `👑` Tall-Poppy Leader Heat).
+- [x] **`Task P3.2` — Free Environmental Alley Sabotage Props:** Hydrated all `16` `NavMarkersConfig.sabotageProps` (`20 s` server cooldown, disabled in Co-Op: `RollingShutter` `6 s` lane block, `WashbasinStack` `15-stud` stumble, `CoreFuseBox` `7 s` `FutureLightPooler` streetlamp blackout keeping `2-layer SurfaceGui` neon signs lit, and `CrookedSign` `3.0 s` `+110°` `GuidanceController` arrow scramble).
+- [x] **`Task P3.3` — Brotherhood Relays, Mid-Air Clutch Saves, Wall Boosts, Shared Umbrella & Heavy Tandems:** Built `src/server/RelayAndTandemService.luau`, `src/client/RelayAndTandemUI.luau`, and completed all 6 priorities in `src/client/PromptArbiter.luau` (`28-stud` `CollisionShell`-raycast parabolic lob `[G]` with `+2.5 st` ping-tolerant catch cone, **Win-Win `85%` FFA Brotherhood Split**, **`0.9 s` Mid-Air Clutch Fumble Save `"救!"`**, `12` **Two-Man Wall Boosts `"托!"`**, **`6-stud` Shared Monsoon Umbrella `[U]`** `+8%` draft cone, and **`👥` Heavy Tandem Crates** with Front Pioneer `[Q]` / Rear Anchor rearward `[R]` & `+20%` Sync Sprint `[T]`).
+- [x] **`Task P3.4` — Full 289-Lot Clearance Audit & 1-Click 12-Sector Super-Mesh Bake:** Built `tools/blender_sync_clearances_and_bake.py` (wired into `.github/workflows/ci.yml`), verifying `0` lot overlaps and `0` R15 wedge-traps across all `289` lots (`168` sealed `0.91 st` party-wall seams, `83` merged `Sector × Material` Super-Meshes, `545` total production parts `< 1,200` ceiling, `~56 MB` `< 120 MB` trim VRAM).
+
 
 
 

@@ -188,7 +188,7 @@ function ShowdownAndDibsUI.init(parentGui: ScreenGui, onSlash: (glyph: string, c
 			onSlash("搶!", UI.VermilionTube)
 		end
 
-		sdSub.Text = `{sd.titleZh} ($${sd.baseFare}) · VS {sd.opponentName} ({string.format("%.1fs", sd.remainingSecs)})`
+		sdSub.Text = `{sd.titleZh} (${sd.baseFare}) · VS {sd.opponentName} ({string.format("%.1fs", sd.remainingSecs)})`
 		local total = math.max(1, sd.myTaps + sd.oppTaps)
 		myFill.Size = UDim2.fromScale(math.clamp(sd.myTaps / total, 0.08, 0.92), 1)
 		sdTapBtn.Text = `狂撳 [Q] / [F] / TAP! ({sd.myTaps} vs {sd.oppTaps})`

@@ -196,7 +196,7 @@ function GuidanceController.init()
 		end
 	end)
 
-	-- Smooth 60 FPS visual chevron interpolation above courier
+	-- Smooth 60 FPS visual chevron interpolation above courier (+ 3.0s Crooked-Sign / Megaphone jitter)
 	RunService.RenderStepped:Connect(function(dt: number)
 		local arrow = arrowPart
 		if not arrow then
@@ -209,10 +209,22 @@ function GuidanceController.init()
 			return
 		end
 
+		local scrambledUntil = tonumber(localPlayer:GetAttribute("NavScrambledUntil")) or 0
+		local isScrambled = workspace:GetServerTimeNow() < scrambledUntil
+
+		local effectiveDir = currentArrowDir
+		if isScrambled then
+			local wobbleSign = if math.sin(os.clock() * 7.5) >= 0 then 1 else -1
+			local yawOffset = math.rad(110 * wobbleSign)
+			effectiveDir = (CFrame.Angles(0, yawOffset, 0) * currentArrowDir).Unit
+			arrow.Color = Constants.UI.VermilionTube
+		else
+			arrow.Color = currentState.accentColor
+		end
+
 		arrow.Transparency = 0.12
-		arrow.Color = currentState.accentColor
-		local anchor = root.Position + Vector3.new(0, 4.9, 0) + currentArrowDir * 2.2
-		local targetCf = CFrame.lookAt(anchor, anchor + currentArrowDir)
+		local anchor = root.Position + Vector3.new(0, 4.9, 0) + effectiveDir * 2.2
+		local targetCf = CFrame.lookAt(anchor, anchor + effectiveDir)
 		arrow.CFrame = arrow.CFrame:Lerp(targetCf, math.clamp(dt * 14.0, 0, 1))
 	end)
 end
