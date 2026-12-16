@@ -162,7 +162,20 @@ function ShowdownAndDibsUI.init(parentGui: ScreenGui, onSlash: (glyph: string, c
 		end
 	end)
 
+	ReplicatedStorage:GetAttributeChangedSignal("MatchPhase"):Connect(function()
+		if tostring(ReplicatedStorage:GetAttribute("MatchPhase") or "ACTIVE_SHIFT") ~= "ACTIVE_SHIFT" then
+			activeShowdownId = nil
+			sdBox.Visible = false
+			rivalAlertBox.Visible = false
+		end
+	end)
+
 	showdownStateRemote.OnClientEvent:Connect(function(sd: Types.ShowdownStateDTO)
+		if sd.resolvedWinnerName == "SHIFT_ENDED" then
+			activeShowdownId = nil
+			sdBox.Visible = false
+			return
+		end
 		if sd.resolvedWinnerName then
 			activeShowdownId = nil
 			if sd.didWin then
@@ -202,6 +215,11 @@ function ShowdownAndDibsUI.init(parentGui: ScreenGui, onSlash: (glyph: string, c
 			return
 		end
 		accum = 0
+
+		if tostring(ReplicatedStorage:GetAttribute("MatchPhase") or "ACTIVE_SHIFT") ~= "ACTIVE_SHIFT" then
+			rivalAlertBox.Visible = false
+			return
+		end
 
 		local gState = GuidanceController.getState()
 		if not gState.hasTarget or gState.isDropoff or ReplicatedStorage:GetAttribute("MatchMode") == "CoOpKaiTakRush" then

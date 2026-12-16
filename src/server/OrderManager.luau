@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared:WaitForChild("Constants"))
 local Types = require(Shared:WaitForChild("Types"))
+local RemoteSanitizer = require(Shared:WaitForChild("RemoteSanitizer"))
 local LiveOpsTuningConfig = require(Shared:WaitForChild("LiveOpsTuningConfig"))
 local NavGraphPathfinder = require(Shared:WaitForChild("NavGraphPathfinder"))
 
@@ -22,6 +23,18 @@ local CollisionGroupService = require(script.Parent:WaitForChild("CollisionGroup
 local ProfileAndShopService = require(script.Parent:WaitForChild("ProfileAndShopService"))
 
 local OrderManager = {}
+
+type DisconnectDropHook = (
+	player: Player,
+	activeOrders: { Types.ActiveOrderDTO },
+	dropPos: Vector3,
+	teamName: string?
+) -> ()
+local disconnectDropHook: DisconnectDropHook? = nil
+
+function OrderManager.setDisconnectDropHook(hook: DisconnectDropHook)
+	disconnectDropHook = hook
+end
 
 type PlayerOrderState = {
 	active: { Types.ActiveOrderDTO },
@@ -1157,6 +1170,13 @@ function OrderManager.setRushDistrict(zoneId: string, sectorId: string)
 	broadcastWorldSlips()
 end
 
+local function cancelActiveShowdownsOnShiftEnd()
+	for _, sd in activeShowdowns do
+		sendShowdownSnapshot(sd, "SHIFT_ENDED")
+	end
+	table.clear(activeShowdowns)
+end
+
 function OrderManager.resetForNewShift(active: boolean, mode: Types.MatchMode, zoneId: string, sectorId: string)
 	matchActive = active
 	currentMode = mode
@@ -1166,7 +1186,7 @@ function OrderManager.resetForNewShift(active: boolean, mode: Types.MatchMode, z
 	for id in worldSlips do
 		removeWorldSlip(id)
 	end
-	table.clear(activeShowdowns)
+	cancelActiveShowdownsOnShiftEnd()
 
 	if active then
 		for _, player in Players:GetPlayers() do
@@ -1200,7 +1220,7 @@ function OrderManager.setMatchActive(active: boolean)
 		for id in worldSlips do
 			removeWorldSlip(id)
 		end
-		table.clear(activeShowdowns)
+		cancelActiveShowdownsOnShiftEnd()
 		broadcastWorldSlips()
 	end
 end
@@ -1400,7 +1420,8 @@ local function handleShowdownTap(player: Player)
 end
 
 local function handleUseStairPortal(player: Player, stairIdRaw: unknown)
-	if typeof(stairIdRaw) ~= "string" or player:GetAttribute("IsSpectator") == true then
+	local stairId = RemoteSanitizer.toBoundedString(stairIdRaw, 48)
+	if not stairId or player:GetAttribute("IsSpectator") == true then
 		return
 	end
 	local st = playerStates[player.UserId]
@@ -1419,7 +1440,7 @@ local function handleUseStairPortal(player: Player, stairIdRaw: unknown)
 	end
 
 	for _, stair in (NavMarkersConfig.stairs :: { any }) do
-		if stair.stairId == stairIdRaw then
+		if stair.stairId == stairId then
 			local groundPos = Vector3.new(stair.xSt, 3.2, stair.zSt)
 			local roofPos = Vector3.new(stair.xSt, stair.roofYSt + 3.4, stair.zSt)
 			if (root.Position - groundPos).Magnitude <= 15.0 then
@@ -1454,14 +1475,25 @@ function OrderManager.init(remotesFolder: Folder)
 	beaconsFolder.Name = "ActiveOrderBeacons"
 	beaconsFolder.Parent = workspace
 
+	local shelterSet: { [string]: boolean } = {
+		CollisionShell = true,
+		RooftopSkybridges = true,
+		HeroLandmarks = true,
+	}
 	local filterList: { Instance } = {}
-	for _, name in { "CollisionShell", "RooftopSkybridges", "HeroLandmarks" } do
-		local f = workspace:FindFirstChild(name)
-		if f then
-			table.insert(filterList, f)
+	local function addShelterFolder(inst: Instance)
+		if shelterSet[inst.Name] and not table.find(filterList, inst) then
+			table.insert(filterList, inst)
+			shelterRayParams.FilterDescendantsInstances = filterList
 		end
 	end
-	shelterRayParams.FilterDescendantsInstances = filterList
+	for name in shelterSet do
+		local f = workspace:FindFirstChild(name)
+		if f then
+			addShelterFolder(f)
+		end
+	end
+	workspace.ChildAdded:Connect(addShelterFolder)
 
 	local function makeRemote(name: string): RemoteEvent
 		local r = Instance.new("RemoteEvent")
@@ -1481,7 +1513,8 @@ function OrderManager.init(remotesFolder: Folder)
 	showdownStateRemote = makeRemote("ShowdownState")
 
 	claimOrderRemote.OnServerEvent:Connect(function(player: Player, orderIdRaw: unknown)
-		if typeof(orderIdRaw) ~= "string" then
+		local orderId = RemoteSanitizer.toBoundedString(orderIdRaw, 48)
+		if not orderId then
 			return
 		end
 		local st = playerStates[player.UserId]
@@ -1492,7 +1525,7 @@ function OrderManager.init(remotesFolder: Folder)
 				`P_{player.UserId}`,
 				player.DisplayName,
 				root.Position,
-				orderIdRaw,
+				orderId,
 				getUsedSlots(st.active),
 				player,
 				false
@@ -1560,7 +1593,70 @@ function OrderManager.init(remotesFolder: Folder)
 	end
 
 	Players.PlayerRemoving:Connect(function(player: Player)
-		playerStates[player.UserId] = nil
+		local uid = player.UserId
+		local pKey = `P_{uid}`
+
+		-- 1. Clear any Call-Dibs lock held by the disconnecting player
+		local dibsCleared = false
+		for orderId, dibs in slipDibsInternal do
+			if dibs.ownerKey == pKey then
+				slipDibsInternal[orderId] = nil
+				local slip = worldSlips[orderId]
+				if slip then
+					slip.dibsOwnerName = nil
+					slip.dibsExpiresAt = nil
+					createOrRefreshBeacon(slip)
+					dibsCleared = true
+				end
+			end
+		end
+
+		-- 2. Immediately resolve any active 1.6s Counter Showdown in favor of the remaining contender
+		for sid, sd in activeShowdowns do
+			if sd.a.key == pKey or sd.b.key == pKey then
+				local winner = if sd.a.key == pKey then sd.b else sd.a
+				if sd.a.key == pKey then
+					sd.a.player = nil
+				else
+					sd.b.player = nil
+				end
+				sendShowdownSnapshot(sd, winner.displayName)
+				activeShowdowns[sid] = nil
+				if winner.player then
+					awardSlipToHuman(winner.player, sd.slip, true)
+					winner.player:SetAttribute(
+						"ShiftShowdownWins",
+						(tonumber(winner.player:GetAttribute("ShiftShowdownWins")) or 0) + 1
+					)
+				elseif winner.isAI and aiWonSlipCallbacks[winner.key] then
+					aiWonSlipCallbacks[winner.key](slipToActiveOrder(sd.slip))
+				end
+				dibsCleared = true
+			end
+		end
+
+		-- 3. Section 7.4 Mid-Carry Disconnect Drop: drop ★ VIP / team parcels onto street & replenish district pool
+		local st = playerStates[uid]
+		if matchActive and st and #st.active > 0 and disconnectDropHook then
+			local char = player.Character
+			local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+			local dropPos = if root
+				then root.Position
+				else NavGraphPathfinder.getNodePosition(1) + Vector3.new(0, 1.5, 0)
+			local teamName = if player.Team then player.Team.Name else nil
+			local carriedSnapshot = table.clone(st.active)
+			table.clear(st.active)
+			disconnectDropHook(player, carriedSnapshot, dropPos, teamName)
+			dibsCleared = true
+		end
+
+		playerStates[uid] = nil
+		if matchActive then
+			replenishWorldSlips()
+			if dibsCleared then
+				broadcastWorldSlips()
+			end
+		end
 	end)
 
 	-- 10 Hz Simulation Loop: Showdown Resolution, AI Taps, Speed-Boost Expiry & Order Rain-Bleed Decay

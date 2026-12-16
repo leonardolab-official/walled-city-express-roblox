@@ -155,14 +155,25 @@ function AudioAndVoiceController.init()
 	-- 3. Shelter Raycast & Real-Time LowPass + Doppler + Footstep Update Loop
 	local shelterRayParams = RaycastParams.new()
 	shelterRayParams.FilterType = Enum.RaycastFilterType.Include
+	local shelterFolderSet: { [string]: boolean } = {
+		CollisionShell = true,
+		RooftopSkybridges = true,
+		HeroLandmarks = true,
+	}
 	local filterList: { Instance } = {}
-	for _, folderName in { "CollisionShell", "RooftopSkybridges", "HeroLandmarks" } do
-		local f = workspace:FindFirstChild(folderName)
-		if f then
-			table.insert(filterList, f)
+	local function addShelterFolder(inst: Instance)
+		if shelterFolderSet[inst.Name] and not table.find(filterList, inst) then
+			table.insert(filterList, inst)
+			shelterRayParams.FilterDescendantsInstances = filterList
 		end
 	end
-	shelterRayParams.FilterDescendantsInstances = filterList
+	for folderName in shelterFolderSet do
+		local f = workspace:FindFirstChild(folderName)
+		if f then
+			addShelterFolder(f)
+		end
+	end
+	workspace.ChildAdded:Connect(addShelterFolder)
 
 	local localPlayer = Players.LocalPlayer
 	local stepAccum = 0.0

@@ -211,14 +211,9 @@ local function updateShopsForClockHour(hour: number, forceSnap: boolean)
 	end
 end
 
-local function collectMirrorPuddles()
-	local lookDev = workspace:FindFirstChild("VerticalSliceLookDev")
-	local puddlesFolder = if lookDev then lookDev:FindFirstChild("MirrorPuddleOverlays") else nil
-	if not puddlesFolder then
-		return
-	end
+local function collectMirrorPuddlesFrom(puddlesFolder: Instance)
 	for _, child in puddlesFolder:GetChildren() do
-		if child:IsA("BasePart") then
+		if child:IsA("BasePart") and not table.find(puddleParts, child) then
 			child.CanCollide = false
 			child.CanQuery = false
 			child.CanTouch = false
@@ -247,36 +242,61 @@ local function tweenMirrorPuddles(rainIntensity: number, weatherState: string)
 	local info = TweenInfo.new(0.95, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
 
 	for _, puddle in puddleParts do
-		TweenService:Create(puddle, info, {
-			Transparency = targetTransparency,
-			Reflectance = targetReflectance,
-		}):Play()
+		if puddle.Parent ~= nil then
+			TweenService:Create(puddle, info, {
+				Transparency = targetTransparency,
+				Reflectance = targetReflectance,
+			}):Play()
+		end
 	end
 end
 
 function WorldSectorAndShopController.init()
-	local sectors = workspace:FindFirstChild("CitySectors")
-	if sectors then
-		reconcileSectorSuperMeshes(sectors)
-		sectors.DescendantAdded:Connect(function(inst: Instance)
-			if inst:IsA("MeshPart") then
-				reconcileSectorSuperMeshes(sectors)
-			end
-		end)
-	end
-
-	local shell = workspace:FindFirstChild("CollisionShell")
-	if shell then
-		for _, part in shell:GetDescendants() do
-			if part:IsA("BasePart") then
-				part.CanCollide = true
-				part.Transparency = 1.0
-				part.CastShadow = false
-			end
+	task.spawn(function()
+		local sectors = workspace:FindFirstChild("CitySectors") or workspace:WaitForChild("CitySectors", 15)
+		if sectors then
+			reconcileSectorSuperMeshes(sectors)
+			sectors.DescendantAdded:Connect(function(inst: Instance)
+				if inst:IsA("MeshPart") then
+					reconcileSectorSuperMeshes(sectors)
+				end
+			end)
 		end
-	end
+	end)
 
-	collectMirrorPuddles()
+	task.spawn(function()
+		local shell = workspace:FindFirstChild("CollisionShell") or workspace:WaitForChild("CollisionShell", 15)
+		if shell then
+			local function configureShellPart(inst: Instance)
+				if inst:IsA("BasePart") then
+					inst.CanCollide = true
+					inst.Transparency = 1.0
+					inst.CastShadow = false
+				end
+			end
+			for _, part in shell:GetDescendants() do
+				configureShellPart(part)
+			end
+			shell.DescendantAdded:Connect(configureShellPart)
+		end
+	end)
+
+	task.spawn(function()
+		local lookDev = workspace:FindFirstChild("VerticalSliceLookDev") or workspace:WaitForChild("VerticalSliceLookDev", 15)
+		local puddlesFolder = if lookDev
+			then (lookDev:FindFirstChild("MirrorPuddleOverlays") or lookDev:WaitForChild("MirrorPuddleOverlays", 10))
+			else nil
+		if puddlesFolder then
+			collectMirrorPuddlesFrom(puddlesFolder)
+			puddlesFolder.ChildAdded:Connect(function()
+				collectMirrorPuddlesFrom(puddlesFolder)
+			end)
+			local r = tonumber(ReplicatedStorage:GetAttribute("RainIntensity")) or 0.20
+			local wx = tostring(ReplicatedStorage:GetAttribute("WeatherState") or "haze")
+			tweenMirrorPuddles(r, wx)
+		end
+	end)
+
 	hydrateShopShuttersAndSigns()
 
 	local initHour = tonumber(ReplicatedStorage:GetAttribute("ClockHour")) or 19.2

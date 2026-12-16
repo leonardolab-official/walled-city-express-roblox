@@ -35,6 +35,12 @@ local function safeRegisterGroup(groupName: string)
 	end
 end
 
+local function safeSetCollidable(groupA: string, groupB: string, collidable: boolean)
+	pcall(function()
+		PhysicsService:CollisionGroupSetCollidable(groupA, groupB, collidable)
+	end)
+end
+
 function CollisionGroupService.init()
 	safeRegisterGroup(Constants.COLLISION_GROUP_SHELL)
 	safeRegisterGroup(Constants.COLLISION_GROUP_CROWD)
@@ -49,14 +55,15 @@ function CollisionGroupService.init()
 		local rGroup = `Runner_{i}`
 		local hGroup = `Hazard_{i}`
 
-		PhysicsService:CollisionGroupSetCollidable(rGroup, Constants.COLLISION_GROUP_SHELL, true)
-		PhysicsService:CollisionGroupSetCollidable(rGroup, Constants.COLLISION_GROUP_CROWD, false)
-		PhysicsService:CollisionGroupSetCollidable(rGroup, hGroup, false)
+		safeSetCollidable(rGroup, Constants.COLLISION_GROUP_SHELL, true)
+		safeSetCollidable(rGroup, Constants.COLLISION_GROUP_CROWD, false)
+		safeSetCollidable(rGroup, Constants.COLLISION_GROUP_PARCEL, false)
+		safeSetCollidable(rGroup, hGroup, false)
 
 		for j = 1, Constants.MAX_RUNNER_SLOTS do
-			PhysicsService:CollisionGroupSetCollidable(rGroup, `Runner_{j}`, false)
+			safeSetCollidable(rGroup, `Runner_{j}`, false)
 			if i ~= j then
-				PhysicsService:CollisionGroupSetCollidable(rGroup, `Hazard_{j}`, true)
+				safeSetCollidable(rGroup, `Hazard_{j}`, true)
 			end
 		end
 	end
@@ -83,16 +90,16 @@ function CollisionGroupService.updateTeamFriendlyFire(mode: string)
 	for i = 1, Constants.MAX_RUNNER_SLOTS do
 		for j = 1, Constants.MAX_RUNNER_SLOTS do
 			if i == j then
-				PhysicsService:CollisionGroupSetCollidable(`Runner_{i}`, `Hazard_{j}`, false)
+				safeSetCollidable(`Runner_{i}`, `Hazard_{j}`, false)
 			elseif mode == "CoOpKaiTakRush" then
-				PhysicsService:CollisionGroupSetCollidable(`Runner_{i}`, `Hazard_{j}`, false)
+				safeSetCollidable(`Runner_{i}`, `Hazard_{j}`, false)
 			elseif mode == "SyndicateRelay4v4" then
 				local pi = playersBySlot[i]
 				local pj = playersBySlot[j]
 				local sameTeam = (pi ~= nil and pj ~= nil and pi.Team ~= nil and pi.Team == pj.Team)
-				PhysicsService:CollisionGroupSetCollidable(`Runner_{i}`, `Hazard_{j}`, not sameTeam)
+				safeSetCollidable(`Runner_{i}`, `Hazard_{j}`, not sameTeam)
 			else
-				PhysicsService:CollisionGroupSetCollidable(`Runner_{i}`, `Hazard_{j}`, true)
+				safeSetCollidable(`Runner_{i}`, `Hazard_{j}`, true)
 			end
 		end
 	end
@@ -127,7 +134,10 @@ function CollisionGroupService.normalizeCharacter(player: Player, character: Mod
 	local slot = CollisionGroupService.assignPlayerSlot(player)
 	local rGroup = `Runner_{slot}`
 
-	local humanoid = character:WaitForChild("Humanoid", 5) :: Humanoid?
+	local humanoid = (character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 5)) :: Humanoid?
+	if character.Parent == nil then
+		return
+	end
 	if humanoid then
 		humanoid.WalkSpeed = Constants.WALK_SPEED_STUDS
 		humanoid.JumpPower = 50
@@ -142,13 +152,16 @@ function CollisionGroupService.normalizeCharacter(player: Player, character: Mod
 		end
 	end
 
-	local rootPart = character:FindFirstChild("HumanoidRootPart")
+	local rootPart = character:FindFirstChild("HumanoidRootPart") or character:WaitForChild("HumanoidRootPart", 5)
+	if character.Parent == nil then
+		return
+	end
 	if rootPart and rootPart:IsA("BasePart") then
 		rootPart.Size = Vector3.new(2.0, 2.0, 1.0)
 	end
 
 	local function applyPartGroup(inst: Instance)
-		if inst:IsA("BasePart") then
+		if inst:IsA("BasePart") and inst.CollisionGroup ~= Constants.COLLISION_GROUP_PARCEL then
 			inst.CollisionGroup = rGroup
 		end
 	end
@@ -161,7 +174,7 @@ end
 
 -- Attaches lightweight zero-collision 3D parcel boxes onto the courier's back/arms
 function CollisionGroupService.updateVisualCarryStack(character: Model?, activeOrders: { Types.ActiveOrderDTO })
-	if not character then
+	if not character or character.Parent == nil then
 		return
 	end
 	local oldStack = character:FindFirstChild("CarryStackVisual")
@@ -189,6 +202,7 @@ function CollisionGroupService.updateVisualCarryStack(character: Model?, activeO
 		parcel.Size = Vector3.new(1.55, crateHeight, 1.25)
 		parcel.Color = Color3.fromHex("#8a6848")
 		parcel.Material = Enum.Material.Wood
+		parcel.CollisionGroup = Constants.COLLISION_GROUP_PARCEL
 		parcel.CanCollide = false
 		parcel.CanQuery = false
 		parcel.CanTouch = false

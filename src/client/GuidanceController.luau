@@ -212,11 +212,13 @@ function GuidanceController.init()
 		local scrambledUntil = tonumber(localPlayer:GetAttribute("NavScrambledUntil")) or 0
 		local isScrambled = workspace:GetServerTimeNow() < scrambledUntil
 
-		local effectiveDir = currentArrowDir
+		local flatArrow = Vector3.new(currentArrowDir.X, 0, currentArrowDir.Z)
+		local baseDir = if flatArrow.Magnitude > 0.01 then flatArrow.Unit else Vector3.zAxis
+		local effectiveDir = baseDir
 		if isScrambled then
 			local wobbleSign = if math.sin(os.clock() * 7.5) >= 0 then 1 else -1
 			local yawOffset = math.rad(110 * wobbleSign)
-			effectiveDir = (CFrame.Angles(0, yawOffset, 0) * currentArrowDir).Unit
+			effectiveDir = (CFrame.Angles(0, yawOffset, 0) * baseDir).Unit
 			arrow.Color = Constants.UI.VermilionTube
 		else
 			arrow.Color = currentState.accentColor

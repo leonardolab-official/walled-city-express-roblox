@@ -38,7 +38,7 @@ end
 
 local function hydrateNeonBladeSigns(signsFolder: Instance)
 	for _, inst in signsFolder:GetChildren() do
-		if inst:IsA("BasePart") then
+		if inst:IsA("BasePart") and not inst:FindFirstChild("PooledNeonLight") then
 			-- Parse word from "NeonSign_01_燒味"
 			local word = string.match(inst.Name, "^NeonSign_%d+_(.+)$") or "城寨"
 			local neonColor = inst.Color
@@ -99,7 +99,7 @@ end
 
 local function hydrateStreetLamps(lampsFolder: Instance)
 	for _, inst in lampsFolder:GetChildren() do
-		if inst:IsA("BasePart") then
+		if inst:IsA("BasePart") and not inst:FindFirstChild("PooledStreetLight") then
 			local pt = Instance.new("PointLight")
 			pt.Name = "PooledStreetLight"
 			pt.Color = inst.Color
@@ -118,29 +118,40 @@ function FutureLightPooler.init()
 		local remotes = ReplicatedStorage:WaitForChild("Remotes", 15)
 		local blackoutRemote = if remotes then remotes:WaitForChild("LocalBlackoutEvent", 15) :: RemoteEvent? else nil
 		if blackoutRemote then
-			blackoutRemote.OnClientEvent:Connect(function(centerPos: Vector3, durationSecs: number)
+			blackoutRemote.OnClientEvent:Connect(function(centerPos: unknown, durationSecs: unknown)
+				if typeof(centerPos) ~= "Vector3" then
+					return
+				end
 				table.insert(activeBlackouts, {
 					center = centerPos,
-					expiresAtClock = os.clock() + (tonumber(durationSecs) or 7.0),
+					expiresAtClock = os.clock() + math.clamp(tonumber(durationSecs) or 7.0, 0.5, 30.0),
 				})
 			end)
 		end
 	end)
 
-	local lookDev = workspace:FindFirstChild("VerticalSliceLookDev")
-	if not lookDev then
-		return
-	end
+	task.spawn(function()
+		local lookDev = workspace:FindFirstChild("VerticalSliceLookDev") or workspace:WaitForChild("VerticalSliceLookDev", 15)
+		if not lookDev then
+			return
+		end
 
-	local lamps = lookDev:FindFirstChild("StreetLampAnchors")
-	if lamps then
-		hydrateStreetLamps(lamps)
-	end
+		local lamps = lookDev:FindFirstChild("StreetLampAnchors") or lookDev:WaitForChild("StreetLampAnchors", 10)
+		if lamps then
+			hydrateStreetLamps(lamps)
+			lamps.ChildAdded:Connect(function()
+				hydrateStreetLamps(lamps)
+			end)
+		end
 
-	local signs = lookDev:FindFirstChild("KwongMingNeonSigns")
-	if signs then
-		hydrateNeonBladeSigns(signs)
-	end
+		local signs = lookDev:FindFirstChild("KwongMingNeonSigns") or lookDev:WaitForChild("KwongMingNeonSigns", 10)
+		if signs then
+			hydrateNeonBladeSigns(signs)
+			signs.ChildAdded:Connect(function()
+				hydrateNeonBladeSigns(signs)
+			end)
+		end
+	end)
 
 	local localPlayer = Players.LocalPlayer
 
@@ -167,10 +178,15 @@ function FutureLightPooler.init()
 			if refPos and #emitters > 0 then
 				local scored: { { idx: number, dist: number } } = table.create(#emitters)
 				for i, entry in emitters do
-					table.insert(scored, {
-						idx = i,
-						dist = (entry.part.Position - refPos).Magnitude,
-					})
+					if entry.part.Parent ~= nil then
+						table.insert(scored, {
+							idx = i,
+							dist = (entry.part.Position - refPos).Magnitude,
+						})
+					else
+						entry.light.Enabled = false
+						entry.light.Shadows = false
+					end
 				end
 				table.sort(scored, function(a, b)
 					return a.dist < b.dist

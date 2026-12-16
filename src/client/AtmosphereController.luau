@@ -167,7 +167,7 @@ local function createWokSteamVents(parentFolder: Folder): { ParticleEmitter }
 		local zSt = (tonumber(pair[2]) or 60) * Constants.STUDS_PER_METER
 
 		local vent = Instance.new("Part")
-		vent.Name = `WokSteamVent_{idx:02d}`
+		vent.Name = string.format("WokSteamVent_%02d", idx)
 		vent.Size = Vector3.new(2.0, 0.5, 2.0)
 		vent.Position = Vector3.new(xSt, 3.2, zSt)
 		vent.Anchored = true
@@ -254,14 +254,25 @@ function AtmosphereController.init()
 
 	local shelterRayParams = RaycastParams.new()
 	shelterRayParams.FilterType = Enum.RaycastFilterType.Include
+	local shelterFolderSet: { [string]: boolean } = {
+		CollisionShell = true,
+		RooftopSkybridges = true,
+		HeroLandmarks = true,
+	}
 	local filterList: { Instance } = {}
-	for _, folderName in { "CollisionShell", "RooftopSkybridges", "HeroLandmarks" } do
-		local f = workspace:FindFirstChild(folderName)
-		if f then
-			table.insert(filterList, f)
+	local function addShelterFolder(inst: Instance)
+		if shelterFolderSet[inst.Name] and not table.find(filterList, inst) then
+			table.insert(filterList, inst)
+			shelterRayParams.FilterDescendantsInstances = filterList
 		end
 	end
-	shelterRayParams.FilterDescendantsInstances = filterList
+	for folderName in shelterFolderSet do
+		local f = workspace:FindFirstChild(folderName)
+		if f then
+			addShelterFolder(f)
+		end
+	end
+	workspace.ChildAdded:Connect(addShelterFolder)
 
 	-- Connect Synchronized Server Chiaroscuro Lightning (+0.22 Contrast Surge)
 	task.spawn(function()

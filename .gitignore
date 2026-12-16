@@ -13,5 +13,6 @@ bakes_tmp/
 # Python & OS caches
 __pycache__/
 *.pyc
+.pytest_cache/
 .DS_Store
 Thumbs.db
