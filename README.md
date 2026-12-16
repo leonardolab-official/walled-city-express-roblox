@@ -4,7 +4,7 @@
 
 A **1–8 player Roblox multiplayer social delivery race, street-sabotage & vertical-relay game** set inside a 100% layout-accurate **1987 Kowloon Walled City** (`1 m = 3.5 studs`), pairing a **70% Gritty Kowloon PBR / 30% Andy Seto *City of Darkness (`司徒劍僑《九龍城寨》`)* Painterly Manhua** 3D pipeline with a **Polished 1987 Hong Kong Hand-Bent Glass Neon & Wrought-Iron Signbox UI**.
 
-- **Master Design, 3D Pipeline & 7-Phase PM Blueprint (`v1.5`):** [`docs/MASTER_PLAN.md`](./docs/MASTER_PLAN.md)
+- **Master Design, 3D Pipeline & 7-Phase PM Blueprint (`v1.5` — All 7 Phases / Gates `M0–M6` Complete):** [`docs/MASTER_PLAN.md`](./docs/MASTER_PLAN.md)
 
 ---
 
@@ -24,7 +24,7 @@ rokit install   # Installs Rojo 7.4.4, Selene 0.27.1, StyLua 2.0.2
    rojo serve
    ```
 3. In Roblox Studio, open the **Rojo** plugin panel → click **Connect** (`localhost:34872`) → press **Play (`F5`)** (or start a **2–4 Player Local Server** under the *Test* tab)!
-4. **Live Gameplay & Controls Ready (`Phases 0–5 — Gate M5 Closed Beta`):**
+4. **Live Gameplay & Controls Ready (`Phases 0–6 — Gate M6 Global Launch Ready`):**
    - **30-Second Non-Blocking FTUE ("Rookie First Run" — `FTUEController`):** First-time couriers (`LifetimeDeliveries == 0`) get a live Amber-Gold `#ffc56a` Floor Guide Ribbon (`Beam`) leading straight to a guaranteed nearby Green errand (`<= 95 studs`, `+$50` Rookie Bonus + `新丁開張` Badge) with zero blocking text popups.
    - **15s 3-Mode HK Neon Ballot & 20s Rooftop Podium Ceremony (`MatchModalsUI`):** Vote between **街頭爭霸 Turf Scramble (FFA)**, **4v4 街坊接力 Syndicate Relay** (`好友同隊 Keep Friends Together`), and **啟德趕貨 Co-Op Kai Tak Rush** (`35 s` `"On Tea Break" 🍵` dynamic quota scaling), followed by the **20s 3D Rooftop Podium Ceremony (`Y = 128 studs`)**, **5 Glowing Superlative Neon Plaques (`+🪙50` each)**, and **Red→Amber→Jade Tri-Tube Shift Ledger (`收工結算單`)** + `#crt` Wet-Glass Noir Vignette toggle (`🎞️暗角`).
    - **100% Deterministic Kowloon Cosmetic Stall (`[B]`) & Session-Locked Meta (`ProfileAndShopService` + `CosmeticShopUI`):**
@@ -34,21 +34,23 @@ rokit install   # Installs Rojo 7.4.4, Selene 0.27.1, StyLua 2.0.2
    - **Competitive Order-Snatching (`[Q]` Dibs Bell + `1.6 s` Counter Showdowns):**
      - `60 s` rotating **Hot-Street Rush Waves (`🔥`)** concentrate `60%` of high-tier spawns and highlight the active Rush Sector on the 3D Radar.
      - **`45-Stud` Rival Convergence Alert (`對手迫近`)** lights up in Cinnabar Vermilion when a rival closes in on your target counter.
-     - Press **`[Q]`** (`🔔` on mobile) within `25 studs` to **Call Dibs (`2.5 s`)** — or contest a rival's Dibs to trigger a **`1.6 s` Dual-Tube Bell-Mash Counter Showdown (`"搶!"`)** (`+15%` winner burst; `+$10` + `+20%` rebound sprint consolation for runner-up!).
+     - Press **`[Q]`** (`🔔` on mobile) within `25 studs` to **Call Dibs (`2.5 s`)** — or contest a rival's Dibs to trigger a **`1.6 s` Dual-Tube Bell-Mash Counter Showdown (`"搶!"`)** (`+15%` winner burst; `+$10` + `+20%` rebound sprint consolation for runner-up; `+0.25 s` `250 ms`-ping settlement fairness!).
    - **Social Mischief, Hybrid Crates/Vending & Alley Sabotage (`GadgetAndPrankService`):**
      - Run through **`10` Supply Crates** for free mode-filtered gadgets or walk within `11.5 studs` of **`6` Cash Vending Machines** to auto-slide the Amber `#ffc56a` **`[1]..[4]` Quick-Buy Strip** (`-20%` Underdog Discount in 4v4).
      - Press **`[R]`** (`⚡` on mobile) to deploy 19-group `PhysicsService` pranks (**Bamboo Sawhorse**, **Soapy Mop Bucket** `1.4 s` skid + `6.0 s` Cyan Immunity Shield, **Hawker Megaphone** `3 s` nav scramble) or Co-Op utilities (**Crowd-Clearer Bell**, **Grip Gloves**, **Waxed Rain Poncho**, **Hot Milk-Tea Thermos**).
      - Tap **`[E]`** in stride on **`16` Free Alley Sabotage Props** (`20 s` cooldown: **Rolling Shutters**, **Washbasin Stacks**, **Core Fuse Boxes** `7 s` streetlamp blackout keeping `SurfaceGui` neon signs lit, and **Crooked Signs** `+110°` nav scramble).
      - **`★` Golden VIP Intercepts (`"截!"`) & `👑` Tall-Poppy Leader Heat:** Fumbled `★` VIP parcels become publicly stealable after `1.5 s` on concrete; stacked couriers pulse Gold on the 3D Radar.
    - **Brotherhood Relays, Clutch Saves, Wall Boosts, Shared Umbrella & Tandems (`RelayAndTandemService`):**
-     - Hold/release **`[G]`** (`📦` on mobile) to lob your top parcel up to **`28 studs`** along a wall-safe parabolic arc (**Win-Win `85%` FFA Brotherhood Split** + `1.3×..2.0×` Relay Multiplier!).
-     - Tap **`[E]`** (Priority 1) during a teammate's **`0.9 s` Mid-Air Fumble Arc** for a **Clutch Save (`"救!"`)** or at **`12` Wall-Boost Ledges** (`"托!"`) to vault onto `Y = 12.25 st` shortcuts.
+     - Hold/release **`[G]`** (`📦` on mobile) to lob your top parcel up to **`28 studs`** along a wall-safe parabolic arc (**Win-Win `85%` FFA Brotherhood Split** + `1.3×..2.0×` Relay Multiplier + `250 ms` lag-compensated catch rewind!).
+     - Tap **`[E]`** (Priority 1) during a teammate's **`0.9 s` Mid-Air Fumble Arc** (`+0.30 s` post-landing lag-comp grace) for a **Clutch Save (`"救!"`)** or at **`12` Wall-Boost Ledges** (`"托!"`) to vault onto `Y = 12.25 st` shortcuts.
      - Tap **`[U]`** (`☂️`) during Monsoon Rain to project a **`6-Stud` Shared Umbrella Cone** (`100%` rain-bleed immunity + `+8%` draft speed for nearby allies).
-     - Claim **`👥` Heavy Tandem Crates (`$155`)**: Front Pioneer steers (`[Q]`), Rear Anchor latches (`[E]`), deploys rearward tail-guard gadgets (`[R]`), and triggers **`+20%` Sync Sprint (`[T]`)** (`14-stud` elastic break with zero physics fling).
+     - Claim **`👥` Heavy Tandem Crates (`$155`)**: Front Pioneer steers (`[Q]`), Rear Anchor latches (`[E]`), deploys rearward tail-guard gadgets (`[R]`), and triggers **`+20%` Sync Sprint (`[T]`)** (ping-smoothed `14-stud` elastic break with zero physics fling).
    - **Alpha Living Kowloon World, Atmosphere, Crowds & New Audio API (`Phase 4 / Gate M4`):**
      - **Synced `24h` Diurnal Clock & 4-Weather Monsoon Choreography (`DiurnalAndWeatherService` + `AtmosphereController`):** Smoothly transitions through `clear / haze / rain / market`, `SHOP_HOURS` corrugated shutters & 2-layer Beigwei `SurfaceGui` shop signs (`WorldSectorAndShopController`), `0.03`-roughness Mirror Puddle evaporation tweens, `LightInfluence = 0.80` rain curtains, 7 dai-pai-dong wok-steam vents, and synchronized `+0.22` contrast chiaroscuro lightning flashes.
      - **Single-Call `workspace:BulkMoveTo()` Crowds, `KCB` Fleet & Kai Tak 747 (`BulkCrowdAndTrafficController`):** `32` zero-Humanoid compliant citizens (plus `13:00–18:00` dry-weather rooftop kids), `10` perimeter `KCB` `5C` / `KOWLOON` `14` / Red Taxi / Freight vehicles, and a `60 s` banking **Kai Tak Runway 13 `747` Flyover**.
      - **Roblox New Audio API & 6-Slice Spatial Callout Wheel (`AudioAndVoiceController` + `CalloutWheelUI`):** Shelter-muffled `AudioFilter (Lowpass)` monsoon rain (`18 kHz` open sky → `950 Hz` covered alley), Doppler `747` roar, bamboo/wet-concrete footsteps, `85-stud` proximity voice rolloff, and **`[V]`** (`📣`) 6-phrase trilingual (`ZH`/`EN`/`JA`) Callout Wheel.
+   - **High-Ping (`250 ms`) Lag-Comp, Live-Ops Tuner & Diagnostics HUD (`[F3]` — `Phase 6 / Gate M6`):**
+     - Press **`[F3]`** (`📊診斷`) to inspect live **FPS**, **RTT Ping (`ms`)**, **Client RAM (`< 400 MB`)**, **Workspace Parts (`< 1,200`)**, **Server Heartbeat P95 (`< 3.0 ms`)**, active **`LiveOps_*`** soft-launch economy attributes, and **Private Server Party Host** weather/Rush-Wave controls (`LiveOpsConfigService` + `DiagnosticsOverlayUI`).
 
 ### 3. Open, Bake & Export the 289-Lot City & Props in Blender 4.x
 1. Open **Blender 4.x** → *Scripting* workspace → run [`tools/blender_build_city_layout.py`](./tools/blender_build_city_layout.py):
@@ -62,22 +64,22 @@ rokit install   # Installs Rojo 7.4.4, Selene 0.27.1, StyLua 2.0.2
 
 ---
 
-## Repository Structure (`Phases 0–5 — Gate M5 Closed Beta Complete`)
+## Repository Structure (`All 7 Phases 0–6 — Gates M0–M6 Global Release Complete`)
 
 | Path | Purpose |
 | :--- | :--- |
 | [`docs/MASTER_PLAN.md`](./docs/MASTER_PLAN.md) | Complete `v1.5` Master Game Design, *City of Darkness* 3D Spec, HK Neon UI Spec & 16-Week PM Build Plan + `docs/assets/*.jpg` concept art. |
 | [`default.project.json`](./default.project.json) | Rojo 7 project mapping `src/shared`, `src/server`, and `src/client`. |
 | [`places/WalledCity_Greybox.rbxlx`](./places/WalledCity_Greybox.rbxlx) | Turnkey 289-Lot Roblox Studio place file (`806` static parts, Kwong Ming neon signs & mirror puddles, `Future` `ShadowSoftness = 0.18`, `StreamingTargetRadius = 1024`). |
-| [`src/shared/`](./src/shared) | `--!strict` Luau `Constants`, `Types`, `CosmeticCatalogConfig` (`12` direct-buy items, `2` zero-P2W passes, `5` superlatives, `10` badges), `NavGraphPathfinder` (`< 0.2 ms` binary `buffer` 3D A*), and auto-generated compliant `Config/*.luau` modules (`LocalizationEntriesConfig` `211` rows). |
-| [`src/server/`](./src/server) | `ProfileAndShopService` (`ProfileStore` session locks, `PolicyService` zero-RNG shop, Yamen Split-Flap boards, 3D Rooftop Podium, `10` Badges & `9` `AnalyticsService` funnels), `LocalizationSetupService`, `MatchManager`, `DiurnalAndWeatherService`, `OrderManager`, `GadgetAndPrankService`, `RelayAndTandemService`, `AICourierController`, & `CollisionGroupService`. |
-| [`src/client/`](./src/client) | `FTUEController` (30s Amber Guide Ribbon), `CosmeticShopUI` (`[B]` 3D `ViewportFrame` stall & badge toasts), `MatchModalsUI` (20s Rooftop Podium Camera + 5 Superlative Plaques + Tri-Tube Shift Ledger), `HKNeonTheme` (`#crt` Wet-Glass Vignette), `WorldSectorAndShopController`, `AtmosphereController`, `BulkCrowdAndTrafficController`, `AudioAndVoiceController`, `CalloutWheelUI` (`[V]`), `ShowdownAndDibsUI`, `GadgetAndVendingUI`, `RelayAndTandemUI`, `PromptArbiter`, `ArchitecturalRadar`, `GuidanceController`, `FutureLightPooler`, `SmartAlleyCam`. |
+| [`src/shared/`](./src/shared) | `--!strict` Luau `Constants`, `Types`, `LiveOpsTuningConfig` (`10` clamped `LiveOps_*` attributes), `CosmeticCatalogConfig`, `NavGraphPathfinder` (`< 0.2 ms` binary `buffer` 3D A*), and auto-generated compliant `Config/*.luau` modules. |
+| [`src/server/`](./src/server) | `LiveOpsConfigService` (`MessagingService` cross-server tuner, `ServerHealth_HeartbeatP95Ms` & Private Party Host controls), `ProfileAndShopService`, `LocalizationSetupService`, `MatchManager`, `DiurnalAndWeatherService`, `OrderManager`, `GadgetAndPrankService`, `RelayAndTandemService`, `AICourierController`, & `CollisionGroupService`. |
+| [`src/client/`](./src/client) | `DiagnosticsOverlayUI` (`[F3]` Ping/RAM/P95 & Party Host HUD), `FTUEController` (30s Amber Guide Ribbon), `CosmeticShopUI` (`[B]` 3D `ViewportFrame` stall), `MatchModalsUI` (20s Rooftop Podium + 5 Superlative Plaques + Tri-Tube Shift Ledger), `HKNeonTheme`, `WorldSectorAndShopController`, `AtmosphereController`, `BulkCrowdAndTrafficController`, `AudioAndVoiceController`, `CalloutWheelUI` (`[V]`), `ShowdownAndDibsUI`, `GadgetAndVendingUI`, `RelayAndTandemUI`, `PromptArbiter`, `ArchitecturalRadar`, `GuidanceController`, `FutureLightPooler`, `SmartAlleyCam`. |
 | [`data/compliant/`](./data/compliant) | Sanitized standalone JSON data snapshot + `Localization_EN_ZH_JA.csv` (`211` trilingual `EN`/`ZH`/`JA` rows hydrated into `LocalizationService`). |
-| [`tools/`](./tools) | `export_roblox_data.py`, `build_navgraph.py`, `build_studio_greybox.py`, `blender_build_city_layout.py`, `blender_vertical_slice_setup.py`, `blender_modular_kits_and_props.py`, `blender_export_sectors.py`, `blender_sync_clearances_and_bake.py`, `verify_alpha_world_streaming.py`, `verify_phase5_beta_gate.py`. |
+| [`tools/`](./tools) | `export_roblox_data.py`, `build_navgraph.py`, `build_studio_greybox.py`, `blender_build_city_layout.py`, `blender_vertical_slice_setup.py`, `blender_modular_kits_and_props.py`, `blender_export_sectors.py`, `blender_sync_clearances_and_bake.py`, `verify_alpha_world_streaming.py`, `verify_phase5_beta_gate.py`, `verify_phase6_launch_gate.py`. |
 
 ---
 
-## Re-Running Pipeline & Compliance Checks Locally
+## Re-Running All Pipeline, Compliance & Launch Gate Checks (`M0–M6`) Locally
 ```bash
 python3 tools/export_roblox_data.py --from-compliant --check
 python3 tools/build_navgraph.py --verify-only
@@ -85,4 +87,5 @@ python3 tools/build_studio_greybox.py --verify-only
 python3 tools/blender_sync_clearances_and_bake.py --verify-only
 python3 tools/verify_alpha_world_streaming.py --verify-only
 python3 tools/verify_phase5_beta_gate.py
+python3 tools/verify_phase6_launch_gate.py
 ```

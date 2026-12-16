@@ -1,4 +1,4 @@
-name: Walled City Express Roblox CI (Gates M0-M5)
+name: Walled City Express Roblox CI (Gates M0-M6 Global Release)
 
 on:
   push:
@@ -35,3 +35,6 @@ jobs:
 
       - name: Verify Phase 5 Closed Beta (Zero-RNG Shop, Session Locks, Podium, 10 Badges & 211 EN/ZH/JA Rows)
         run: python3 tools/verify_phase5_beta_gate.py
+
+      - name: Verify Phase 6 Launch Gate M6 (250ms Ping/2% Loss Stress QA, 30m Soak & Live-Ops Tuner)
+        run: python3 tools/verify_phase6_launch_gate.py

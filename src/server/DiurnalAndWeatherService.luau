@@ -172,6 +172,17 @@ function DiurnalAndWeatherService.setPostShiftMood()
 	pushAttributes()
 end
 
+local weatherLockOverride: Types.WeatherKind? = nil
+
+function DiurnalAndWeatherService.setWeatherLockOverride(wx: Types.WeatherKind?)
+	weatherLockOverride = wx
+	if wx then
+		weatherState = wx
+		rainIntensity = if wx == "rain" then 0.92 elseif wx == "haze" then 0.20 else 0.0
+		pushAttributes()
+	end
+end
+
 function DiurnalAndWeatherService.getCalloutCatalog(): { CalloutEntry }
 	return CALLOUT_CATALOG
 end
@@ -252,11 +263,19 @@ function DiurnalAndWeatherService.init(remotesFolder: Folder)
 
 				local sched = SHIFT_SCHEDULES[((shiftCounter - 1) % #SHIFT_SCHEDULES) + 1]
 				local targetRain = 0.0
-				for _, stage in sched do
-					if progress >= stage.progressStart and progress <= stage.progressEnd then
-						weatherState = stage.weather
-						targetRain = stage.targetRain
-						break
+				if weatherLockOverride then
+					weatherState = weatherLockOverride
+					targetRain = if weatherLockOverride == "rain"
+						then 0.92
+						elseif weatherLockOverride == "haze" then 0.20
+						else 0.0
+				else
+					for _, stage in sched do
+						if progress >= stage.progressStart and progress <= stage.progressEnd then
+							weatherState = stage.weather
+							targetRain = stage.targetRain
+							break
+						end
 					end
 				end
 

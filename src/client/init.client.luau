@@ -31,6 +31,7 @@ local AudioAndVoiceController = require(script:WaitForChild("AudioAndVoiceContro
 local CalloutWheelUI = require(script:WaitForChild("CalloutWheelUI"))
 local FTUEController = require(script:WaitForChild("FTUEController"))
 local CosmeticShopUI = require(script:WaitForChild("CosmeticShopUI"))
+local DiagnosticsOverlayUI = require(script:WaitForChild("DiagnosticsOverlayUI"))
 
 local UI = Constants.UI
 local localPlayer = Players.LocalPlayer
@@ -135,6 +136,7 @@ local function buildHKNeonHud()
 	CalloutWheelUI.init(gui)
 	FTUEController.init(gui)
 	CosmeticShopUI.init(gui)
+	DiagnosticsOverlayUI.init(gui)
 
 	-- 1. TOP-LEFT: Jade Argon Shift Countdown Signbox (#run-clock)
 	local clockBox = HKNeonTheme.createSignbox(

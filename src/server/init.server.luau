@@ -18,6 +18,7 @@ local RelayAndTandemService = require(script:WaitForChild("RelayAndTandemService
 local GadgetAndPrankService = require(script:WaitForChild("GadgetAndPrankService"))
 local DiurnalAndWeatherService = require(script:WaitForChild("DiurnalAndWeatherService"))
 local MatchManager = require(script:WaitForChild("MatchManager"))
+local LiveOpsConfigService = require(script:WaitForChild("LiveOpsConfigService"))
 
 CollisionGroupService.init()
 LocalizationSetupService.init()
@@ -50,6 +51,7 @@ OrderManager.init(remotesFolder)
 RelayAndTandemService.init(remotesFolder)
 GadgetAndPrankService.init(remotesFolder)
 MatchManager.init(remotesFolder)
+LiveOpsConfigService.init(remotesFolder)
 
 local lastUnstuckAt: { [number]: number } = {}
 
@@ -101,7 +103,7 @@ end)
 
 print(
 	string.format(
-		"[WalledCityExpress Server] Phase 5 Closed Beta Ready (%d Lots, ProfileStore Locks, PolicyService Shop, 30s FTUE, Podium & 10 Badges).",
+		"[WalledCityExpress Server] Phase 6 Global Launch Ready — Gate M6 (%d Lots, 250ms LagComp, LiveOps MessagingService Tuner, ProfileStore Locks & Zero-RNG Shop).",
 		#ZonesConfig.lots
 	)
 )

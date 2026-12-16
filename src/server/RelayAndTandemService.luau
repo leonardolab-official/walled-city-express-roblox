@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared:WaitForChild("Constants"))
 local Types = require(Shared:WaitForChild("Types"))
+local LiveOpsTuningConfig = require(Shared:WaitForChild("LiveOpsTuningConfig"))
 local NavGraphPathfinder = require(Shared:WaitForChild("NavGraphPathfinder"))
 local NavMarkersConfig = require(Shared:WaitForChild("Config"):WaitForChild("NavMarkersConfig"))
 
@@ -27,7 +28,21 @@ type InternalParcel = {
 	apexHeight: number,
 	part: BasePart,
 	statusLabel: TextLabel?,
+	preDropState: ("RELAY_LOB" | "FUMBLE_AIR")?,
+	landedOnGroundAtServer: number,
+	fragileDockedSecs: number,
 }
+
+local function getPlayerPingSecs(player: Player?): number
+	if not player then
+		return 0.0
+	end
+	local rtt = 0.0
+	pcall(function()
+		rtt = player:GetNetworkPing()
+	end)
+	return math.clamp(rtt, 0.0, 0.35)
+end
 
 type TandemPair = {
 	pioneerUserId: number,
@@ -269,6 +284,9 @@ function RelayAndTandemService.spawnFumbledParcel(victim: Player, ord: Types.Act
 		apexHeight = apex,
 		part = crate,
 		statusLabel = lbl,
+		preDropState = "FUMBLE_AIR",
+		landedOnGroundAtServer = 0,
+		fragileDockedSecs = 0,
 	}
 	broadcastParcels()
 end
@@ -344,8 +362,38 @@ local function handleThrowRelayParcel(player: Player, aimDirRaw: unknown)
 		apexHeight = apex,
 		part = crate,
 		statusLabel = lbl,
+		preDropState = "RELAY_LOB",
+		landedOnGroundAtServer = 0,
+		fragileDockedSecs = 0,
 	}
 	broadcastParcels()
+end
+
+-- Task P6.1: Evaluates closest historical arc position across `[nowSrv - rewindSecs, nowSrv]` for 250ms-ping runners
+local function minRewindDistanceToParcel(
+	entry: InternalParcel,
+	myPos: Vector3,
+	nowSrv: number,
+	rewindSecs: number
+): number
+	local dto = entry.dto
+	local best = (dto.currentPos - myPos).Magnitude
+	if rewindSecs <= 0.01 then
+		return best
+	end
+	local dur = math.max(0.1, dto.landsAtServer - dto.spawnedAtServer)
+	for step = 1, 5 do
+		local sampleTime = nowSrv - (rewindSecs * (step / 5.0))
+		if sampleTime >= dto.spawnedAtServer and sampleTime <= dto.landsAtServer + 0.05 then
+			local alpha = math.clamp((sampleTime - dto.spawnedAtServer) / dur, 0, 1)
+			local rewoundPos = evalParabolicPos(dto.originPos, dto.landingPos, entry.apexHeight, alpha)
+			local d = (rewoundPos - myPos).Magnitude
+			if d < best then
+				best = d
+			end
+		end
+	end
+	return best
 end
 
 local function tryAwardParcelToRunner(player: Player, entry: InternalParcel): boolean
@@ -357,10 +405,34 @@ local function tryAwardParcelToRunner(player: Player, entry: InternalParcel): bo
 		return false
 	end
 
-	if dto.state == "FUMBLE_AIR" then
+	-- Task P6.1: +0.30s Post-Landing Lag-Compensation Grace for 200-250ms mobile RTT!
+	-- If the runner pressed Catch `[E]` while the parcel was airborne on their screen, honor the Mid-Air
+	-- Clutch Save / Relay Catch and refund the fragile drop penalty (`+4.0s`)!
+	local effectiveState = dto.state
+	local maxGrace = math.clamp(
+		getPlayerPingSecs(player) + 0.08,
+		0.25,
+		math.max(0.30, LiveOpsTuningConfig.getMaxRewindSecs() + 0.05)
+	)
+	local isLagCompensatedAirCatch = false
+	if
+		dto.state == "GROUND_DROPPED"
+		and entry.preDropState ~= nil
+		and entry.landedOnGroundAtServer > 0
+		and (nowSrv - entry.landedOnGroundAtServer) <= maxGrace
+		and areAlliesForRelay(dto.ownerUserId, player)
+	then
+		effectiveState = entry.preDropState
+		isLagCompensatedAirCatch = true
+	end
+
+	if effectiveState == "FUMBLE_AIR" then
 		-- 0.9s Mid-Air Clutch Fumble Save!
 		if not areAlliesForRelay(dto.ownerUserId, player) then
 			return false
+		end
+		if isLagCompensatedAirCatch and entry.fragileDockedSecs > 0 then
+			ord.remainingSecs = math.min(ord.maxWindowSecs, ord.remainingSecs + entry.fragileDockedSecs)
 		end
 		if player.UserId ~= dto.ownerUserId then
 			ord.relayPasses = math.min(3, ord.relayPasses + 1)
@@ -376,9 +448,12 @@ local function tryAwardParcelToRunner(player: Player, entry: InternalParcel): bo
 			return true
 		end
 		return false
-	elseif dto.state == "RELAY_LOB" then
+	elseif effectiveState == "RELAY_LOB" then
 		if not areAlliesForRelay(dto.ownerUserId, player) then
 			return false
+		end
+		if isLagCompensatedAirCatch and entry.fragileDockedSecs > 0 then
+			ord.remainingSecs = math.min(ord.maxWindowSecs, ord.remainingSecs + entry.fragileDockedSecs)
 		end
 		-- Anti-Hot-Potato: only increment RelayMult when caught by a new unique UserId
 		local isNewContributor = true
@@ -455,21 +530,24 @@ local function handleCatchAirborneParcel(player: Player, parcelIdRaw: unknown)
 		return
 	end
 	local myPos = root.Position
+	local nowSrv = workspace:GetServerTimeNow()
+	local maxRewind = LiveOpsTuningConfig.getMaxRewindSecs()
+	local rewindSecs = math.clamp(getPlayerPingSecs(player) + 0.06, 0.15, maxRewind)
 	local catchRadius = 9.5 + Constants.PARCEL_CATCH_CONE_PADDING_STUDS -- 12.0st ping-tolerant cone
 
 	if typeof(parcelIdRaw) == "string" and activeParcels[parcelIdRaw] then
 		local entry = activeParcels[parcelIdRaw]
-		if (entry.dto.currentPos - myPos).Magnitude <= catchRadius + 2.0 then
+		if minRewindDistanceToParcel(entry, myPos, nowSrv, rewindSecs) <= catchRadius + 2.5 then
 			tryAwardParcelToRunner(player, entry)
 			return
 		end
 	end
 
-	-- Fallback: pick nearest eligible airborne or ground parcel within ping-tolerant catch cone
+	-- Fallback: pick nearest eligible airborne or ground parcel within lag-compensated catch cone
 	local bestEntry: InternalParcel? = nil
-	local bestDist = catchRadius + 2.0
+	local bestDist = catchRadius + 2.5
 	for _, entry in activeParcels do
-		local d = (entry.dto.currentPos - myPos).Magnitude
+		local d = minRewindDistanceToParcel(entry, myPos, nowSrv, rewindSecs)
 		if d <= bestDist then
 			bestDist = d
 			bestEntry = entry
@@ -761,10 +839,13 @@ function RelayAndTandemService.init(remotesFolder: Folder)
 					local alpha = (nowSrv - dto.spawnedAtServer) / dur
 
 					if alpha >= 1.0 then
+						local prevRemaining = dto.order.remainingSecs
 						dto.state = "GROUND_DROPPED"
 						dto.currentPos = dto.landingPos
-						-- Fragile drop penalty (-4s) when an uncaught parcel hits concrete
-						dto.order.remainingSecs = math.max(2.0, dto.order.remainingSecs - 4.0)
+						-- Fragile drop penalty (-4s) when an uncaught parcel hits concrete (refunded if lag-comp saved!)
+						dto.order.remainingSecs = math.max(2.0, prevRemaining - 4.0)
+						entry.landedOnGroundAtServer = nowSrv
+						entry.fragileDockedSecs = math.max(0.0, prevRemaining - dto.order.remainingSecs)
 						entry.part.Position = dto.landingPos
 						if entry.statusLabel then
 							entry.statusLabel.Text = if dto.order.tier == "vip"
@@ -776,14 +857,14 @@ function RelayAndTandemService.init(remotesFolder: Folder)
 						dto.currentPos = evalParabolicPos(dto.originPos, dto.landingPos, entry.apexHeight, alpha)
 						entry.part.Position = dto.currentPos
 
-						-- Friendly Relay Lob Auto-Catch within 6.0 studs during second half of arc!
+						-- Friendly Relay Lob Auto-Catch within 6.5 studs during second half of arc!
 						if dto.state == "RELAY_LOB" and alpha >= 0.35 then
 							for _, cand in Players:GetPlayers() do
 								if cand.UserId ~= dto.ownerUserId and areAlliesForRelay(dto.ownerUserId, cand) then
 									local cRoot = if cand.Character
 										then cand.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 										else nil
-									if cRoot and (cRoot.Position - dto.currentPos).Magnitude <= 6.0 then
+									if cRoot and (cRoot.Position - dto.currentPos).Magnitude <= 6.5 then
 										if tryAwardParcelToRunner(cand, entry) then
 											parcelsDirty = false
 											break
@@ -849,7 +930,7 @@ function RelayAndTandemService.init(remotesFolder: Folder)
 				end
 			end
 
-			-- 3. Heavy Tandem Lifecycle & 14-Stud Elastic Tether Validation (Zero Physics Fling!)
+			-- 3. Heavy Tandem Lifecycle & Ping-Aware 14-Stud Elastic Tether Validation (Zero Physics Fling!)
 			for _, p in Players:GetPlayers() do
 				local hasTandem = OrderManager.hasActiveTandemOrder(p)
 				local pair = tandemByPioneer[p.UserId]
@@ -880,15 +961,18 @@ function RelayAndTandemService.init(remotesFolder: Folder)
 					unlatchTandemPair(pUid)
 				else
 					local dist = (pRoot.Position - aRoot.Position).Magnitude
-					if dist > 14.0 then
+					-- Task P6.1: Add bounded RTT corner-turn jitter cushion (up to +2.1st at 250ms RTT)
+					local combinedPing = math.clamp(getPlayerPingSecs(pioneer) + getPlayerPingSecs(anchor), 0, 0.35)
+					local pingBreakThreshold = 14.0 + combinedPing * 6.0
+					if dist > pingBreakThreshold then
 						pair.overstretchSecs += DT
 						if pair.overstretchSecs >= 1.2 then
 							unlatchTandemPair(pUid)
 						end
 					else
-						pair.overstretchSecs = 0
+						pair.overstretchSecs = math.max(0.0, pair.overstretchSecs - DT * 2.0)
 						-- Auto cadence bonus when moving closely in aligned direction
-						if dist <= 7.5 then
+						if dist <= 7.8 then
 							local v1 = pRoot.AssemblyLinearVelocity
 							local v2 = aRoot.AssemblyLinearVelocity
 							if v1.Magnitude > 10 and v2.Magnitude > 10 and v1.Unit:Dot(v2.Unit) > 0.70 then

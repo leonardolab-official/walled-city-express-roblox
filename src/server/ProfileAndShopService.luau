@@ -178,6 +178,7 @@ end
 local function applyPlayerCosmeticAttributes(player: Player, data: StoredProfile)
 	player:SetAttribute("MetaCoins", data.metaCoins)
 	player:SetAttribute("LifetimeDeliveries", data.lifetimeDeliveries)
+	player:SetAttribute("OwnsPartyHostPass", data.ownsPartyHostPass)
 	player:SetAttribute("EquippedOutfit", data.equippedByCategory["Outfit"])
 	player:SetAttribute("EquippedUmbrella", data.equippedByCategory["Umbrella"])
 	player:SetAttribute("EquippedBellSFX", data.equippedByCategory["BellSFX"])

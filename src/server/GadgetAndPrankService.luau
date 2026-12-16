@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared:WaitForChild("Constants"))
 local Types = require(Shared:WaitForChild("Types"))
+local LiveOpsTuningConfig = require(Shared:WaitForChild("LiveOpsTuningConfig"))
 local NavMarkersConfig = require(Shared:WaitForChild("Config"):WaitForChild("NavMarkersConfig"))
 
 local CollisionGroupService = require(script.Parent:WaitForChild("CollisionGroupService"))
@@ -186,6 +187,7 @@ local function buildVendingMenuForPlayer(player: Player): { Types.VendingItemSpe
 	local mode = getCurrentMode()
 	local slotIds = if mode == "CoOpKaiTakRush" then COOP_VENDING_SLOTS else PVP_VENDING_SLOTS
 	local discountMult = if hasUnderdogVendingDiscount(player) then 0.80 else 1.0
+	local liveOpsPriceMult = LiveOpsTuningConfig.getVendingPriceMult()
 	local menu: { Types.VendingItemSpecDTO } = {}
 
 	for idx, gid in slotIds do
@@ -195,7 +197,7 @@ local function buildVendingMenuForPlayer(player: Player): { Types.VendingItemSpe
 			gadgetId = gid,
 			titleZh = meta.titleZh,
 			titleEn = meta.titleEn,
-			price = math.max(10, math.round(meta.price * discountMult)),
+			price = math.clamp(math.round(meta.price * liveOpsPriceMult * discountMult), 10, 95),
 			isCoOpSafe = meta.isCoOpSafe,
 		})
 	end
@@ -771,6 +773,27 @@ function GadgetAndPrankService.init(remotesFolder: Folder)
 			syncVendingMenuRemote:FireClient(p, buildVendingMenuForPlayer(p))
 		end)
 	end
+
+	ReplicatedStorage:GetAttributeChangedSignal("LiveOps_VendingPriceMult"):Connect(function()
+		GadgetAndPrankService.broadcastVendingMenus()
+	end)
+
+	Players.PlayerRemoving:Connect(function(player: Player)
+		local uid = player.UserId
+		local kept: { ActiveHazard } = {}
+		for _, h in activeHazards do
+			if h.ownerUserId == uid and h.kind ~= "SHUTTER" then
+				if h.part then
+					h.part:Destroy()
+				end
+			else
+				h.hitVictims[uid] = nil
+				table.insert(kept, h)
+			end
+		end
+		activeHazards = kept
+		task.defer(GadgetAndPrankService.broadcastVendingMenus)
+	end)
 
 	-- 10 Hz Simulation Loop: Supply Crate Pickups, Soap Puddle Hits, Crooked Sign Aura & Cooldowns
 	task.spawn(function()
