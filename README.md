@@ -71,16 +71,19 @@ rokit install   # Installs Rojo 7.4.4, Selene 0.27.1, StyLua 2.0.2
 | [`docs/MASTER_PLAN.md`](./docs/MASTER_PLAN.md) | Complete `v1.5` Master Game Design, *City of Darkness* 3D Spec, HK Neon UI Spec & 16-Week PM Build Plan + `docs/assets/*.jpg` concept art. |
 | [`default.project.json`](./default.project.json) | Rojo 7 project mapping `src/shared`, `src/server`, and `src/client`. |
 | [`places/WalledCity_Greybox.rbxlx`](./places/WalledCity_Greybox.rbxlx) | Turnkey 289-Lot Roblox Studio place file (`806` static parts, Kwong Ming neon signs & mirror puddles, `Future` `ShadowSoftness = 0.18`, `StreamingTargetRadius = 1024`). |
-| [`src/shared/`](./src/shared) | `--!strict` Luau `Constants`, `Types`, `LiveOpsTuningConfig` (`10` clamped `LiveOps_*` attributes), `CosmeticCatalogConfig`, `NavGraphPathfinder` (`< 0.2 ms` binary `buffer` 3D A*), and auto-generated compliant `Config/*.luau` modules. |
+| [`src/shared/`](./src/shared) | `--!strict` Luau `Constants`, `Types`, `RemoteSanitizer` (`NaN`/`±Inf`/zero-vector/control-char exploit guards), `LiveOpsTuningConfig` (`10` clamped `LiveOps_*` attributes), `CosmeticCatalogConfig`, `NavGraphPathfinder` (`< 0.2 ms` bounds-clamped binary `buffer` 3D A*), and auto-generated compliant `Config/*.luau` modules. |
 | [`src/server/`](./src/server) | `LiveOpsConfigService` (`MessagingService` cross-server tuner, `ServerHealth_HeartbeatP95Ms` & Private Party Host controls), `ProfileAndShopService`, `LocalizationSetupService`, `MatchManager`, `DiurnalAndWeatherService`, `OrderManager`, `GadgetAndPrankService`, `RelayAndTandemService`, `AICourierController`, & `CollisionGroupService`. |
 | [`src/client/`](./src/client) | `DiagnosticsOverlayUI` (`[F3]` Ping/RAM/P95 & Party Host HUD), `FTUEController` (30s Amber Guide Ribbon), `CosmeticShopUI` (`[B]` 3D `ViewportFrame` stall), `MatchModalsUI` (20s Rooftop Podium + 5 Superlative Plaques + Tri-Tube Shift Ledger), `HKNeonTheme`, `WorldSectorAndShopController`, `AtmosphereController`, `BulkCrowdAndTrafficController`, `AudioAndVoiceController`, `CalloutWheelUI` (`[V]`), `ShowdownAndDibsUI`, `GadgetAndVendingUI`, `RelayAndTandemUI`, `PromptArbiter`, `ArchitecturalRadar`, `GuidanceController`, `FutureLightPooler`, `SmartAlleyCam`. |
 | [`data/compliant/`](./data/compliant) | Sanitized standalone JSON data snapshot + `Localization_EN_ZH_JA.csv` (`211` trilingual `EN`/`ZH`/`JA` rows hydrated into `LocalizationService`). |
-| [`tools/`](./tools) | `export_roblox_data.py`, `build_navgraph.py`, `build_studio_greybox.py`, `blender_build_city_layout.py`, `blender_vertical_slice_setup.py`, `blender_modular_kits_and_props.py`, `blender_export_sectors.py`, `blender_sync_clearances_and_bake.py`, `verify_alpha_world_streaming.py`, `verify_phase5_beta_gate.py`, `verify_phase6_launch_gate.py`. |
+| [`tools/`](./tools) | `verify_luau_syntax_and_exceptions.py`, `export_roblox_data.py`, `build_navgraph.py`, `build_studio_greybox.py`, `blender_build_city_layout.py`, `blender_vertical_slice_setup.py`, `blender_modular_kits_and_props.py`, `blender_export_sectors.py`, `blender_sync_clearances_and_bake.py`, `verify_alpha_world_streaming.py`, `verify_phase5_beta_gate.py`, `verify_phase6_launch_gate.py`. |
+| [`tests/`](./tests) | [`test_full_regression_suite.py`](./tests/test_full_regression_suite.py) — `37`-test `pytest` static syntax, exception-fuzzing, `WCNV` binary CSR bounds, and Gates `M0–M6` regression suite. |
 
 ---
 
-## Re-Running All Pipeline, Compliance & Launch Gate Checks (`M0–M6`) Locally
+## Re-Running All Audit, Exception & Regression Tests (`M0–M6`) Locally
 ```bash
+python3 tools/verify_luau_syntax_and_exceptions.py
+pytest -v
 python3 tools/export_roblox_data.py --from-compliant --check
 python3 tools/build_navgraph.py --verify-only
 python3 tools/build_studio_greybox.py --verify-only

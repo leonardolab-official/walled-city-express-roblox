@@ -30,12 +30,21 @@ function SmartAlleyCam.init()
 	local rayParams = RaycastParams.new()
 	rayParams.RespectCanCollide = true
 	rayParams.IgnoreWater = true
-	local shell = workspace:FindFirstChild("CollisionShell")
-	if shell then
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	local function bindCollisionShell(shell: Instance)
 		rayParams.FilterType = Enum.RaycastFilterType.Include
 		rayParams.FilterDescendantsInstances = { shell }
+	end
+	local existingShell = workspace:FindFirstChild("CollisionShell")
+	if existingShell then
+		bindCollisionShell(existingShell)
 	else
-		rayParams.FilterType = Enum.RaycastFilterType.Exclude
+		task.spawn(function()
+			local streamedShell = workspace:WaitForChild("CollisionShell", 15)
+			if streamedShell then
+				bindCollisionShell(streamedShell)
+			end
+		end)
 	end
 
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")

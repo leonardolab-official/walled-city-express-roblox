@@ -19,9 +19,11 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared:WaitForChild("Constants"))
 local Types = require(Shared:WaitForChild("Types"))
+local RemoteSanitizer = require(Shared:WaitForChild("RemoteSanitizer"))
 local CosmeticCatalogConfig = require(Shared:WaitForChild("CosmeticCatalogConfig"))
 
 local ProfileAndShopService = {}
+local lastFpsReportAt: { [number]: number } = {}
 
 type StoredProfile = {
 	schemaVersion: number,
@@ -657,9 +659,17 @@ function ProfileAndShopService.init(remotesFolder: Folder)
 	promptGamepassRemote.OnServerEvent:Connect(handlePromptEthicalGamepass)
 
 	reportFpsBucketRemote.OnServerEvent:Connect(function(player: Player, fpsRaw: unknown, isMobileRaw: unknown)
-		local fps = math.clamp(tonumber(fpsRaw) or 60, 1, 240)
+		local now = os.clock()
+		if now - (lastFpsReportAt[player.UserId] or 0) < 5.0 then
+			return
+		end
+		local fps = RemoteSanitizer.toFiniteNumber(fpsRaw, 1, 240)
+		if not fps then
+			return
+		end
+		lastFpsReportAt[player.UserId] = now
 		local isMobile = isMobileRaw == true
-		ProfileAndShopService.logFunnelEvent(player, "Client_FPSBucket_Mobile", fps, {
+		ProfileAndShopService.logFunnelEvent(player, "Client_FPSBucket_Mobile", math.round(fps), {
 			isMobile = isMobile,
 		})
 	end)
@@ -720,6 +730,7 @@ function ProfileAndShopService.init(remotesFolder: Folder)
 
 	Players.PlayerRemoving:Connect(function(player: Player)
 		local uid = player.UserId
+		lastFpsReportAt[uid] = nil
 		saveAndMaybeUnlockProfile(uid, true)
 		sessions[uid] = nil
 	end)

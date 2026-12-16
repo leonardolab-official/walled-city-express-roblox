@@ -1,8 +1,8 @@
-name: Walled City Express Roblox CI (Gates M0-M6 Global Release)
+name: Walled City Express Roblox CI (Gates M0-M6 + Luau Compiler + Rojo + Pytest)
 
 on:
   push:
-    branches: [main, "phase-*", "feat/*"]
+    branches: [main, "phase-*", "feat/*", "fix/*"]
   pull_request:
     branches: [main]
 
@@ -13,28 +13,60 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.12
+      - name: Set up Python 3.12 & pytest
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Verify Roblox 11-Item Compliance & Zero PII Lint
+      - name: Install pytest
+        run: python3 -m pip install --quiet pytest
+
+      - name: Static Luau Lexer, Block/Backtick Syntax, Require-Graph & Exception Guard Audit
+        run: python3 tools/verify_luau_syntax_and_exceptions.py
+
+      - name: Compile All 44 Luau Modules with Official Roblox Luau Compiler (v0.750)
+        run: |
+          set -euo pipefail
+          curl -fsSL https://github.com/luau-lang/luau/releases/download/0.750/luau-ubuntu.zip -o /tmp/luau-ubuntu.zip
+          unzip -oq /tmp/luau-ubuntu.zip -d /tmp/luau-bin
+          chmod +x /tmp/luau-bin/luau-compile
+          count=0
+          while IFS= read -r -d '' file; do
+            /tmp/luau-bin/luau-compile --binary "$file" > /dev/null
+            count=$((count + 1))
+          done < <(find src -name '*.luau' -print0)
+          echo "Official luau-compile succeeded on $count .luau files with 0 syntax/compile errors."
+          test "$count" -ge 44
+
+      - name: Build Rojo Project into Roblox Studio .rbxlx (Rojo v7.7.1)
+        run: |
+          set -euo pipefail
+          curl -fsSL https://github.com/rojo-rbx/rojo/releases/download/v7.7.1/rojo-7.7.1-linux-x86_64.zip -o /tmp/rojo.zip
+          unzip -oq /tmp/rojo.zip -d /tmp/rojo-bin
+          chmod +x /tmp/rojo-bin/rojo
+          /tmp/rojo-bin/rojo build default.project.json -o /tmp/WalledCityExpress_Scripts.rbxlx
+          python3 -c 'import xml.etree.ElementTree as ET; r = ET.parse("/tmp/WalledCityExpress_Scripts.rbxlx").getroot(); assert r.tag == "roblox"; print("Rojo .rbxlx build verified (" + str(len(list(r.iter()))) + " XML nodes).")'
+
+      - name: Verify Roblox 11-Item Compliance & Zero PII Lint (Gate M0)
         run: python3 tools/export_roblox_data.py --from-compliant --check
 
-      - name: Verify 3D Pre-Baked A* NavGraph 100% Reachability
+      - name: Verify 3D Pre-Baked A* NavGraph 100% Reachability (Gate M0)
         run: python3 tools/build_navgraph.py --verify-only
 
-      - name: Validate Studio 289-Lot Greybox .rbxlx XML Integrity
+      - name: Validate Studio 289-Lot Greybox .rbxlx XML Integrity (Gate M1)
         run: python3 tools/build_studio_greybox.py --verify-only
 
-      - name: Audit 289-Lot R15 Clearances & 12-Sector Super-Mesh Budget (< 1,200 Parts)
+      - name: Audit 289-Lot R15 Clearances & 12-Sector Super-Mesh Budget (< 1,200 Parts) (Gate M3)
         run: python3 tools/blender_sync_clearances_and_bake.py --verify-only
 
-      - name: Verify Phase 4 Alpha Streaming Config & < 400 MB Mobile RAM Budget
+      - name: Verify Phase 4 Alpha Streaming Config & < 400 MB Mobile RAM Budget (Gate M4)
         run: python3 tools/verify_alpha_world_streaming.py --verify-only
 
-      - name: Verify Phase 5 Closed Beta (Zero-RNG Shop, Session Locks, Podium, 10 Badges & 211 EN/ZH/JA Rows)
+      - name: Verify Phase 5 Closed Beta (Zero-RNG Shop, Session Locks, Podium, 10 Badges & 211 EN/ZH/JA Rows) (Gate M5)
         run: python3 tools/verify_phase5_beta_gate.py
 
       - name: Verify Phase 6 Launch Gate M6 (250ms Ping/2% Loss Stress QA, 30m Soak & Live-Ops Tuner)
         run: python3 tools/verify_phase6_launch_gate.py
+
+      - name: Run Full 37-Test Pytest Exception-Fuzzing & Regression Suite
+        run: pytest -v

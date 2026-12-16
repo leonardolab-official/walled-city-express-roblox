@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared:WaitForChild("Constants"))
 local Types = require(Shared:WaitForChild("Types"))
+local RemoteSanitizer = require(Shared:WaitForChild("RemoteSanitizer"))
 local LiveOpsTuningConfig = require(Shared:WaitForChild("LiveOpsTuningConfig"))
 local NavGraphPathfinder = require(Shared:WaitForChild("NavGraphPathfinder"))
 local NavMarkersConfig = require(Shared:WaitForChild("Config"):WaitForChild("NavMarkersConfig"))
@@ -25,6 +26,7 @@ local RelayAndTandemService = {}
 
 type InternalParcel = {
 	dto: Types.AirborneOrDroppedParcelDTO,
+	ownerTeamName: string?,
 	apexHeight: number,
 	part: BasePart,
 	statusLabel: TextLabel?,
@@ -69,6 +71,7 @@ local nextParcelSeq = 0
 local parcelsFolder: Folder
 local shellRayParams = RaycastParams.new()
 shellRayParams.FilterType = Enum.RaycastFilterType.Include
+shellRayParams.RespectCanCollide = true
 
 local syncAirborneRemote: RemoteEvent
 local throwRelayRemote: RemoteEvent
@@ -86,7 +89,7 @@ local function getCurrentMode(): Types.MatchMode
 	return "TurfScrambleFFA"
 end
 
-local function areAlliesForRelay(ownerUserId: number, candidate: Player): boolean
+local function areAlliesForRelay(ownerUserId: number, candidate: Player, ownerTeamName: string?): boolean
 	if candidate.UserId == ownerUserId then
 		return true
 	end
@@ -100,10 +103,13 @@ local function areAlliesForRelay(ownerUserId: number, candidate: Player): boolea
 	if ownerPlayer and ownerPlayer.Team ~= nil and ownerPlayer.Team == candidate.Team then
 		return true
 	end
+	if not ownerPlayer and ownerTeamName ~= nil and candidate.Team ~= nil and candidate.Team.Name == ownerTeamName then
+		return true
+	end
 	return false
 end
 
-local function isSameTeamOrOwner(ownerUserId: number, candidate: Player): boolean
+local function isSameTeamOrOwner(ownerUserId: number, candidate: Player, ownerTeamName: string?): boolean
 	if candidate.UserId == ownerUserId then
 		return true
 	end
@@ -113,7 +119,10 @@ local function isSameTeamOrOwner(ownerUserId: number, candidate: Player): boolea
 	end
 	if mode == "SyndicateRelay4v4" then
 		local ownerPlayer = Players:GetPlayerByUserId(ownerUserId)
-		return ownerPlayer ~= nil and ownerPlayer.Team ~= nil and ownerPlayer.Team == candidate.Team
+		if ownerPlayer ~= nil then
+			return ownerPlayer.Team ~= nil and ownerPlayer.Team == candidate.Team
+		end
+		return ownerTeamName ~= nil and candidate.Team ~= nil and candidate.Team.Name == ownerTeamName
 	end
 	return false
 end
@@ -281,6 +290,7 @@ function RelayAndTandemService.spawnFumbledParcel(victim: Player, ord: Types.Act
 	local crate, lbl = buildParcelVisual(dto)
 	activeParcels[pid] = {
 		dto = dto,
+		ownerTeamName = if victim.Team then victim.Team.Name else nil,
 		apexHeight = apex,
 		part = crate,
 		statusLabel = lbl,
@@ -289,6 +299,69 @@ function RelayAndTandemService.spawnFumbledParcel(victim: Player, ord: Types.Act
 		fragileDockedSecs = 0,
 	}
 	broadcastParcels()
+end
+
+-- Section 7.4 Mid-Carry Disconnect Drop:
+--   - Dropped `★` VIP orders fall onto the street (`1.5s` steal rule)
+--   - In 4v4 / Co-Op, non-tandem team orders also drop onto the street so teammates can scoop them
+--   - Standard FFA orders return to the district pool (handled by OrderManager.replenishWorldSlips)
+function RelayAndTandemService.handleDisconnectedPlayerOrders(
+	leavingPlayer: Player,
+	carriedOrders: { Types.ActiveOrderDTO },
+	dropPos: Vector3,
+	teamName: string?
+)
+	local mode = getCurrentMode()
+	local isTeamMode = (mode == "SyndicateRelay4v4" or mode == "CoOpKaiTakRush")
+	local nowSrv = workspace:GetServerTimeNow()
+	local spawnedAny = false
+
+	for idx, ord in carriedOrders do
+		local shouldDropToStreet = (ord.tier == "vip") or (isTeamMode and ord.isTandem ~= true)
+		if shouldDropToStreet then
+			local offsetAngle = (idx - 1) * 2.1
+			local offsetVec = Vector3.new(math.cos(offsetAngle) * 1.8, 0, math.sin(offsetAngle) * 1.8)
+			local safeGround = computeSafeLandingPoint(dropPos + Vector3.new(0, 2.2, 0), dropPos + offsetVec, 1.0)
+
+			nextParcelSeq += 1
+			local pid = string.format("PCL_%04d", nextParcelSeq)
+			local dto: Types.AirborneOrDroppedParcelDTO = {
+				parcelId = pid,
+				order = ord,
+				ownerUserId = leavingPlayer.UserId,
+				ownerName = leavingPlayer.DisplayName,
+				state = "GROUND_DROPPED",
+				originPos = safeGround,
+				landingPos = safeGround,
+				currentPos = safeGround,
+				spawnedAtServer = nowSrv,
+				landsAtServer = nowSrv,
+				vipStealableAtServer = nowSrv + Constants.VIP_FUMBLE_STEAL_GRACE_SECS,
+			}
+
+			local crate, lbl = buildParcelVisual(dto)
+			if lbl then
+				lbl.Text = if ord.tier == "vip"
+					then `★1.5秒後可搶 · {ord.titleZh}`
+					else `📦隊友執返 [E] · {ord.titleZh}`
+			end
+			activeParcels[pid] = {
+				dto = dto,
+				ownerTeamName = teamName,
+				apexHeight = 0,
+				part = crate,
+				statusLabel = lbl,
+				preDropState = nil,
+				landedOnGroundAtServer = nowSrv,
+				fragileDockedSecs = 0,
+			}
+			spawnedAny = true
+		end
+	end
+
+	if spawnedAny then
+		broadcastParcels()
+	end
 end
 
 local function handleThrowRelayParcel(player: Player, aimDirRaw: unknown)
@@ -320,15 +393,13 @@ local function handleThrowRelayParcel(player: Player, aimDirRaw: unknown)
 	end
 	lastThrowAt[player.UserId] = now
 
-	local dir = root.CFrame.LookVector
-	if typeof(aimDirRaw) == "Vector3" and aimDirRaw.Magnitude > 0.05 then
-		dir = aimDirRaw.Unit
-	end
+	local dir = RemoteSanitizer.toSafeUnitVector3(aimDirRaw, root.CFrame.LookVector)
 	local flatDir = Vector3.new(dir.X, math.clamp(dir.Y, -0.25, 0.45), dir.Z)
-	if flatDir.Magnitude < 0.05 then
+	local flatMag = flatDir.Magnitude
+	if flatMag ~= flatMag or flatMag < 0.05 then
 		flatDir = Vector3.zAxis
 	else
-		flatDir = flatDir.Unit
+		flatDir = flatDir / flatMag
 	end
 
 	local origin = root.Position + Vector3.new(0, 2.8, 0)
@@ -359,6 +430,7 @@ local function handleThrowRelayParcel(player: Player, aimDirRaw: unknown)
 	local crate, lbl = buildParcelVisual(dto)
 	activeParcels[pid] = {
 		dto = dto,
+		ownerTeamName = if player.Team then player.Team.Name else nil,
 		apexHeight = apex,
 		part = crate,
 		statusLabel = lbl,
@@ -420,7 +492,7 @@ local function tryAwardParcelToRunner(player: Player, entry: InternalParcel): bo
 		and entry.preDropState ~= nil
 		and entry.landedOnGroundAtServer > 0
 		and (nowSrv - entry.landedOnGroundAtServer) <= maxGrace
-		and areAlliesForRelay(dto.ownerUserId, player)
+		and areAlliesForRelay(dto.ownerUserId, player, entry.ownerTeamName)
 	then
 		effectiveState = entry.preDropState
 		isLagCompensatedAirCatch = true
@@ -428,7 +500,7 @@ local function tryAwardParcelToRunner(player: Player, entry: InternalParcel): bo
 
 	if effectiveState == "FUMBLE_AIR" then
 		-- 0.9s Mid-Air Clutch Fumble Save!
-		if not areAlliesForRelay(dto.ownerUserId, player) then
+		if not areAlliesForRelay(dto.ownerUserId, player, entry.ownerTeamName) then
 			return false
 		end
 		if isLagCompensatedAirCatch and entry.fragileDockedSecs > 0 then
@@ -449,7 +521,7 @@ local function tryAwardParcelToRunner(player: Player, entry: InternalParcel): bo
 		end
 		return false
 	elseif effectiveState == "RELAY_LOB" then
-		if not areAlliesForRelay(dto.ownerUserId, player) then
+		if not areAlliesForRelay(dto.ownerUserId, player, entry.ownerTeamName) then
 			return false
 		end
 		if isLagCompensatedAirCatch and entry.fragileDockedSecs > 0 then
@@ -483,7 +555,7 @@ local function tryAwardParcelToRunner(player: Player, entry: InternalParcel): bo
 		-- GROUND_DROPPED:
 		--   - Standard Green/Yellow/Red parcels can only be scooped by owner or same-team ally
 		--   - `★` Golden VIP parcels become publicly stealable by ANY rival > 1.5s after landing!
-		local isOwnerOrTeam = isSameTeamOrOwner(dto.ownerUserId, player)
+		local isOwnerOrTeam = isSameTeamOrOwner(dto.ownerUserId, player, entry.ownerTeamName)
 		local canVipSteal = (ord.tier == "vip")
 			and (not isOwnerOrTeam)
 			and (nowSrv >= dto.vipStealableAtServer)
@@ -535,8 +607,9 @@ local function handleCatchAirborneParcel(player: Player, parcelIdRaw: unknown)
 	local rewindSecs = math.clamp(getPlayerPingSecs(player) + 0.06, 0.15, maxRewind)
 	local catchRadius = 9.5 + Constants.PARCEL_CATCH_CONE_PADDING_STUDS -- 12.0st ping-tolerant cone
 
-	if typeof(parcelIdRaw) == "string" and activeParcels[parcelIdRaw] then
-		local entry = activeParcels[parcelIdRaw]
+	local parcelId = RemoteSanitizer.toBoundedString(parcelIdRaw, 48)
+	if parcelId and activeParcels[parcelId] then
+		local entry = activeParcels[parcelId]
 		if minRewindDistanceToParcel(entry, myPos, nowSrv, rewindSecs) <= catchRadius + 2.5 then
 			tryAwardParcelToRunner(player, entry)
 			return
@@ -559,7 +632,8 @@ local function handleCatchAirborneParcel(player: Player, parcelIdRaw: unknown)
 end
 
 local function handleUseWallBoost(player: Player, boostIdRaw: unknown)
-	if typeof(boostIdRaw) ~= "string" or player:GetAttribute("IsSpectator") == true then
+	local boostId = RemoteSanitizer.toBoundedString(boostIdRaw, 48)
+	if not boostId or player:GetAttribute("IsSpectator") == true then
 		return
 	end
 	local now = os.clock()
@@ -575,7 +649,7 @@ local function handleUseWallBoost(player: Player, boostIdRaw: unknown)
 	end
 
 	for _, wb in (NavMarkersConfig.wallBoosts :: { any }) do
-		if wb.boostId == boostIdRaw then
+		if wb.boostId == boostId then
 			local groundAnchor = Vector3.new(wb.xSt, 3.0, wb.zSt)
 			if (Vector3.new(root.Position.X, 3.0, root.Position.Z) - groundAnchor).Magnitude <= 14.0 then
 				lastWallBoostAt[player.UserId] = now
@@ -649,8 +723,12 @@ local function handleJoinTandem(anchor: Player, pioneerUidRaw: unknown)
 	end
 
 	local targetPioneer: Player? = nil
-	if typeof(pioneerUidRaw) == "number" then
-		targetPioneer = Players:GetPlayerByUserId(pioneerUidRaw)
+	if pioneerUidRaw ~= nil then
+		local validUid = RemoteSanitizer.toFiniteIntInRange(pioneerUidRaw, 1, 1e12)
+		if not validUid then
+			return
+		end
+		targetPioneer = Players:GetPlayerByUserId(validUid)
 	else
 		local bestD = 13.0
 		for _, p in Players:GetPlayers() do
@@ -748,9 +826,18 @@ function RelayAndTandemService.init(remotesFolder: Folder)
 	parcelsFolder.Name = "AirborneAndDroppedParcels"
 	parcelsFolder.Parent = workspace
 
+	OrderManager.setDisconnectDropHook(RelayAndTandemService.handleDisconnectedPlayerOrders)
+
 	local shell = workspace:FindFirstChild("CollisionShell")
 	if shell then
 		shellRayParams.FilterDescendantsInstances = { shell }
+	else
+		task.spawn(function()
+			local streamedShell = workspace:WaitForChild("CollisionShell", 15)
+			if streamedShell then
+				shellRayParams.FilterDescendantsInstances = { streamedShell }
+			end
+		end)
 	end
 
 	local function makeRemote(name: string): RemoteEvent
@@ -860,7 +947,7 @@ function RelayAndTandemService.init(remotesFolder: Folder)
 						-- Friendly Relay Lob Auto-Catch within 6.5 studs during second half of arc!
 						if dto.state == "RELAY_LOB" and alpha >= 0.35 then
 							for _, cand in Players:GetPlayers() do
-								if cand.UserId ~= dto.ownerUserId and areAlliesForRelay(dto.ownerUserId, cand) then
+								if cand.UserId ~= dto.ownerUserId and areAlliesForRelay(dto.ownerUserId, cand, entry.ownerTeamName) then
 									local cRoot = if cand.Character
 										then cand.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 										else nil

@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared:WaitForChild("Types"))
+local RemoteSanitizer = require(Shared:WaitForChild("RemoteSanitizer"))
 local DeliveryConfig = require(Shared:WaitForChild("Config"):WaitForChild("DeliveryConfig"))
 
 local DiurnalAndWeatherService = {}
@@ -188,10 +189,10 @@ function DiurnalAndWeatherService.getCalloutCatalog(): { CalloutEntry }
 end
 
 local function handleSendQuickCallout(player: Player, calloutIdRaw: unknown)
-	if typeof(calloutIdRaw) ~= "number" then
+	local idx = RemoteSanitizer.toFiniteIntInRange(calloutIdRaw, 1, #CALLOUT_CATALOG)
+	if not idx then
 		return
 	end
-	local idx = math.floor(calloutIdRaw)
 	local spec = CALLOUT_CATALOG[idx]
 	if not spec then
 		return

@@ -128,7 +128,7 @@ local function spawn32SafeCitizens(folder: Folder)
 	for i = 1, 12 do
 		local span = perimeterSpans[((i - 1) % #perimeterSpans) + 1]
 		local meta = SAFE_CITIZEN_LABELS[((i - 1) % #SAFE_CITIZEN_LABELS) + 1]
-		local part = buildCitizenPart(`Citizen_{i:02d}_{meta.alias}`, meta.titleZh, meta.shirtHex, false, folder)
+		local part = buildCitizenPart(string.format("Citizen_%02d_%s", i, meta.alias), meta.titleZh, meta.shirtHex, false, folder)
 		table.insert(citizens, {
 			part = part,
 			posA = span[1],
@@ -154,7 +154,7 @@ local function spawn32SafeCitizens(folder: Folder)
 			posB = Vector3.new(m.x1 * S, 2.5, m.at * S)
 		end
 		local meta = SAFE_CITIZEN_LABELS[((idx - 1) % #SAFE_CITIZEN_LABELS) + 1]
-		local part = buildCitizenPart(`Citizen_{idx:02d}_{meta.alias}`, meta.titleZh, meta.shirtHex, false, folder)
+		local part = buildCitizenPart(string.format("Citizen_%02d_%s", idx, meta.alias), meta.titleZh, meta.shirtHex, false, folder)
 		table.insert(citizens, {
 			part = part,
 			posA = posA,
@@ -172,7 +172,7 @@ local function spawn32SafeCitizens(folder: Folder)
 		local rf = roofs[((i * 5 - 1) % math.max(1, #roofs)) + 1]
 		local center = if rf then Vector3.new(rf.xSt, rf.ySt + 1.9, rf.zSt) else Vector3.new(200, 102, 150)
 		local meta = KID_LABELS[((i - 1) % #KID_LABELS) + 1]
-		local part = buildCitizenPart(`Citizen_{idx:02d}_{meta.alias}`, meta.titleZh, meta.shirtHex, true, folder)
+		local part = buildCitizenPart(string.format("Citizen_%02d_%s", idx, meta.alias), meta.titleZh, meta.shirtHex, true, folder)
 		table.insert(citizens, {
 			part = part,
 			posA = center + Vector3.new(-6.0, 0, -4.0),

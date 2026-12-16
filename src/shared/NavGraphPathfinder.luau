@@ -16,8 +16,16 @@ local edgesBaseOffset: number = HEADER_BYTES + (nodeCount * NODE_STRIDE) + 4
 
 local NavGraphPathfinder = {}
 
+local function clampNodeId(nodeId: number): number
+	if nodeId ~= nodeId then
+		return 1
+	end
+	return math.clamp(math.floor(nodeId), 1, math.max(1, nodeCount))
+end
+
 local function getNodeOffset(nodeId: number): number
-	return HEADER_BYTES + ((nodeId - 1) * NODE_STRIDE)
+	local safeId = clampNodeId(nodeId)
+	return HEADER_BYTES + ((safeId - 1) * NODE_STRIDE)
 end
 
 function NavGraphPathfinder.getNodePosition(nodeId: number): Vector3
@@ -34,14 +42,18 @@ function NavGraphPathfinder.getNodeLayerAndKind(nodeId: number): (number, number
 end
 
 local function getNodeEdgeRange(nodeId: number): (number, number)
-	local off = getNodeOffset(nodeId)
+	local safeId = clampNodeId(nodeId)
+	local off = getNodeOffset(safeId)
 	local firstIdx = buffer.readu32(buf, off + 8)
-	local nextOff = (nodeId < nodeCount) and (getNodeOffset(nodeId + 1) + 8) or (HEADER_BYTES + nodeCount * NODE_STRIDE)
+	local nextOff = (safeId < nodeCount) and (getNodeOffset(safeId + 1) + 8) or (HEADER_BYTES + nodeCount * NODE_STRIDE)
 	local endIdx = buffer.readu32(buf, nextOff)
 	return firstIdx, endIdx
 end
 
 function NavGraphPathfinder.findNearestNode(worldPos: Vector3): number
+	if worldPos.X ~= worldPos.X or worldPos.Y ~= worldPos.Y or worldPos.Z ~= worldPos.Z then
+		return 1
+	end
 	local bestId = 1
 	local bestDistSq = math.huge
 	for i = 1, nodeCount do
@@ -118,7 +130,8 @@ function NavGraphPathfinder.findPath(
 
 	if startNode == goalNode then
 		local dir = (goalPos - startPos)
-		local unitDir = if dir.Magnitude > 0.01 then dir.Unit else Vector3.zAxis
+		local flatDir = Vector3.new(dir.X, 0, dir.Z)
+		local unitDir = if flatDir.Magnitude > 0.01 then flatDir.Unit else Vector3.zAxis
 		return {
 			reachable = true,
 			totalCostStuds = dir.Magnitude,
@@ -180,7 +193,7 @@ function NavGraphPathfinder.findPath(
 				local flags = buffer.readu8(buf, eOff + 4)
 				if canBoost or bit32.band(flags, EDGE_WALL_BOOST_ONLY) == 0 then
 					local neighbor = buffer.readu16(buf, eOff)
-					if not closed[neighbor] then
+					if neighbor >= 1 and neighbor <= nodeCount and not closed[neighbor] then
 						local edgeCost = buffer.readu16(buf, eOff + 2) * 0.25
 						local tentativeG = curG + edgeCost
 						if tentativeG < gScore[neighbor] then
@@ -197,11 +210,12 @@ function NavGraphPathfinder.findPath(
 	end
 
 	local fallbackDelta = goalPos - startPos
+	local fallbackFlat = Vector3.new(fallbackDelta.X, 0, fallbackDelta.Z)
 	return {
 		reachable = false,
 		totalCostStuds = math.huge,
 		waypoints = {},
-		nextDirection = if fallbackDelta.Magnitude > 0.01 then fallbackDelta.Unit else Vector3.zAxis,
+		nextDirection = if fallbackFlat.Magnitude > 0.01 then fallbackFlat.Unit else Vector3.zAxis,
 		targetElevationDelta = goalPos.Y - startPos.Y,
 	}
 end

@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Constants = require(Shared:WaitForChild("Constants"))
 local Types = require(Shared:WaitForChild("Types"))
+local RemoteSanitizer = require(Shared:WaitForChild("RemoteSanitizer"))
 local LiveOpsTuningConfig = require(Shared:WaitForChild("LiveOpsTuningConfig"))
 local NavMarkersConfig = require(Shared:WaitForChild("Config"):WaitForChild("NavMarkersConfig"))
 
@@ -306,7 +307,7 @@ local function handleBuyVendingGadget(player: Player, slotNumRaw: unknown)
 	if ReplicatedStorage:GetAttribute("MatchPhase") ~= "ACTIVE_SHIFT" then
 		return
 	end
-	if player:GetAttribute("IsSpectator") == true or typeof(slotNumRaw) ~= "number" then
+	if player:GetAttribute("IsSpectator") == true or not RemoteSanitizer.isFiniteNumber(slotNumRaw, 100) then
 		return
 	end
 	if player:GetAttribute("HeldGadget") ~= nil then
@@ -331,7 +332,10 @@ local function handleBuyVendingGadget(player: Player, slotNumRaw: unknown)
 	end
 
 	local menu = buildVendingMenuForPlayer(player)
-	local slotIdx = math.clamp(math.floor(slotNumRaw), 1, #menu)
+	local slotIdx = RemoteSanitizer.toFiniteIntInRange(slotNumRaw, 1, #menu)
+	if not slotIdx then
+		return
+	end
 	local spec = menu[slotIdx]
 	if not spec then
 		return
@@ -415,15 +419,17 @@ local function handleUseGadget(player: Player)
 	local nowSrv = workspace:GetServerTimeNow()
 	local isRearAnchor = player:GetAttribute("TandemRole") == "REAR_ANCHOR"
 	local deployDir = if isRearAnchor then -root.CFrame.LookVector else root.CFrame.LookVector
+	local flatDeploy = RemoteSanitizer.toSafeHorizontalUnit(deployDir, Vector3.zAxis)
 
 	if meta.id == "BambooSawhorse" then
 		player:SetAttribute("ShiftTricksterHits", (tonumber(player:GetAttribute("ShiftTricksterHits")) or 0) + 1)
-		local placePos = root.Position + Vector3.new(deployDir.X, 0, deployDir.Z) * 4.5
+		local placePos = root.Position + flatDeploy * 4.5
 		if isInsideNoBuildZone(placePos) then
 			-- Nudge slightly outside 5-stud door/counter exclusion zone instead of eating gadget
-			placePos += Vector3.new(deployDir.X, 0, deployDir.Z) * 3.8
+			placePos += flatDeploy * 3.8
 		end
-		local cf = CFrame.lookAt(Vector3.new(placePos.X, root.Position.Y - 0.3, placePos.Z), placePos + deployDir)
+		local sawhorseCenter = Vector3.new(placePos.X, root.Position.Y - 0.3, placePos.Z)
+		local cf = CFrame.lookAt(sawhorseCenter, sawhorseCenter + flatDeploy)
 		spawnHazardPart(
 			player,
 			"SAWHORSE",
@@ -436,8 +442,8 @@ local function handleUseGadget(player: Player)
 		)
 	elseif meta.id == "SoapyMopBucket" then
 		player:SetAttribute("ShiftTricksterHits", (tonumber(player:GetAttribute("ShiftTricksterHits")) or 0) + 1)
-		local dropDir = if isRearAnchor then deployDir else -root.CFrame.LookVector
-		local puddlePos = root.Position + Vector3.new(dropDir.X, 0, dropDir.Z) * 3.8
+		local dropDir = if isRearAnchor then flatDeploy else -flatDeploy
+		local puddlePos = root.Position + dropDir * 3.8
 		local cf = CFrame.new(puddlePos.X, root.Position.Y - 2.6, puddlePos.Z)
 		spawnHazardPart(
 			player,
@@ -455,7 +461,8 @@ local function handleUseGadget(player: Player)
 				local oRoot = if other.Character then other.Character:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
 				if oRoot then
 					local delta = oRoot.Position - root.Position
-					if delta.Magnitude <= 24.0 and delta.Unit:Dot(deployDir.Unit) >= -0.15 then
+					local mag = delta.Magnitude
+					if mag < 0.05 or (mag <= 24.0 and (delta / mag):Dot(flatDeploy) >= -0.15) then
 						applyNavScrambleToVictim(other)
 						player:SetAttribute(
 							"ShiftTricksterHits",
@@ -494,11 +501,12 @@ local function handleTriggerSabotage(player: Player, sabotageIdRaw: unknown)
 	if getCurrentMode() == "CoOpKaiTakRush" or player:GetAttribute("IsSpectator") == true then
 		return
 	end
-	if typeof(sabotageIdRaw) ~= "string" then
+	local sabotageId = RemoteSanitizer.toBoundedString(sabotageIdRaw, 48)
+	if not sabotageId then
 		return
 	end
 
-	local st = sabotageStates[sabotageIdRaw]
+	local st = sabotageStates[sabotageId]
 	if not st then
 		return
 	end
@@ -572,7 +580,7 @@ local function handleTriggerSabotage(player: Player, sabotageIdRaw: unknown)
 		end
 	end
 
-	local vis = sabotageVisuals[sabotageIdRaw]
+	local vis = sabotageVisuals[sabotageId]
 	if vis then
 		vis.Color = Constants.UI.IronDivider
 	end

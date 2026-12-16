@@ -406,7 +406,20 @@ function PromptArbiter.init(parentGui: ScreenGui)
 		end
 	end
 
+	local function isPromptGameplayActive(): boolean
+		if tostring(ReplicatedStorage:GetAttribute("MatchPhase") or "ACTIVE_SHIFT") ~= "ACTIVE_SHIFT" then
+			return false
+		end
+		if Players.LocalPlayer:GetAttribute("IsSpectator") == true then
+			return false
+		end
+		return true
+	end
+
 	local function beginTrigger()
+		if not isPromptGameplayActive() then
+			return
+		end
 		local act = currentAction
 		if not act then
 			return
@@ -460,6 +473,14 @@ function PromptArbiter.init(parentGui: ScreenGui)
 	local lastTargetKey = ""
 
 	RunService.RenderStepped:Connect(function(dt: number)
+		if not isPromptGameplayActive() then
+			promptBox.Visible = false
+			currentAction = nil
+			lastTargetKey = ""
+			isHoldingKey = false
+			holdElapsed = 0
+			return
+		end
 		local char = localPlayer.Character
 		local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
 		if not root then
