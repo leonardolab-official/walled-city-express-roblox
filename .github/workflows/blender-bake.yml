@@ -19,10 +19,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install Official Headless Blender 4.x & Pillow
+      - name: Install Official Headless Blender 4.0.2, NumPy & Pillow
         run: |
           sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq blender python3-pil
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq blender python3-numpy python3-pil
           blender --version
 
       - name: Run Full 4-Stage Blender 4.x Asset Pipeline
