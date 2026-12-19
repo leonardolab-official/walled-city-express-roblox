@@ -4,7 +4,7 @@ Walled City Express (城寨快遞) — Roblox Adaptation
 
 HOW TO RUN IN BLENDER 4.x:
   1. Run `tools/blender_build_city_layout.py` and `tools/blender_vertical_slice_setup.py`.
-  2. Run `tools/blender_modular_kits_and_props.py` (optional `-- --export-props` to export FBX props).
+  2. Run `tools/blender_modular_kits_and_props.py` (optional `-- --bake-trims --export-props`).
 
 Completes Phase 2A 3D Asset Library:
   - Remaining 6 `NG_CityOfDarkness_PBR` Trim Sheets (`TRIM_09`..`TRIM_14`, 14 total < 120 MB budget).
@@ -19,7 +19,6 @@ Completes Phase 2A 3D Asset Library:
 from __future__ import annotations
 
 import json
-import math
 import pathlib
 import sys
 
@@ -33,13 +32,14 @@ except ImportError:
 
 STUD_PER_METER = 3.5
 
-REMAINING_SIX_TRIM_SPECS: list[tuple[str, tuple[float, float, float, float], float, float, float]] = [
-    ("TRIM_09_QingMasonryGranite", (0.42, 0.41, 0.40, 1.0), 0.66, 0.86, 0.00),
-    ("TRIM_10_LacqueredTempleWoodGold", (0.51, 0.15, 0.13, 1.0), 0.24, 0.48, 0.72),
-    ("TRIM_11_CanvasAwningStripes", (0.20, 0.31, 0.26, 1.0), 0.62, 0.84, 0.00),
-    ("TRIM_12_KCBVehicleLiveries", (0.76, 0.22, 0.18, 1.0), 0.32, 0.56, 0.00),
-    ("TRIM_13_ParcelCardboardWicker", (0.62, 0.48, 0.33, 1.0), 0.58, 0.84, 0.00),
-    ("TRIM_14_VendingSabotageMetal", (0.68, 0.24, 0.20, 1.0), 0.36, 0.68, 0.85),
+REMAINING_SIX_TRIM_SPECS: list[tuple[str, tuple[float, float, float, float], float, float, float, float, float]] = [
+    # (Name, BaseMineralTintRGBA, RoughMin, RoughMax, Metallic, GridScale, BumpStrength)
+    ("TRIM_09_QingMasonryGranite", (0.42, 0.41, 0.40, 1.0), 0.66, 0.86, 0.00, 6.0, 0.35),
+    ("TRIM_10_LacqueredTempleWoodGold", (0.55, 0.17, 0.14, 1.0), 0.24, 0.48, 0.72, 8.0, 0.18),
+    ("TRIM_11_CanvasAwningStripes", (0.20, 0.34, 0.28, 1.0), 0.62, 0.84, 0.00, 9.0, 0.16),
+    ("TRIM_12_KCBVehicleLiveries", (0.76, 0.22, 0.18, 1.0), 0.32, 0.56, 0.00, 5.0, 0.15),
+    ("TRIM_13_ParcelCardboardWicker", (0.62, 0.48, 0.33, 1.0), 0.58, 0.84, 0.00, 16.0, 0.25),
+    ("TRIM_14_VendingSabotageMetal", (0.68, 0.24, 0.20, 1.0), 0.36, 0.68, 0.85, 6.0, 0.22),
 ]
 
 
@@ -53,13 +53,32 @@ def get_or_create_collection(name: str, parent: bpy.types.Collection | None = No
     return col
 
 
+def _apply_local_box_uvs(bm: bmesh.types.BMesh, tile_m: float = 1.5) -> None:
+    bm.verts.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+    bm.normal_update()
+    uv_layer = bm.loops.layers.uv.verify()
+    inv = 1.0 / max(tile_m, 0.05)
+    for face in bm.faces:
+        nx, ny, nz = abs(face.normal.x), abs(face.normal.y), abs(face.normal.z)
+        for loop in face.loops:
+            vx, vy, vz = loop.vert.co.x, loop.vert.co.y, loop.vert.co.z
+            if nx >= ny and nx >= nz:
+                u, v = vy * inv, vz * inv
+            elif ny >= nz:
+                u, v = vx * inv, vz * inv
+            else:
+                u, v = vx * inv, vy * inv
+            loop[uv_layer].uv = (u, v)
+
+
 def ensure_remaining_trims_and_rim_mat() -> tuple[dict[str, bpy.types.Material], bpy.types.Material]:
     ng = bpy.data.node_groups.get("NG_CityOfDarkness_PBR")
     if ng is None:
         raise RuntimeError("NG_CityOfDarkness_PBR missing — run tools/blender_build_city_layout.py first.")
 
     mats: dict[str, bpy.types.Material] = {}
-    for name, rgba, r_min, r_max, metallic in REMAINING_SIX_TRIM_SPECS:
+    for name, rgba, r_min, r_max, metallic, grid_scale, bump_str in REMAINING_SIX_TRIM_SPECS:
         mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
         mat.use_nodes = True
         nt = mat.node_tree
@@ -70,6 +89,12 @@ def ensure_remaining_trims_and_rim_mat() -> tuple[dict[str, bpy.types.Material],
         n_grp.inputs["Nib Line Opacity"].default_value = 0.62
         n_grp.inputs["Humid Roughness Min"].default_value = r_min
         n_grp.inputs["Humid Roughness Max"].default_value = r_max
+        if "Metallic" in n_grp.inputs:
+            n_grp.inputs["Metallic"].default_value = metallic
+        if "Tile Grid Scale" in n_grp.inputs:
+            n_grp.inputs["Tile Grid Scale"].default_value = grid_scale
+        if "Bump Strength" in n_grp.inputs:
+            n_grp.inputs["Bump Strength"].default_value = bump_str
         n_out = nt.nodes.new("ShaderNodeOutputMaterial")
         n_out.location = (300, 0)
         nt.links.new(n_grp.outputs["BSDF"], n_out.inputs["Surface"])
@@ -106,11 +131,12 @@ def add_box_prefab(
 
     mesh = bpy.data.meshes.new(f"{name}_Mesh")
     bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.create_cube(bm, size=1.0, calc_uvs=True)
     for v in bm.verts:
         v.co.x *= dims[0]
         v.co.y *= dims[1]
         v.co.z = (v.co.z + 0.5) * dims[2]
+    _apply_local_box_uvs(bm, tile_m=1.5)
     bm.to_mesh(mesh)
     bm.free()
 
@@ -206,11 +232,14 @@ def export_props_fbx(out_dir: pathlib.Path) -> int:
     exported = 0
     for col_name in ["ModularKits_Library", "Landmarks_And_KCB_Fleet", "DeliveryParcels_22"]:
         col = bpy.data.collections.get(col_name)
-        if not col:
+        if not col or len(col.objects) == 0:
             continue
-        bpy.ops.object.select_all(action="DESELECT")
+        bpy.context.view_layer.update()
+        for _o in bpy.context.view_layer.objects:
+            _o.select_set(False)
         for o in col.objects:
             o.select_set(True)
+        bpy.context.view_layer.objects.active = col.objects[0]
         fbx_p = out_dir / f"{col_name}.fbx"
         bpy.ops.export_scene.fbx(
             filepath=str(fbx_p),
@@ -218,10 +247,11 @@ def export_props_fbx(out_dir: pathlib.Path) -> int:
             global_scale=0.01 * STUD_PER_METER,
             apply_unit_scale=True,
             apply_scale_options="FBX_SCALE_ALL",
-            axis_forward="-Y",
-            axis_up="Z",
+            axis_forward="-Z",
+            axis_up="Y",
             object_types={"MESH"},
             use_mesh_modifiers=True,
+            mesh_smooth_type="FACE",
         )
         exported += len(col.objects)
     return exported
@@ -235,6 +265,15 @@ if __name__ == "__main__":
         f"[blender_modular_kits_and_props] Complete -> +6 Trim Sheets (14 Total), "
         f"ModularKits={n_kits}, Fleet/747={n_fleet}, Micro-Rimmed Parcels={n_parcels}."
     )
-    if "--" in sys.argv and "--export-props" in sys.argv[sys.argv.index("--") + 1 :]:
+    extra = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    if "--bake-trims" in extra:
+        sys.path.insert(0, str(repo_root / "tools"))
+        import blender_vertical_slice_setup  # type: ignore
+
+        blender_vertical_slice_setup.bake_trim_sheets_preview(repo_root / "bakes_1024", list(trims.values()))
+    if "--export-props" in extra:
         total_exp = export_props_fbx(repo_root / "blender_exports" / "props")
         print(f"[blender_modular_kits_and_props] Exported {total_exp} prop meshes to blender_exports/props/")
+    if bpy.data.filepath:
+        bpy.ops.wm.save_mainfile(compress=True)
+        print(f"[blender_modular_kits_and_props] Updated {bpy.data.filepath}")

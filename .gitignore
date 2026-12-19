@@ -4,10 +4,9 @@
 build.rbxl
 sourcemap.json
 
-# Blender backup & intermediate bakes
+# Blender backup & intermediate scratch bakes (deliverables in places/, bakes_1024/ & blender_exports/ are tracked)
 *.blend1
 *.blend2
-blender_exports/
 bakes_tmp/
 
 # Python & OS caches

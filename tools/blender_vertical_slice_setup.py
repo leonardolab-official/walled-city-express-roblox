@@ -1,5 +1,5 @@
 """
-Tasks P1.1 & P1.2 — Blender 4.x Kwong Ming St Vertical Slice & 8 Core Trim-Sheet Cycles Baker
+Tasks P1.1 & P1.2 — Blender 4.x Kwong Ming St Vertical Slice & Trim-Sheet Cycles Baker
 Walled City Express (城寨快遞) — Roblox Adaptation
 
 HOW TO RUN IN BLENDER 4.x:
@@ -13,8 +13,8 @@ Automates Phase 1A Look-Dev:
   - Isolates the **Kwong Ming St x Tung Tau Tsuen Rd + Bridged Rooftop** Vertical Slice
     (`125m <= X <= 154m`, `0m <= Y <= 68m`) for focused modeling and 60 FPS mobile export testing.
   - Places `+0.014 m` (`+0.05 stud`) `MAT_SootMirrorPuddle_003` (`Roughness = 0.03`) puddle planes.
-  - Optional `--bake-trims` CLI flag bakes `2048x2048` Cycles maps and downsamples to `1024x1024`
-    lossless `.png` (`_Color.png`, `_Roughness.png`, `_Normal.png`) for Roblox `SurfaceAppearance`.
+  - Optional `--bake-trims` CLI flag bakes Cycles `1024x1024` lossless `.png` maps
+    (`_Color_1024.png`, `_Roughness_1024.png`, `_Normal_1024.png`) for Roblox `SurfaceAppearance`.
 """
 
 from __future__ import annotations
@@ -30,16 +30,16 @@ except ImportError:
     print("NOTE: Run this script inside Blender 4.x (`import bpy`).")
     sys.exit(0)
 
-EIGHT_CORE_TRIM_SPECS: list[tuple[str, tuple[float, float, float, float], float, float, float]] = [
-    # (Name, BaseMineralTintRGBA, RoughMin, RoughMax, Metallic)
-    ("TRIM_01_WeatheredPlasterSoot", (0.56, 0.53, 0.48, 1.0), 0.52, 0.84, 0.00),
-    ("TRIM_02_MosaicTileShopfront", (0.44, 0.52, 0.50, 1.0), 0.38, 0.62, 0.00),
-    ("TRIM_03_RustedIronCagesShutters", (0.30, 0.25, 0.23, 1.0), 0.46, 0.78, 0.85),
-    ("TRIM_04_WetAlleyConcreteDrain", (0.34, 0.33, 0.31, 1.0), 0.38, 0.74, 0.00),
-    ("TRIM_05_CorrugatedZincRooftop", (0.39, 0.38, 0.36, 1.0), 0.44, 0.76, 0.85),
-    ("TRIM_06_TimberPlankBamboo", (0.46, 0.36, 0.25, 1.0), 0.58, 0.84, 0.00),
-    ("TRIM_07_SplicedPipesConduits", (0.35, 0.37, 0.39, 1.0), 0.40, 0.68, 0.85),
-    ("TRIM_08_CompliantHandbillCollage", (0.72, 0.67, 0.58, 1.0), 0.64, 0.84, 0.00),
+EIGHT_CORE_TRIM_SPECS: list[tuple[str, tuple[float, float, float, float], float, float, float, float, float]] = [
+    # (Name, BaseMineralTintRGBA, RoughMin, RoughMax, Metallic, GridScale, BumpStrength)
+    ("TRIM_01_WeatheredPlasterSoot", (0.56, 0.53, 0.48, 1.0), 0.52, 0.84, 0.00, 3.5, 0.24),
+    ("TRIM_02_MosaicTileShopfront", (0.44, 0.52, 0.50, 1.0), 0.38, 0.62, 0.00, 24.0, 0.30),
+    ("TRIM_03_RustedIronCagesShutters", (0.36, 0.30, 0.27, 1.0), 0.46, 0.78, 0.85, 14.0, 0.34),
+    ("TRIM_04_WetAlleyConcreteDrain", (0.34, 0.33, 0.31, 1.0), 0.38, 0.74, 0.00, 4.5, 0.26),
+    ("TRIM_05_CorrugatedZincRooftop", (0.45, 0.44, 0.42, 1.0), 0.44, 0.76, 0.85, 18.0, 0.32),
+    ("TRIM_06_TimberPlankBamboo", (0.46, 0.36, 0.25, 1.0), 0.58, 0.84, 0.00, 10.0, 0.26),
+    ("TRIM_07_SplicedPipesConduits", (0.42, 0.44, 0.46, 1.0), 0.40, 0.68, 0.85, 12.0, 0.28),
+    ("TRIM_08_CompliantHandbillCollage", (0.72, 0.67, 0.58, 1.0), 0.64, 0.84, 0.00, 7.0, 0.16),
 ]
 
 
@@ -49,7 +49,7 @@ def ensure_eight_trim_materials() -> list[bpy.types.Material]:
         raise RuntimeError("NG_CityOfDarkness_PBR missing — run tools/blender_build_city_layout.py first.")
 
     created: list[bpy.types.Material] = []
-    for name, rgba, r_min, r_max, metallic in EIGHT_CORE_TRIM_SPECS:
+    for name, rgba, r_min, r_max, metallic, grid_scale, bump_str in EIGHT_CORE_TRIM_SPECS:
         mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
         mat.use_nodes = True
         nt = mat.node_tree
@@ -61,13 +61,18 @@ def ensure_eight_trim_materials() -> list[bpy.types.Material]:
         n_grp.inputs["Nib Line Opacity"].default_value = 0.62
         n_grp.inputs["Humid Roughness Min"].default_value = r_min
         n_grp.inputs["Humid Roughness Max"].default_value = r_max
+        if "Metallic" in n_grp.inputs:
+            n_grp.inputs["Metallic"].default_value = metallic
+        if "Tile Grid Scale" in n_grp.inputs:
+            n_grp.inputs["Tile Grid Scale"].default_value = grid_scale
+        if "Bump Strength" in n_grp.inputs:
+            n_grp.inputs["Bump Strength"].default_value = bump_str
         n_grp.location = (0, 0)
 
         n_out = nt.nodes.new("ShaderNodeOutputMaterial")
         n_out.location = (300, 0)
         nt.links.new(n_grp.outputs["BSDF"], n_out.inputs["Surface"])
 
-        # Tag custom property for binary metalness export verification
         mat["kwc_metallic"] = metallic
         created.append(mat)
 
@@ -105,7 +110,7 @@ def setup_kwong_ming_vertical_slice() -> int:
             continue
         mesh = bpy.data.meshes.new(f"{pname}_Mesh")
         bm = bmesh.new()
-        bmesh.ops.create_grid(bm, x_segments=2, y_segments=2, size=0.5)
+        bmesh.ops.create_grid(bm, x_segments=2, y_segments=2, size=0.5, calc_uvs=True)
         for v in bm.verts:
             v.co.x *= pw
             v.co.y *= pd
@@ -120,23 +125,70 @@ def setup_kwong_ming_vertical_slice() -> int:
     return slice_count
 
 
-def bake_trim_sheets_preview(out_dir: pathlib.Path, trims: list[bpy.types.Material]) -> None:
-    """Bakes 2048px Cycles Albedo & Roughness maps per trim sheet and scales to 1024px PNG."""
+def _create_isolated_uv_bake_plane() -> bpy.types.Object:
+    """Creates an isolated [0..1]^2 UV-unwrapped plane at Z=-50m without relying on viewport context."""
+    mesh = bpy.data.meshes.new("__KWC_BakePlane_Mesh")
+    bm = bmesh.new()
+    v0 = bm.verts.new((-1.0, -1.0, 0.0))
+    v1 = bm.verts.new((1.0, -1.0, 0.0))
+    v2 = bm.verts.new((1.0, 1.0, 0.0))
+    v3 = bm.verts.new((-1.0, 1.0, 0.0))
+    face = bm.faces.new((v0, v1, v2, v3))
+    bm.normal_update()
+    uv_layer = bm.loops.layers.uv.verify()
+    uvs = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
+    for loop, uv in zip(face.loops, uvs):
+        loop[uv_layer].uv = uv
+    bm.to_mesh(mesh)
+    bm.free()
+
+    plane = bpy.data.objects.new("__KWC_BakePlane", mesh)
+    plane.location = Vector((0.0, 0.0, -50.0))
+    bpy.context.scene.collection.objects.link(plane)
+    return plane
+
+
+def bake_trim_sheets_preview(
+    out_dir: pathlib.Path,
+    trims: list[bpy.types.Material],
+    bake_res: int = 1024,
+    samples: int = 6,
+) -> int:
+    """Bakes Cycles Color, Roughness & Normal 1024x1024 PNG maps per trim sheet for Roblox SurfaceAppearance."""
     out_dir.mkdir(parents=True, exist_ok=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
-    scene.cycles.samples = 32
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = samples
+    scene.render.bake.margin = 4
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.compression = 90
 
-    bpy.ops.mesh.primitive_plane_add(size=2.0, location=(0, 0, -50.0))
-    bake_plane = bpy.context.active_object
+    bake_plane = _create_isolated_uv_bake_plane()
+    bpy.context.view_layer.update()
+    for _o in bpy.context.view_layer.objects:
+        _o.select_set(False)
+    bake_plane.select_set(True)
+    bpy.context.view_layer.objects.active = bake_plane
 
+    baked_files = 0
     for mat in trims:
         bake_plane.data.materials.clear()
         bake_plane.data.materials.append(mat)
         nt = mat.node_tree
+        grp_node = next((n for n in nt.nodes if n.type == "GROUP"), None)
+        saved_metallic = (
+            float(grp_node.inputs["Metallic"].default_value)
+            if grp_node is not None and "Metallic" in grp_node.inputs
+            else 0.0
+        )
 
         for bake_type, suffix in [("DIFFUSE", "Color"), ("ROUGHNESS", "Roughness"), ("NORMAL", "Normal")]:
-            img = bpy.data.images.new(f"{mat.name}_{suffix}", width=2048, height=2048, alpha=False)
+            # Prevent Cycles from attenuating metallic BaseColor by (1 - Metallic) during Albedo bake
+            if grp_node is not None and "Metallic" in grp_node.inputs:
+                grp_node.inputs["Metallic"].default_value = 0.0 if bake_type == "DIFFUSE" else saved_metallic
+
+            img = bpy.data.images.new(f"{mat.name}_{suffix}", width=bake_res, height=bake_res, alpha=False)
             if suffix != "Color":
                 img.colorspace_settings.name = "Non-Color"
 
@@ -153,16 +205,26 @@ def bake_trim_sheets_preview(out_dir: pathlib.Path, trims: list[bpy.types.Materi
                 scene.render.bake.use_pass_color = True
 
             bpy.ops.object.bake(type=bake_type)
-            img.scale(1024, 1024)
+            if bake_res != 1024:
+                img.scale(1024, 1024)
             img.filepath_raw = str(out_dir / f"{mat.name}_{suffix}_1024.png")
             img.file_format = "PNG"
             img.save()
+            baked_files += 1
 
             nt.nodes.remove(tex_node)
             bpy.data.images.remove(img)
 
+        if grp_node is not None and "Metallic" in grp_node.inputs:
+            grp_node.inputs["Metallic"].default_value = saved_metallic
+
+    plane_mesh = bake_plane.data
     bpy.data.objects.remove(bake_plane, do_unlink=True)
-    print(f"[blender_vertical_slice_setup] Baked {len(trims)} trim sheets (1024px PNG) to {out_dir}")
+    if plane_mesh and plane_mesh.users == 0:
+        bpy.data.meshes.remove(plane_mesh)
+
+    print(f"[blender_vertical_slice_setup] Baked {len(trims)} trim sheets ({baked_files} 1024px PNGs) to {out_dir}")
+    return baked_files
 
 
 if __name__ == "__main__":
@@ -173,5 +235,9 @@ if __name__ == "__main__":
         f"[blender_vertical_slice_setup] Created {len(trims)} core trim materials and isolated "
         f"{count} lots + 4 mirror puddles in `VerticalSlice_KwongMing`."
     )
-    if "--" in sys.argv and "--bake-trims" in sys.argv[sys.argv.index("--") + 1 :]:
+    extra = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    if "--bake-trims" in extra:
         bake_trim_sheets_preview(repo_root / "bakes_1024", trims)
+    if bpy.data.filepath:
+        bpy.ops.wm.save_mainfile(compress=True)
+        print(f"[blender_vertical_slice_setup] Updated {bpy.data.filepath}")
