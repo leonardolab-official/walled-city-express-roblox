@@ -126,29 +126,16 @@ def setup_kwong_ming_vertical_slice() -> int:
 
 
 def _create_isolated_uv_bake_plane() -> bpy.types.Object:
-    """Creates an isolated [0..1]^2 UV-unwrapped plane at Z=-50m without relying on viewport context."""
-    mesh = bpy.data.meshes.new("__KWC_BakePlane_Mesh")
-    bm = bmesh.new()
-    v0 = bm.verts.new((-1.0, -1.0, 0.0))
-    v1 = bm.verts.new((1.0, -1.0, 0.0))
-    v2 = bm.verts.new((1.0, 1.0, 0.0))
-    v3 = bm.verts.new((-1.0, 1.0, 0.0))
-    face = bm.faces.new((v0, v1, v2, v3))
-    bm.normal_update()
-    uv_layer = bm.loops.layers.uv.verify()
-    uvs = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
-    for loop, uv in zip(face.loops, uvs):
-        loop[uv_layer].uv = uv
-    bm.to_mesh(mesh)
-    bm.free()
+    """Creates an isolated [0..1]^2 UV-unwrapped plane at Z=-50m via standard primitive_plane_add."""
+    bpy.ops.mesh.primitive_plane_add(size=2.0, enter_editmode=False, calc_uvs=True, location=(0.0, 0.0, -50.0))
+    plane = bpy.context.active_object
+    plane.name = "__KWC_BakePlane"
+    mesh = plane.data
     if mesh.uv_layers:
         mesh.uv_layers.active_index = 0
         mesh.uv_layers[0].active = True
         mesh.uv_layers[0].active_render = True
-
-    plane = bpy.data.objects.new("__KWC_BakePlane", mesh)
-    plane.location = Vector((0.0, 0.0, -50.0))
-    bpy.context.scene.collection.objects.link(plane)
+    mesh.update()
     return plane
 
 
@@ -164,6 +151,7 @@ def bake_trim_sheets_preview(
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
     scene.cycles.samples = samples
+    scene.cycles.use_denoising = False
     scene.render.bake.margin = 4
     scene.render.bake.use_clear = True
     scene.render.bake.use_selected_to_active = False
@@ -183,9 +171,10 @@ def bake_trim_sheets_preview(
     bpy.context.view_layer.objects.active = bake_plane
 
     baked_files = 0
-    for mat in trims:
+    for mat_idx, mat in enumerate(trims):
         bake_plane.data.materials.clear()
         bake_plane.data.materials.append(mat)
+        bake_plane.data.update()
         nt = mat.node_tree
         grp_node = next((n for n in nt.nodes if n.type == "GROUP"), None)
         out_node = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
@@ -223,7 +212,25 @@ def bake_trim_sheets_preview(
             tex_node.select = True
             nt.nodes.active = tex_node
 
-            bpy.ops.object.bake(type=bake_type)
+            scene.cycles.bake_type = bake_type
+            bpy.context.view_layer.update()
+            ret = bpy.ops.object.bake(type=bake_type)
+
+            # Fail-fast sanity check on very first map so misconfigured Cycles/UV states abort immediately
+            if mat_idx == 0 and suffix == "Color":
+                sample_px = [img.pixels[i] for i in range(0, min(len(img.pixels), 65536), 64)]
+                pmin, pmax = min(sample_px), max(sample_px)
+                if pmax - pmin < 1e-4:
+                    uvs_dbg = [tuple(round(c, 2) for c in d.uv) for d in bake_plane.data.uv_layers[0].data]
+                    sel_dbg = [o.name for o in bpy.context.selected_objects]
+                    grp_outs = [o.name for o in grp_node.outputs]
+                    raise RuntimeError(
+                        f"First bake {mat.name}_{suffix} produced flat pixels [{pmin:.4f}..{pmax:.4f}]! "
+                        f"ret={ret} active={bpy.context.active_object.name if bpy.context.active_object else None} "
+                        f"sel={sel_dbg} uvs={uvs_dbg} grp_outs={grp_outs} "
+                        f"engine={scene.render.engine} hide_render={bake_plane.hide_render}"
+                    )
+
             if bake_res != 1024:
                 img.scale(1024, 1024)
             img.filepath_raw = str(out_dir / f"{mat.name}_{suffix}_1024.png")
