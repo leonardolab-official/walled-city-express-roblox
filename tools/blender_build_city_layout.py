@@ -141,7 +141,7 @@ def build_city_of_darkness_node_group() -> bpy.types.NodeTree:
         s_grid = ng.interface.new_socket(name="Tile Grid Scale", in_out="INPUT", socket_type="NodeSocketFloat")
         s_grid.default_value = 8.0
         s_bump = ng.interface.new_socket(name="Bump Strength", in_out="INPUT", socket_type="NodeSocketFloat")
-        s_bump.default_value = 0.26
+        s_bump.default_value = 0.72
         ng.interface.new_socket(name="BSDF", in_out="OUTPUT", socket_type="NodeSocketShader")
 
     nodes = ng.nodes

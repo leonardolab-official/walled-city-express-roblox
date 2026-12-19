@@ -6,6 +6,9 @@ on:
     branches:
       - "feat/blender-*"
 
+permissions:
+  contents: write
+
 jobs:
   blender-headless-bake:
     if: "!contains(github.event.head_commit.message, '[assets-baked]')"
@@ -13,6 +16,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install Official Headless Blender 4.x & Pillow
         run: |
@@ -40,11 +45,13 @@ jobs:
           for p in bakes:
               with Image.open(p) as im:
                   assert im.size == (1024, 1024), f"{p.name} wrong size {im.size}"
-                  extrema = im.getextrema()
-                  # Ensure procedural shader + bump actually baked non-flat variance
+                  # Store Roughness maps as native 8-bit grayscale (L) and Color/Normal as RGB
+                  out_im = im.convert("L") if "_Roughness_" in p.name else im.convert("RGB")
+                  extrema = out_im.getextrema()
                   spans = [hi - lo for (lo, hi) in (extrema if isinstance(extrema[0], tuple) else [extrema])]
+                  print(f"  {p.name:48s} mode={out_im.mode} span={spans}")
                   assert max(spans) >= 4, f"{p.name} baked flat ({extrema})!"
-                  im.save(p, format="PNG", optimize=True, compress_level=9)
+                  out_im.save(p, format="PNG", optimize=True, compress_level=9)
 
           world_fbxs = sorted((root / "blender_exports").glob("*.fbx"))
           prop_fbxs = sorted((root / "blender_exports" / "props").glob("*.fbx"))
@@ -61,6 +68,19 @@ jobs:
           print("Verified 1 .blend + 42 1024x1024 non-flat PNGs + 18 binary FBXs + manifest!")
           PY
           du -sh places/WalledCity_Blockout.blend bakes_1024 blender_exports
+
+      - name: Commit Baked Deliverables to Feature Branch
+        if: startsWith(github.ref, 'refs/heads/feat/blender-')
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add places/WalledCity_Blockout.blend bakes_1024/ blender_exports/
+          if git diff --cached --quiet; then
+            echo "No asset changes to commit."
+          else
+            git commit -m "chore(blender): commit Cycles-baked Layout .blend, 42 Trim PNGs, Kits & 12-Sector FBX [assets-baked]"
+            git push origin HEAD
+          fi
 
       - name: Upload Generated Blender 4.x Deliverables Artifact
         uses: actions/upload-artifact@v4

@@ -32,14 +32,14 @@ except ImportError:
 
 EIGHT_CORE_TRIM_SPECS: list[tuple[str, tuple[float, float, float, float], float, float, float, float, float]] = [
     # (Name, BaseMineralTintRGBA, RoughMin, RoughMax, Metallic, GridScale, BumpStrength)
-    ("TRIM_01_WeatheredPlasterSoot", (0.56, 0.53, 0.48, 1.0), 0.52, 0.84, 0.00, 3.5, 0.24),
-    ("TRIM_02_MosaicTileShopfront", (0.44, 0.52, 0.50, 1.0), 0.38, 0.62, 0.00, 24.0, 0.30),
-    ("TRIM_03_RustedIronCagesShutters", (0.36, 0.30, 0.27, 1.0), 0.46, 0.78, 0.85, 14.0, 0.34),
-    ("TRIM_04_WetAlleyConcreteDrain", (0.34, 0.33, 0.31, 1.0), 0.38, 0.74, 0.00, 4.5, 0.26),
-    ("TRIM_05_CorrugatedZincRooftop", (0.45, 0.44, 0.42, 1.0), 0.44, 0.76, 0.85, 18.0, 0.32),
-    ("TRIM_06_TimberPlankBamboo", (0.46, 0.36, 0.25, 1.0), 0.58, 0.84, 0.00, 10.0, 0.26),
-    ("TRIM_07_SplicedPipesConduits", (0.42, 0.44, 0.46, 1.0), 0.40, 0.68, 0.85, 12.0, 0.28),
-    ("TRIM_08_CompliantHandbillCollage", (0.72, 0.67, 0.58, 1.0), 0.64, 0.84, 0.00, 7.0, 0.16),
+    ("TRIM_01_WeatheredPlasterSoot", (0.56, 0.53, 0.48, 1.0), 0.52, 0.84, 0.00, 3.5, 0.72),
+    ("TRIM_02_MosaicTileShopfront", (0.44, 0.52, 0.50, 1.0), 0.38, 0.62, 0.00, 24.0, 0.85),
+    ("TRIM_03_RustedIronCagesShutters", (0.36, 0.30, 0.27, 1.0), 0.46, 0.78, 0.85, 14.0, 0.92),
+    ("TRIM_04_WetAlleyConcreteDrain", (0.34, 0.33, 0.31, 1.0), 0.38, 0.74, 0.00, 4.5, 0.78),
+    ("TRIM_05_CorrugatedZincRooftop", (0.45, 0.44, 0.42, 1.0), 0.44, 0.76, 0.85, 18.0, 0.88),
+    ("TRIM_06_TimberPlankBamboo", (0.46, 0.36, 0.25, 1.0), 0.58, 0.84, 0.00, 10.0, 0.76),
+    ("TRIM_07_SplicedPipesConduits", (0.42, 0.44, 0.46, 1.0), 0.40, 0.68, 0.85, 12.0, 0.82),
+    ("TRIM_08_CompliantHandbillCollage", (0.72, 0.67, 0.58, 1.0), 0.64, 0.84, 0.00, 7.0, 0.55),
 ]
 
 

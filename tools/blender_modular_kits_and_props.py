@@ -34,12 +34,12 @@ STUD_PER_METER = 3.5
 
 REMAINING_SIX_TRIM_SPECS: list[tuple[str, tuple[float, float, float, float], float, float, float, float, float]] = [
     # (Name, BaseMineralTintRGBA, RoughMin, RoughMax, Metallic, GridScale, BumpStrength)
-    ("TRIM_09_QingMasonryGranite", (0.42, 0.41, 0.40, 1.0), 0.66, 0.86, 0.00, 6.0, 0.35),
-    ("TRIM_10_LacqueredTempleWoodGold", (0.55, 0.17, 0.14, 1.0), 0.24, 0.48, 0.72, 8.0, 0.18),
-    ("TRIM_11_CanvasAwningStripes", (0.20, 0.34, 0.28, 1.0), 0.62, 0.84, 0.00, 9.0, 0.16),
-    ("TRIM_12_KCBVehicleLiveries", (0.76, 0.22, 0.18, 1.0), 0.32, 0.56, 0.00, 5.0, 0.15),
-    ("TRIM_13_ParcelCardboardWicker", (0.62, 0.48, 0.33, 1.0), 0.58, 0.84, 0.00, 16.0, 0.25),
-    ("TRIM_14_VendingSabotageMetal", (0.68, 0.24, 0.20, 1.0), 0.36, 0.68, 0.85, 6.0, 0.22),
+    ("TRIM_09_QingMasonryGranite", (0.42, 0.41, 0.40, 1.0), 0.66, 0.86, 0.00, 6.0, 0.95),
+    ("TRIM_10_LacqueredTempleWoodGold", (0.55, 0.17, 0.14, 1.0), 0.24, 0.48, 0.72, 8.0, 0.62),
+    ("TRIM_11_CanvasAwningStripes", (0.20, 0.34, 0.28, 1.0), 0.62, 0.84, 0.00, 9.0, 0.58),
+    ("TRIM_12_KCBVehicleLiveries", (0.76, 0.22, 0.18, 1.0), 0.32, 0.56, 0.00, 5.0, 0.55),
+    ("TRIM_13_ParcelCardboardWicker", (0.62, 0.48, 0.33, 1.0), 0.58, 0.84, 0.00, 16.0, 0.76),
+    ("TRIM_14_VendingSabotageMetal", (0.68, 0.24, 0.20, 1.0), 0.36, 0.68, 0.85, 6.0, 0.72),
 ]
 
 
