@@ -1,0 +1,105 @@
+name: Blender 4.x Asset Bake (Layout, 14 Trim Sheets, Kits & 12-Sector FBX)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "feat/blender-*"
+
+permissions:
+  contents: write
+
+jobs:
+  blender-headless-bake:
+    if: "!contains(github.event.head_commit.message, '[assets-baked]')"
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Official Headless Blender 4.0.2, NumPy & Pillow
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq blender python3-numpy python3-pil
+          blender --version
+
+      - name: Run Full 4-Stage Blender 4.x Asset Pipeline
+        run: |
+          blender --background --python-exit-code 1 --python tools/blender_generate_all.py
+
+      - name: Losslessly Optimize 42 Baked 1024x1024 Trim PNGs & Verify Binary Deliverables
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import sys
+          from PIL import Image
+
+          try:
+              root = pathlib.Path(".")
+              blend_p = root / "places" / "WalledCity_Blockout.blend"
+              assert blend_p.exists() and blend_p.stat().st_size > 50_000, "Missing or empty WalledCity_Blockout.blend"
+
+              bakes = sorted((root / "bakes_1024").glob("TRIM_*_1024.png"))
+              assert len(bakes) == 42, f"Expected 42 PNGs, got {len(bakes)}"
+              flat_report = []
+              sample_ok = []
+              for p in bakes:
+                  with Image.open(p) as im:
+                      assert im.size == (1024, 1024), f"{p.name} wrong size {im.size}"
+                      # Store Roughness maps as native 8-bit grayscale (L) and Color/Normal as RGB
+                      out_im = im.convert("L") if "_Roughness_" in p.name else im.convert("RGB")
+                      extrema = out_im.getextrema()
+                      spans = [hi - lo for (lo, hi) in (extrema if isinstance(extrema[0], tuple) else [extrema])]
+                      if max(spans) < 4:
+                          flat_report.append(f"{p.name}={extrema}")
+                      elif len(sample_ok) < 6:
+                          sample_ok.append(f"{p.name}:{spans}")
+                      out_im.save(p, format="PNG", optimize=True, compress_level=9)
+              assert not flat_report, f"{len(flat_report)}/42 flat maps (ok_sample={sample_ok}): {flat_report[:6]}"
+
+              world_fbxs = sorted((root / "blender_exports").glob("*.fbx"))
+              prop_fbxs = sorted((root / "blender_exports" / "props").glob("*.fbx"))
+              assert len(world_fbxs) == 15, f"Expected 15 world FBXs, got {len(world_fbxs)}"
+              assert len(prop_fbxs) == 3, f"Expected 3 prop FBXs, got {len(prop_fbxs)}"
+              for fbx in world_fbxs + prop_fbxs:
+                  hdr = fbx.read_bytes()[:20]
+                  assert hdr.startswith(b"Kaydara FBX Binary"), f"{fbx} invalid FBX header: {hdr!r}"
+
+              manifest = json.loads((root / "blender_exports" / "sector_manifest.template.json").read_text())
+              for i in range(1, 13):
+                  assert f"Sector_{i:02d}" in manifest and len(manifest[f"Sector_{i:02d}"]) >= 1
+
+              print("Verified 1 .blend + 42 1024x1024 non-flat PNGs + 18 binary FBXs + manifest!")
+          except Exception as exc:
+              print(f"::error::{type(exc).__name__}: {exc}")
+              sys.exit(1)
+          PY
+          du -sh places/WalledCity_Blockout.blend bakes_1024 blender_exports
+
+      - name: Commit Baked Deliverables to Feature Branch
+        if: startsWith(github.ref, 'refs/heads/feat/blender-')
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add places/WalledCity_Blockout.blend bakes_1024/ blender_exports/
+          if git diff --cached --quiet; then
+            echo "No asset changes to commit."
+          else
+            git commit -m "chore(blender): commit Cycles-baked Layout .blend, 42 Trim PNGs, Kits & 12-Sector FBX [assets-baked]"
+            git push origin HEAD
+          fi
+
+      - name: Upload Generated Blender 4.x Deliverables Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: walled-city-blender-deliverables
+          path: |
+            places/WalledCity_Blockout.blend
+            bakes_1024/*.png
+            blender_exports/*.fbx
+            blender_exports/sector_manifest.template.json
+            blender_exports/props/*.fbx
+          if-no-files-found: error

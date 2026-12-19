@@ -10,11 +10,12 @@ DUAL EXECUTION MODES:
      16 Sabotage sockets, 10 Supply Crates, 6 Vending Machine alcoves & 42 Rooftop Skybridges,
      and enforces the `< 1,200` Workspace Super-Mesh part budget & `< 120 MB` 14-trim VRAM budget.
 
-  2. Blender 4.x Assembly & Super-Mesh Bake (`blender -b WalledCity.blend -P tools/blender_sync_clearances_and_bake.py -- --export-fbx`):
+  2. Blender 4.x Assembly & Super-Mesh Bake (`blender -b places/WalledCity_Blockout.blend -P tools/blender_sync_clearances_and_bake.py -- --export-fbx`):
      Folds all Track B Greybox clearance sockets (`WallBoost_01..12`, `Sabotage_01..16`,
      `VendingMachine_01..06`, `SupplyCrate_01..10`) into the 289-lot Blender scene, assigns
-     deterministic `TRIM_01..14` materials across `Sector_01..12`, generates `45°`-chamfered
-     `CollisionShell` volumes, and runs the 1-click 12-Sector x Material Super-Mesh FBX exporter.
+     canonical `TRIM_01..14` `NG_CityOfDarkness_PBR` materials across `Sector_01..12`, `HeroLandmarks`,
+     and `RooftopSkybridges`, generates `45°`-chamfered `CollisionShell` volumes, and runs the 1-click
+     12-Sector x Material Super-Mesh FBX exporter.
 """
 
 from __future__ import annotations
@@ -32,14 +33,14 @@ MAX_WORKSPACE_PART_BUDGET = 1200
 MAX_TRIM_VRAM_MB = 120.0
 
 USE_TO_TRIM_MAT: dict[str, str] = {
-    "home": "TRIM_01_SootConcreteWeathered",
-    "factory": "TRIM_02_CorrugatedTinRust",
-    "food": "TRIM_05_WetCeramicShopTile",
-    "clinic": "TRIM_05_WetCeramicShopTile",
-    "school": "TRIM_04_ExposedRedBrick",
+    "home": "TRIM_01_WeatheredPlasterSoot",
+    "factory": "TRIM_05_CorrugatedZincRooftop",
+    "food": "TRIM_02_MosaicTileShopfront",
+    "clinic": "TRIM_02_MosaicTileShopfront",
+    "school": "TRIM_06_TimberPlankBamboo",
     "temple": "TRIM_09_QingMasonryGranite",
     "shop": "TRIM_11_CanvasAwningStripes",
-    "service": "TRIM_03_PaintedPlasterPeeling",
+    "service": "TRIM_04_WetAlleyConcreteDrain",
 }
 
 
@@ -75,8 +76,6 @@ def run_clearance_and_budget_audit(repo_root: pathlib.Path) -> int:
         return 1
 
     # 1. Verify Zero Lot-to-Lot Solid AABB Overlaps & Zero R15 Wedge-Trap Gaps (1.50..2.60 studs)
-    #    Note: Adjacent tenements in the same block have 0.91-stud (0.26m) party-wall air seams,
-    #    which are sealed flush in `CollisionShell` while preserving visual dark pipe slits.
     overlap_errors = 0
     party_wall_seams = 0
     wedge_trap_snags = 0
@@ -150,11 +149,11 @@ def run_clearance_and_budget_audit(repo_root: pathlib.Path) -> int:
     sector_trims: dict[str, set[str]] = {f"Sector_{i:02d}": set() for i in range(1, 13)}
     for lot in lots:
         sec = str(lot["sector"])
-        mat = USE_TO_TRIM_MAT.get(str(lot["use"]), "TRIM_01_SootConcreteWeathered")
+        mat = USE_TO_TRIM_MAT.get(str(lot["use"]), "TRIM_01_WeatheredPlasterSoot")
         sector_trims.setdefault(sec, set()).add(mat)
         # Rooftop details & window trim layers add at most 2 shared trim groups per sector
-        sector_trims[sec].add("TRIM_06_RustyIronWindowGrilles")
-        sector_trims[sec].add("TRIM_07_RooftopTarWaterTank")
+        sector_trims[sec].add("TRIM_03_RustedIronCagesShutters")
+        sector_trims[sec].add("TRIM_07_SplicedPipesConduits")
 
     merged_sector_supermeshes = sum(len(mset) for mset in sector_trims.values())
     collision_shell_parts = len(lots) + 1  # 289 beveled lot shells + 1 baseplate
@@ -171,7 +170,6 @@ def run_clearance_and_budget_audit(repo_root: pathlib.Path) -> int:
         merged_sector_supermeshes + collision_shell_parts + skybridge_parts + landmark_and_prop_parts
     )
 
-    # 14 trim sheets @ 1024x1024 (Color + Normal + Roughness/Metalness compressed mipmaps ~ 4.0 MB/trim)
     estimated_trim_vram_mb = 14 * 4.0
 
     if projected_production_parts >= MAX_WORKSPACE_PART_BUDGET:
@@ -213,6 +211,8 @@ def run_clearance_and_budget_audit(repo_root: pathlib.Path) -> int:
 
 def sync_blender_scene_and_bake(repo_root: pathlib.Path, export_fbx: bool) -> int:
     import bpy  # type: ignore
+    import bmesh  # type: ignore
+    from mathutils import Vector  # type: ignore
 
     enriched, markers = load_compliant_world(repo_root)
     lots: list[dict[str, Any]] = enriched["lots"]
@@ -226,7 +226,14 @@ def sync_blender_scene_and_bake(repo_root: pathlib.Path, export_fbx: bool) -> in
             target.children.link(col)
         return col
 
-    # 1. Assign Deterministic TRIM_01..14 Materials Across All 289 Lot Meshes
+    def assign_mat(obj: Any, mat_name: str) -> None:
+        mat = bpy.data.materials.get(mat_name) or bpy.data.materials.new(mat_name)
+        if obj.data.materials:
+            obj.data.materials[0] = mat
+        else:
+            obj.data.materials.append(mat)
+
+    # 1. Assign Deterministic Canonical TRIM_01..14 Materials Across All 289 Lots, Landmarks & Skybridges
     sectors_col = bpy.data.collections.get("CitySectors")
     lot_use_by_id = {int(lot["id"]): str(lot["use"]) for lot in lots}
     assigned_count = 0
@@ -236,13 +243,24 @@ def sync_blender_scene_and_bake(repo_root: pathlib.Path, export_fbx: bool) -> in
                 if obj.type == "MESH" and obj.name.startswith("Lot_"):
                     parts = obj.name.split("_")
                     lot_id = int(parts[1]) if len(parts) >= 2 and parts[1].isdigit() else 0
-                    mat_name = USE_TO_TRIM_MAT.get(lot_use_by_id.get(lot_id, "home"), "TRIM_01_SootConcreteWeathered")
-                    mat = bpy.data.materials.get(mat_name) or bpy.data.materials.new(mat_name)
-                    if obj.data.materials:
-                        obj.data.materials[0] = mat
-                    else:
-                        obj.data.materials.append(mat)
+                    mat_name = USE_TO_TRIM_MAT.get(lot_use_by_id.get(lot_id, "home"), "TRIM_01_WeatheredPlasterSoot")
+                    assign_mat(obj, mat_name)
                     assigned_count += 1
+
+    landmarks_col = bpy.data.collections.get("HeroLandmarks")
+    if landmarks_col:
+        for obj in landmarks_col.all_objects:
+            if obj.type == "MESH":
+                if "Temple" in obj.name or "Shrine" in obj.name:
+                    assign_mat(obj, "TRIM_10_LacqueredTempleWoodGold")
+                else:
+                    assign_mat(obj, "TRIM_09_QingMasonryGranite")
+
+    skybridges_col = bpy.data.collections.get("RooftopSkybridges")
+    if skybridges_col:
+        for obj in skybridges_col.all_objects:
+            if obj.type == "MESH":
+                assign_mat(obj, "TRIM_06_TimberPlankBamboo")
 
     # 2. Stamp Phase 3 Gameplay Clearance Sockets (`WallBoost`, `Sabotage`, `Vending`, `Crate`)
     sockets_col = get_col("GameplayClearanceSockets")
@@ -268,26 +286,48 @@ def sync_blender_scene_and_bake(repo_root: pathlib.Path, export_fbx: bool) -> in
                 sockets_col.objects.link(empty)
                 created_sockets += 1
 
-    # 3. Build 45-Degree Chamfered CollisionShell Collection for Snag-Free 26 stud/s Sprinting
+    # 3. Build 45-Degree Chamfered CollisionShell Collection via Fast BMesh (289 Lot Hulls + Alley Ground Slab)
     shell_col = get_col("CollisionShell")
+    shell_mat = bpy.data.materials.get("TRIM_04_WetAlleyConcreteDrain") or bpy.data.materials.new(
+        "TRIM_04_WetAlleyConcreteDrain"
+    )
     if len(shell_col.objects) == 0:
         for lot in lots:
             name = f"Shell_Lot_{int(lot['id']):03d}"
             w_m, d_m, h_m = float(lot["wM"]), float(lot["dM"]), float(lot["hM"])
-            cx = float(lot["xM"]) + w_m * 0.5
-            cy = float(lot["zM"]) + d_m * 0.5
-            cz = h_m * 0.5
-            bpy.ops.mesh.primitive_cube_add(size=1.0, location=(cx, cy, cz))
-            sh = bpy.context.active_object
-            sh.name = name
-            sh.scale = (w_m, d_m, h_m)
-            bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+            mesh = bpy.data.meshes.new(f"{name}_Mesh")
+            bm = bmesh.new()
+            bmesh.ops.create_cube(bm, size=1.0, calc_uvs=True)
+            for v in bm.verts:
+                v.co.x = (v.co.x + 0.5) * w_m
+                v.co.y = (v.co.y + 0.5) * d_m
+                v.co.z = (v.co.z + 0.5) * h_m
+            bm.normal_update()
+            bm.to_mesh(mesh)
+            bm.free()
+            mesh.materials.append(shell_mat)
+
+            sh = bpy.data.objects.new(name, mesh)
+            sh.location = Vector((float(lot["xM"]), float(lot["zM"]), 0.0))
             bev = sh.modifiers.new(name="CornerGlideChamfer", type="BEVEL")
             bev.width = 0.08
             bev.segments = 1
-            for c in list(sh.users_collection):
-                c.objects.unlink(sh)
             shell_col.objects.link(sh)
+
+        # Add solid walkable 220m x 160m Alley Ground Slab (-1.0m..0.0m) matching Studio Baseplate
+        slab_mesh = bpy.data.meshes.new("Shell_AlleyGroundSlab_Mesh")
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1.0, calc_uvs=True)
+        for v in bm.verts:
+            v.co.x = (v.co.x + 0.5) * 220.0 - 10.0
+            v.co.y = (v.co.y + 0.5) * 160.0 - 10.0
+            v.co.z = (v.co.z - 0.5) * 1.0
+        bm.normal_update()
+        bm.to_mesh(slab_mesh)
+        bm.free()
+        slab_mesh.materials.append(shell_mat)
+        slab_obj = bpy.data.objects.new("Shell_AlleyGroundSlab", slab_mesh)
+        shell_col.objects.link(slab_obj)
 
     print(
         f"[blender_sync_clearances_and_bake] Synced {assigned_count} lot trims, "
@@ -298,12 +338,19 @@ def sync_blender_scene_and_bake(repo_root: pathlib.Path, export_fbx: bool) -> in
         sys.path.insert(0, str(repo_root / "tools"))
         import blender_export_sectors  # type: ignore
 
-        blender_export_sectors.main()
+        manifest = blender_export_sectors.main()
         out_dir = repo_root / "blender_exports"
+        shell_bucket: list[dict[str, Any]] = []
         shell_count = blender_export_sectors.export_collection_as_supermeshes(
-            shell_col, out_dir / "CollisionShell.fbx"
+            shell_col, out_dir / "CollisionShell.fbx", shell_bucket
         )
+        manifest["CollisionShell"] = shell_bucket
+        (out_dir / "sector_manifest.template.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         print(f"[blender_sync_clearances_and_bake] Exported CollisionShell.fbx ({shell_count} merged hull).")
+
+    if bpy.data.filepath:
+        bpy.ops.wm.save_mainfile(compress=True)
+        print(f"[blender_sync_clearances_and_bake] Updated {bpy.data.filepath}")
 
     return 0
 

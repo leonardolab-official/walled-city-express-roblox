@@ -53,15 +53,21 @@ rojo --version  # Verify output is "Rojo 7.8.1" to match the Roblox Creator Stor
    - **High-Ping (`250 ms`) Lag-Comp, Live-Ops Tuner & Diagnostics HUD (`[F3]` — `Phase 6 / Gate M6`):**
      - Press **`[F3]`** (`📊診斷`) to inspect live **FPS**, **RTT Ping (`ms`)**, **Client RAM (`< 400 MB`)**, **Workspace Parts (`< 1,200`)**, **Server Heartbeat P95 (`< 3.0 ms`)**, active **`LiveOps_*`** soft-launch economy attributes, and **Private Server Party Host** weather/Rush-Wave controls (`LiveOpsConfigService` + `DiagnosticsOverlayUI`).
 
-### 3. Open, Bake & Export the 289-Lot City & Props in Blender 4.x
-1. Open **Blender 4.x** → *Scripting* workspace → run [`tools/blender_build_city_layout.py`](./tools/blender_build_city_layout.py):
+### 3. Pre-Baked Blender 4.x Master `.blend`, 14 Trim Sheets (`42` PNGs), Kits & 12-Sector FBXs
+All 4 Blender 4.x deliverables are **pre-generated and tracked directly in the repository** (and can be re-baked anytime via local Blender 4.x or `.github/workflows/blender-bake.yml`):
+1. **Ready-to-Import Deliverables Included in Repo:**
+   - **Master Blender 4.x Scene:** [`places/WalledCity_Blockout.blend`](./places/WalledCity_Blockout.blend) (`289` lots across `Sector_01..12`, `7` Hero Landmarks, `42` Rooftop Skybridges, `CollisionShell`, `VerticalSlice_KwongMing` + `4` mirror puddles, `40` Kits/Fleet/Parcels, and all `14` `NG_CityOfDarkness_PBR` materials).
+   - **14 Baked *City of Darkness* Trim Sheets (`42` × `1024×1024` PNGs):** [`bakes_1024/`](./bakes_1024) (`TRIM_01..14_{Color,Normal,Roughness}_1024.png`) ready for Roblox `SurfaceAppearance`.
+   - **Modular Kits, `KCB` Fleet & 22 Micro-Rimmed Parcels (`3` FBX Packs / `40` Meshes):** [`blender_exports/props/`](./blender_exports/props) (`ModularKits_Library.fbx`, `Landmarks_And_KCB_Fleet.fbx`, `DeliveryParcels_22.fbx`).
+   - **12-Sector Merged Super-Mesh World FBXs (`15` FBXs + Manifest):** [`blender_exports/`](./blender_exports) (`Sector_01.fbx` .. `Sector_12.fbx`, `HeroLandmarks.fbx`, `RooftopSkybridges.fbx`, `CollisionShell.fbx`, and `sector_manifest.template.json` in exact Roblox Y-up world studs `1 m = 3.5 studs`).
+2. **Option A — 1-Click Blender 4.x Sidebar (`N`-Panel) Add-on:**
+   - In local Blender 4.x: **Edit → Preferences → Add-ons → Install...** → select [`tools/blender_wc_express_addon.py`](./tools/blender_wc_express_addon.py) → press **`N`** in the 3D Viewport → open **`Walled City 87`** → click **Run Full 4-Stage Build** (or run Stages `1..4` individually).
+3. **Option B — 1-Command Headless CLI Rebuild:**
    ```bash
-   blender --background --python tools/blender_build_city_layout.py -- --save places/WalledCity_Blockout.blend
+   blender --background --python tools/blender_generate_all.py
    ```
-2. **Phase 1A Kwong Ming Vertical Slice & 8 Core Trim Sheets:** Run [`tools/blender_vertical_slice_setup.py`](./tools/blender_vertical_slice_setup.py) (`TRIM_01..08` + `-- --bake-trims`).
-3. **Phase 2A Remaining 6 Trim Sheets (`14` Total), Modular Kits, `KCB` Fleet & 22 Micro-Rimmed Parcels:** Run [`tools/blender_modular_kits_and_props.py`](./tools/blender_modular_kits_and_props.py) (add `-- --export-props` to batch-export FBX kits/fleet/parcels).
-4. **Phase 3A Clearance Sync & 1-Click 12-Sector Super-Mesh Bake:** Run [`tools/blender_sync_clearances_and_bake.py`](./tools/blender_sync_clearances_and_bake.py) (`-- --export-fbx`) to sync all Phase 3 sockets, seal `0.91-stud` party-wall seams in `CollisionShell`, and export `blender_exports/Sector_01..12.fbx`.
-5. **Phase 4A Greybox-to-Super-Mesh Place Swap & Streaming Audit:** Run [`tools/verify_alpha_world_streaming.py`](./tools/verify_alpha_world_streaming.py) (`--swap-supermeshes manifest.json` or `--verify-only`) confirming `708` total runtime parts (`< 1,200` budget) and `~254 MB` mobile RAM (`< 400 MB` budget).
+4. **Importing 12-Sector Super-Meshes & Trim Sheets into Roblox Studio:**
+   - In Roblox Studio (**File → Import 3D**), import `blender_exports/Sector_01.fbx` .. `Sector_12.fbx` with **`Insert Using Scene Position = ON`** and **`Scale Unit = Stud`**, then paste [`tools/studio_apply_trim_textures.luau`](./tools/studio_apply_trim_textures.luau) into the Studio Command Bar (or run `python3 tools/verify_alpha_world_streaming.py --swap-supermeshes blender_exports/sector_manifest.template.json --output places/WalledCity_Alpha.rbxlx`).
 
 ---
 
@@ -70,14 +76,17 @@ rojo --version  # Verify output is "Rojo 7.8.1" to match the Roblox Creator Stor
 | Path | Purpose |
 | :--- | :--- |
 | [`docs/MASTER_PLAN.md`](./docs/MASTER_PLAN.md) | Complete `v1.5` Master Game Design, *City of Darkness* 3D Spec, HK Neon UI Spec & 16-Week PM Build Plan + `docs/assets/*.jpg` concept art. |
-| [`default.project.json`](./default.project.json) | Rojo 7 project mapping `src/shared`, `src/server`, and `src/client`. |
-| [`places/WalledCity_Greybox.rbxlx`](./places/WalledCity_Greybox.rbxlx) | Turnkey 289-Lot Roblox Studio place file (`806` static parts, Kwong Ming neon signs & mirror puddles, `Future` `ShadowSoftness = 0.18`, `StreamingTargetRadius = 1024`). |
+| [`default.project.json`](./default.project.json) | Rojo `7.8.1` project mapping `src/shared`, `src/server`, `src/client`, and all `10` 3D world/lighting `.rbxmx` models in `places/rojo_world/`. |
+| [`places/WalledCity_Greybox.rbxlx`](./places/WalledCity_Greybox.rbxlx) | Turnkey 289-Lot Roblox Studio place file (`807` static parts + all `44` Luau scripts pre-baked, Kwong Ming neon signs & mirror puddles, `Future` `ShadowSoftness = 0.18`, `StreamingTargetRadius = 1024`). |
+| [`places/WalledCity_Blockout.blend`](./places/WalledCity_Blockout.blend) | Compressed Blender 4.x master scene with all 289 lots, 7 landmarks, 42 skybridges, `CollisionShell`, 40 kits/fleet/parcels, and 14 `NG_CityOfDarkness_PBR` procedural trim materials. |
+| [`bakes_1024/`](./bakes_1024) | All `42` Cycles-baked `1024×1024` lossless PNG textures (`TRIM_01..14` × `{Color, Normal, Roughness}`) for Roblox `SurfaceAppearance`. |
+| [`blender_exports/`](./blender_exports) | `Sector_01..12.fbx`, `HeroLandmarks.fbx`, `RooftopSkybridges.fbx`, `CollisionShell.fbx`, `props/{ModularKits_Library,Landmarks_And_KCB_Fleet,DeliveryParcels_22}.fbx`, and `sector_manifest.template.json`. |
 | [`src/shared/`](./src/shared) | `--!strict` Luau `Constants`, `Types`, `RemoteSanitizer` (`NaN`/`±Inf`/zero-vector/control-char exploit guards), `LiveOpsTuningConfig` (`10` clamped `LiveOps_*` attributes), `CosmeticCatalogConfig`, `NavGraphPathfinder` (`< 0.2 ms` bounds-clamped binary `buffer` 3D A*), and auto-generated compliant `Config/*.luau` modules. |
 | [`src/server/`](./src/server) | `LiveOpsConfigService` (`MessagingService` cross-server tuner, `ServerHealth_HeartbeatP95Ms` & Private Party Host controls), `ProfileAndShopService`, `LocalizationSetupService`, `MatchManager`, `DiurnalAndWeatherService`, `OrderManager`, `GadgetAndPrankService`, `RelayAndTandemService`, `AICourierController`, & `CollisionGroupService`. |
 | [`src/client/`](./src/client) | `DiagnosticsOverlayUI` (`[F3]` Ping/RAM/P95 & Party Host HUD), `FTUEController` (30s Amber Guide Ribbon), `CosmeticShopUI` (`[B]` 3D `ViewportFrame` stall), `MatchModalsUI` (20s Rooftop Podium + 5 Superlative Plaques + Tri-Tube Shift Ledger), `HKNeonTheme`, `WorldSectorAndShopController`, `AtmosphereController`, `BulkCrowdAndTrafficController`, `AudioAndVoiceController`, `CalloutWheelUI` (`[V]`), `ShowdownAndDibsUI`, `GadgetAndVendingUI`, `RelayAndTandemUI`, `PromptArbiter`, `ArchitecturalRadar`, `GuidanceController`, `FutureLightPooler`, `SmartAlleyCam`. |
 | [`data/compliant/`](./data/compliant) | Sanitized standalone JSON data snapshot + `Localization_EN_ZH_JA.csv` (`211` trilingual `EN`/`ZH`/`JA` rows hydrated into `LocalizationService`). |
-| [`tools/`](./tools) | `verify_luau_syntax_and_exceptions.py`, `export_roblox_data.py`, `build_navgraph.py`, `build_studio_greybox.py`, `blender_build_city_layout.py`, `blender_vertical_slice_setup.py`, `blender_modular_kits_and_props.py`, `blender_export_sectors.py`, `blender_sync_clearances_and_bake.py`, `verify_alpha_world_streaming.py`, `verify_phase5_beta_gate.py`, `verify_phase6_launch_gate.py`. |
-| [`tests/`](./tests) | [`test_full_regression_suite.py`](./tests/test_full_regression_suite.py) — `37`-test `pytest` static syntax, exception-fuzzing, `WCNV` binary CSR bounds, and Gates `M0–M6` regression suite. |
+| [`tools/`](./tools) | `blender_generate_all.py`, `blender_wc_express_addon.py`, `studio_apply_trim_textures.luau`, `verify_luau_syntax_and_exceptions.py`, `export_roblox_data.py`, `build_navgraph.py`, `build_studio_greybox.py`, `blender_build_city_layout.py`, `blender_vertical_slice_setup.py`, `blender_modular_kits_and_props.py`, `blender_export_sectors.py`, `blender_sync_clearances_and_bake.py`, `verify_alpha_world_streaming.py`, `verify_phase5_beta_gate.py`, `verify_phase6_launch_gate.py`. |
+| [`tests/`](./tests) | [`test_full_regression_suite.py`](./tests/test_full_regression_suite.py) — `40`-test `pytest` static syntax, exception-fuzzing, `WCNV` binary CSR bounds, Blender `.blend`/PNG/FBX binary deliverable checks, and Gates `M0–M6` regression suite. |
 
 ---
 
