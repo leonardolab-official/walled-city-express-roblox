@@ -158,17 +158,36 @@ def generate_rbxlx(enriched: dict[str, Any], landmarks: dict[str, Any], markers:
         "\t<External>nil</External>",
     ]
 
-    # Workspace with locked Section 3.4 Streaming properties
+    # Workspace with locked Section 3.4 Streaming properties + Studio Edit Camera aimed at Yamen Courtyard
     ws_ref = b.next_ref()
+    cam_ref = b.next_ref()
     out.append(
         f'\t<Item class="Workspace" referent="{ws_ref}"><Properties>'
         f'<string name="Name">Workspace</string>'
+        f'<Ref name="CurrentCamera">{cam_ref}</Ref>'
         f'<bool name="StreamingEnabled">true</bool>'
         f'<int name="StreamingMinRadius">384</int>'
         f'<int name="StreamingTargetRadius">1024</int>'
         f'<token name="StreamOutBehavior">2</token>'
         f'<token name="StreamingIntegrityMode">3</token>'
         f'</Properties>'
+        f'<Item class="Camera" referent="{cam_ref}"><Properties>'
+        f'<string name="Name">Camera</string>'
+        f'<token name="CameraType">0</token>'
+        f'<float name="FieldOfView">70.0</float>'
+        f'<CoordinateFrame name="CFrame">'
+        f'<X>355.000</X><Y>48.000</Y><Z>362.000</Z>'
+        f'<R00>1.00000</R00><R01>0.00000</R01><R02>0.00000</R02>'
+        f'<R10>0.00000</R10><R11>0.91037</R11><R12>0.41380</R12>'
+        f'<R20>0.00000</R20><R21>-0.41380</R21><R22>0.91037</R22>'
+        f'</CoordinateFrame>'
+        f'<CoordinateFrame name="Focus">'
+        f'<X>355.000</X><Y>16.000</Y><Z>291.600</Z>'
+        f'<R00>1.00000</R00><R01>0.00000</R01><R02>0.00000</R02>'
+        f'<R10>0.00000</R10><R11>1.00000</R11><R12>0.00000</R12>'
+        f'<R20>0.00000</R20><R21>0.00000</R21><R22>1.00000</R22>'
+        f'</CoordinateFrame>'
+        f'</Properties></Item>'
     )
 
     # 1. Ground Baseplate (400m x 260m = 1400 x 910 studs)
@@ -713,13 +732,61 @@ def generate_rbxlx(enriched: dict[str, Any], landmarks: dict[str, Any], markers:
     return "\n".join(out)
 
 
+ROJO_WORLD_TARGETS = (
+    ("Workspace", "KowloonGroundSlab"),
+    ("Workspace", "YamenCourtyardSpawn"),
+    ("Workspace", "CitySectors"),
+    ("Workspace", "CollisionShell"),
+    ("Workspace", "HeroLandmarks"),
+    ("Workspace", "RooftopSkybridges"),
+    ("Workspace", "GameplayMarkers"),
+    ("Workspace", "VerticalSliceLookDev"),
+    ("Lighting", "KowloonHumidityHaze"),
+    ("Lighting", "CityOfDarknessGrade"),
+)
+
+
+def _item_name(item_el: ET.Element) -> str:
+    props = item_el.find("./Properties")
+    if props is None:
+        return ""
+    for child in props:
+        if child.tag == "string" and child.attrib.get("name") == "Name":
+            return (child.text or "").strip()
+    return ""
+
+
+def export_rojo_world_models(place_root: ET.Element, rojo_world_dir: pathlib.Path) -> None:
+    rojo_world_dir.mkdir(parents=True, exist_ok=True)
+    for svc_class, target_name in ROJO_WORLD_TARGETS:
+        svc_el = place_root.find(f"./Item[@class='{svc_class}']")
+        if svc_el is None:
+            raise RuntimeError(f"Missing service {svc_class} in place XML")
+        matched = None
+        for child_item in svc_el.findall("./Item"):
+            if _item_name(child_item) == target_name:
+                matched = child_item
+                break
+        if matched is None:
+            raise RuntimeError(f"Missing {svc_class}.{target_name} in place XML")
+
+        wrapper = ET.Element("roblox", {"version": "4"})
+        meta = ET.SubElement(wrapper, "Meta", {"name": "ExplicitAutoJoints"})
+        meta.text = "true"
+        wrapper.append(matched)
+        out_file = rojo_world_dir / f"{target_name}.rbxmx"
+        xml_bytes = ET.tostring(wrapper, encoding="utf-8", xml_declaration=False)
+        out_file.write_bytes(xml_bytes + b"\n")
+
+
 def main() -> int:
     repo_root = pathlib.Path(__file__).resolve().parents[1]
-    parser = argparse.ArgumentParser(description="Build Studio 289-Lot Greybox .rbxlx place file.")
-    parser.add_argument("--verify-only", action="store_true", help="Validate existing .rbxlx XML integrity")
+    parser = argparse.ArgumentParser(description="Build Studio 289-Lot Greybox .rbxlx & Rojo world .rbxmx models.")
+    parser.add_argument("--verify-only", action="store_true", help="Validate existing .rbxlx & .rbxmx XML integrity")
     args = parser.parse_args()
 
     out_rbxlx = repo_root / "places" / "WalledCity_Greybox.rbxlx"
+    rojo_world_dir = repo_root / "places" / "rojo_world"
     enriched_p = repo_root / "data" / "compliant" / "world" / "enriched-lots.json"
     landmarks_p = repo_root / "data" / "compliant" / "world" / "landmarks-props.json"
     markers_p = repo_root / "data" / "compliant" / "world" / "nav-markers.json"
@@ -731,6 +798,7 @@ def main() -> int:
         xml_text = generate_rbxlx(enriched, landmarks, markers)
         out_rbxlx.parent.mkdir(parents=True, exist_ok=True)
         out_rbxlx.write_text(xml_text, encoding="utf-8")
+        export_rojo_world_models(ET.fromstring(xml_text), rojo_world_dir)
 
     if not out_rbxlx.exists():
         print(f"ERROR: Missing {out_rbxlx}", file=sys.stderr)
@@ -757,8 +825,19 @@ def main() -> int:
         )
         return 1
 
+    for _svc_class, target_name in ROJO_WORLD_TARGETS:
+        model_path = rojo_world_dir / f"{target_name}.rbxmx"
+        if not model_path.is_file():
+            print(f"ERROR: Missing Rojo world model {model_path}", file=sys.stderr)
+            return 1
+        m_root = ET.parse(model_path).getroot()
+        top_items = m_root.findall("./Item")
+        if len(top_items) != 1:
+            print(f"ERROR: Rojo model {model_path} must have exactly 1 root Item (got {len(top_items)})", file=sys.stderr)
+            return 1
+
     print(
-        f"[build_studio_greybox] Validated {out_rbxlx.relative_to(repo_root)} -> "
+        f"[build_studio_greybox] Validated {out_rbxlx.relative_to(repo_root)} + {len(ROJO_WORLD_TARGETS)} Rojo .rbxmx models -> "
         f"Parts={len(parts)} (289 Visual Lots + 289 CollisionShells + Landmarks/Bridges/Markers), "
         f"EmbeddedScripts={len(scripts)}/{expected_luau_count}, Folders={len(folders)}, Spawns={len(spawns)}."
     )

@@ -536,7 +536,7 @@ local function buildYamenSplitFlapBoardsAndRooftopPodium()
 		board.Parent = lobbyFolder
 
 		local sgui = Instance.new("SurfaceGui")
-		sgui.Face = Enum.NormalId.Front
+		sgui.Face = Enum.NormalId.Back
 		sgui.Brightness = 2.0
 		sgui.LightInfluence = 0.1
 		sgui.PixelsPerStud = 36
