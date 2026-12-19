@@ -143,6 +143,8 @@ def build_city_of_darkness_node_group() -> bpy.types.NodeTree:
         s_bump = ng.interface.new_socket(name="Bump Strength", in_out="INPUT", socket_type="NodeSocketFloat")
         s_bump.default_value = 0.72
         ng.interface.new_socket(name="BSDF", in_out="OUTPUT", socket_type="NodeSocketShader")
+        ng.interface.new_socket(name="Albedo", in_out="OUTPUT", socket_type="NodeSocketColor")
+        ng.interface.new_socket(name="Roughness", in_out="OUTPUT", socket_type="NodeSocketFloat")
 
     nodes = ng.nodes
     links = ng.links
@@ -301,6 +303,10 @@ def build_city_of_darkness_node_group() -> bpy.types.NodeTree:
     links.new(n_map_rough.outputs["Result"], n_bsdf.inputs["Roughness"])
     links.new(n_bump.outputs["Normal"], n_bsdf.inputs["Normal"])
     links.new(n_bsdf.outputs["BSDF"], n_out.inputs["BSDF"])
+    if "Albedo" in n_out.inputs:
+        links.new(_mix_rgba_out(n_ao_mix), n_out.inputs["Albedo"])
+    if "Roughness" in n_out.inputs:
+        links.new(n_map_rough.outputs["Result"], n_out.inputs["Roughness"])
 
     return ng
 

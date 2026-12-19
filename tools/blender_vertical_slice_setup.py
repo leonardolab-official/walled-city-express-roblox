@@ -141,6 +141,10 @@ def _create_isolated_uv_bake_plane() -> bpy.types.Object:
         loop[uv_layer].uv = uv
     bm.to_mesh(mesh)
     bm.free()
+    if mesh.uv_layers:
+        mesh.uv_layers.active_index = 0
+        mesh.uv_layers[0].active = True
+        mesh.uv_layers[0].active_render = True
 
     plane = bpy.data.objects.new("__KWC_BakePlane", mesh)
     plane.location = Vector((0.0, 0.0, -50.0))
@@ -152,7 +156,7 @@ def bake_trim_sheets_preview(
     out_dir: pathlib.Path,
     trims: list[bpy.types.Material],
     bake_res: int = 1024,
-    samples: int = 6,
+    samples: int = 2,
 ) -> int:
     """Bakes Cycles Color, Roughness & Normal 1024x1024 PNG maps per trim sheet for Roblox SurfaceAppearance."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -161,13 +165,20 @@ def bake_trim_sheets_preview(
     scene.cycles.device = "CPU"
     scene.cycles.samples = samples
     scene.render.bake.margin = 4
+    scene.render.bake.use_clear = True
+    scene.render.bake.use_selected_to_active = False
+    if hasattr(scene.render.bake, "target"):
+        scene.render.bake.target = "IMAGE_TEXTURES"
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.compression = 90
 
     bake_plane = _create_isolated_uv_bake_plane()
     bpy.context.view_layer.update()
     for _o in bpy.context.view_layer.objects:
-        _o.select_set(False)
+        try:
+            _o.select_set(False)
+        except RuntimeError:
+            pass
     bake_plane.select_set(True)
     bpy.context.view_layer.objects.active = bake_plane
 
@@ -177,16 +188,29 @@ def bake_trim_sheets_preview(
         bake_plane.data.materials.append(mat)
         nt = mat.node_tree
         grp_node = next((n for n in nt.nodes if n.type == "GROUP"), None)
-        saved_metallic = (
-            float(grp_node.inputs["Metallic"].default_value)
-            if grp_node is not None and "Metallic" in grp_node.inputs
-            else 0.0
-        )
+        out_node = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
+        if grp_node is None or out_node is None:
+            raise RuntimeError(f"Trim material {mat.name} missing ShaderNodeGroup or OutputMaterial!")
 
-        for bake_type, suffix in [("DIFFUSE", "Color"), ("ROUGHNESS", "Roughness"), ("NORMAL", "Normal")]:
-            # Prevent Cycles from attenuating metallic BaseColor by (1 - Metallic) during Albedo bake
-            if grp_node is not None and "Metallic" in grp_node.inputs:
-                grp_node.inputs["Metallic"].default_value = 0.0 if bake_type == "DIFFUSE" else saved_metallic
+        emit_node = nt.nodes.new("ShaderNodeEmission")
+        emit_node.inputs["Strength"].default_value = 1.0
+        emit_node.location = (180, -240)
+
+        bake_passes = [
+            ("Color", "EMIT", "Albedo"),
+            ("Roughness", "EMIT", "Roughness"),
+            ("Normal", "NORMAL", "BSDF"),
+        ]
+
+        for suffix, bake_type, grp_out_name in bake_passes:
+            for lnk in list(out_node.inputs["Surface"].links):
+                nt.links.remove(lnk)
+
+            if bake_type == "EMIT" and grp_out_name in grp_node.outputs:
+                nt.links.new(grp_node.outputs[grp_out_name], emit_node.inputs["Color"])
+                nt.links.new(emit_node.outputs["Emission"], out_node.inputs["Surface"])
+            else:
+                nt.links.new(grp_node.outputs["BSDF"], out_node.inputs["Surface"])
 
             img = bpy.data.images.new(f"{mat.name}_{suffix}", width=bake_res, height=bake_res, alpha=False)
             if suffix != "Color":
@@ -199,13 +223,7 @@ def bake_trim_sheets_preview(
             tex_node.select = True
             nt.nodes.active = tex_node
 
-            if bake_type == "DIFFUSE":
-                scene.render.bake.use_pass_direct = False
-                scene.render.bake.use_pass_indirect = False
-                scene.render.bake.use_pass_color = True
-                bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"})
-            else:
-                bpy.ops.object.bake(type=bake_type)
+            bpy.ops.object.bake(type=bake_type)
             if bake_res != 1024:
                 img.scale(1024, 1024)
             img.filepath_raw = str(out_dir / f"{mat.name}_{suffix}_1024.png")
@@ -216,8 +234,11 @@ def bake_trim_sheets_preview(
             nt.nodes.remove(tex_node)
             bpy.data.images.remove(img)
 
-        if grp_node is not None and "Metallic" in grp_node.inputs:
-            grp_node.inputs["Metallic"].default_value = saved_metallic
+        # Restore original Principled BSDF link for Blender viewport & .blend inspection
+        for lnk in list(out_node.inputs["Surface"].links):
+            nt.links.remove(lnk)
+        nt.links.new(grp_node.outputs["BSDF"], out_node.inputs["Surface"])
+        nt.nodes.remove(emit_node)
 
     plane_mesh = bake_plane.data
     bpy.data.objects.remove(bake_plane, do_unlink=True)

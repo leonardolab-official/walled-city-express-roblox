@@ -44,6 +44,8 @@ jobs:
 
               bakes = sorted((root / "bakes_1024").glob("TRIM_*_1024.png"))
               assert len(bakes) == 42, f"Expected 42 PNGs, got {len(bakes)}"
+              flat_report = []
+              sample_ok = []
               for p in bakes:
                   with Image.open(p) as im:
                       assert im.size == (1024, 1024), f"{p.name} wrong size {im.size}"
@@ -51,9 +53,12 @@ jobs:
                       out_im = im.convert("L") if "_Roughness_" in p.name else im.convert("RGB")
                       extrema = out_im.getextrema()
                       spans = [hi - lo for (lo, hi) in (extrema if isinstance(extrema[0], tuple) else [extrema])]
-                      print(f"  {p.name:48s} mode={out_im.mode} span={spans}")
-                      assert max(spans) >= 4, f"{p.name} baked flat ({extrema}, spans={spans})!"
+                      if max(spans) < 4:
+                          flat_report.append(f"{p.name}={extrema}")
+                      elif len(sample_ok) < 6:
+                          sample_ok.append(f"{p.name}:{spans}")
                       out_im.save(p, format="PNG", optimize=True, compress_level=9)
+              assert not flat_report, f"{len(flat_report)}/42 flat maps (ok_sample={sample_ok}): {flat_report[:6]}"
 
               world_fbxs = sorted((root / "blender_exports").glob("*.fbx"))
               prop_fbxs = sorted((root / "blender_exports" / "props").glob("*.fbx"))
