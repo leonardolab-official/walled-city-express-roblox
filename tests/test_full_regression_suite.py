@@ -528,3 +528,66 @@ def test_gate_m6_250ms_rtt_2pct_loss_stress_soak_and_liveops():
         check=False,
     )
     assert res.returncode == 0, f"Gate M6 verification failed:\n{res.stdout}\n{res.stderr}"
+
+
+def test_blender_generated_deliverables_trims_kits_and_12_sector_fbx():
+    """Verifies all 4 Blender 4.0.2 baked deliverables (.blend, 42x 1024px PNGs, 18 binary FBXs & manifest)."""
+    # 1. Master Blender 4.0.2 .blend scene (raw BLENDER or gzip/zstd compressed)
+    blend_p = REPO_ROOT / "places" / "WalledCity_Blockout.blend"
+    assert blend_p.exists() and blend_p.stat().st_size > 100_000, f"Missing/tiny {blend_p}"
+    blend_magic = blend_p.read_bytes()[:7]
+    assert (
+        blend_magic.startswith(b"BLENDER")
+        or blend_magic.startswith(b"\x1f\x8b")
+        or blend_magic.startswith(b"\x28\xb5\x2f\xfd")
+    ), f"Unexpected .blend magic header: {blend_magic!r}"
+
+    # 2. All 14 Trim Sheets x {Color, Normal, Roughness} = 42 lossless 1024x1024 PNGs
+    bakes_dir = REPO_ROOT / "bakes_1024"
+    png_files = sorted(bakes_dir.glob("TRIM_*_1024.png"))
+    assert len(png_files) == 42, f"Expected 42 1024x1024 trim PNGs, found {len(png_files)}"
+    for png in png_files:
+        hdr = png.read_bytes()[:24]
+        assert hdr[:8] == b"\x89PNG\r\n\x1a\n", f"{png.name} invalid PNG signature"
+        width, height = struct.unpack(">II", hdr[16:24])
+        assert (width, height) == (1024, 1024), f"{png.name} expected 1024x1024, got {width}x{height}"
+        assert png.stat().st_size > 10_000, f"{png.name} suspiciously small ({png.stat().st_size} B)"
+
+    # 3. All 15 World Super-Mesh FBXs + 3 Prop/Fleet/Parcel Pack FBXs = 18 Kaydara Binary FBXs
+    exports_dir = REPO_ROOT / "blender_exports"
+    expected_world = [f"Sector_{i:02d}.fbx" for i in range(1, 13)] + [
+        "HeroLandmarks.fbx",
+        "RooftopSkybridges.fbx",
+        "CollisionShell.fbx",
+    ]
+    expected_props = [
+        "ModularKits_Library.fbx",
+        "Landmarks_And_KCB_Fleet.fbx",
+        "DeliveryParcels_22.fbx",
+    ]
+    for fname in expected_world:
+        p = exports_dir / fname
+        assert p.exists() and p.stat().st_size > 5_000, f"Missing/tiny world FBX {p}"
+        assert p.read_bytes()[:18] == b"Kaydara FBX Binary", f"{fname} not binary FBX"
+
+    for fname in expected_props:
+        p = exports_dir / "props" / fname
+        assert p.exists() and p.stat().st_size > 5_000, f"Missing/tiny prop FBX {p}"
+        assert p.read_bytes()[:18] == b"Kaydara FBX Binary", f"props/{fname} not binary FBX"
+
+    # 4. Super-Mesh manifest aligns 1:1 with all 12 Sectors, Landmarks, Skybridges & CollisionShell (< 180 total)
+    manifest_p = exports_dir / "sector_manifest.template.json"
+    manifest = json.loads(manifest_p.read_text(encoding="utf-8"))
+    total_supermeshes = 0
+    for key in [f"Sector_{i:02d}" for i in range(1, 13)] + ["HeroLandmarks", "RooftopSkybridges", "CollisionShell"]:
+        entries = manifest.get(key, [])
+        assert len(entries) >= 1, f"Manifest missing entries for {key}"
+        for entry in entries:
+            assert (REPO_ROOT / entry["fbxFile"]).exists(), f"Manifest references missing {entry['fbxFile']}"
+            if entry.get("localColorPng"):
+                assert (REPO_ROOT / entry["localColorPng"]).exists()
+                assert (REPO_ROOT / entry["localNormalPng"]).exists()
+                assert (REPO_ROOT / entry["localRoughnessPng"]).exists()
+        total_supermeshes += len(entries)
+    assert 40 <= total_supermeshes < 180, f"Unexpected merged Super-Mesh total: {total_supermeshes}"
+
