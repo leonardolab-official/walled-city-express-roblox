@@ -34,38 +34,43 @@ jobs:
           python3 - <<'PY'
           import json
           import pathlib
+          import sys
           from PIL import Image
 
-          root = pathlib.Path(".")
-          blend_p = root / "places" / "WalledCity_Blockout.blend"
-          assert blend_p.exists() and blend_p.stat().st_size > 50_000, "Missing or empty WalledCity_Blockout.blend"
+          try:
+              root = pathlib.Path(".")
+              blend_p = root / "places" / "WalledCity_Blockout.blend"
+              assert blend_p.exists() and blend_p.stat().st_size > 50_000, "Missing or empty WalledCity_Blockout.blend"
 
-          bakes = sorted((root / "bakes_1024").glob("TRIM_*_1024.png"))
-          assert len(bakes) == 42, f"Expected 42 PNGs, got {len(bakes)}"
-          for p in bakes:
-              with Image.open(p) as im:
-                  assert im.size == (1024, 1024), f"{p.name} wrong size {im.size}"
-                  # Store Roughness maps as native 8-bit grayscale (L) and Color/Normal as RGB
-                  out_im = im.convert("L") if "_Roughness_" in p.name else im.convert("RGB")
-                  extrema = out_im.getextrema()
-                  spans = [hi - lo for (lo, hi) in (extrema if isinstance(extrema[0], tuple) else [extrema])]
-                  print(f"  {p.name:48s} mode={out_im.mode} span={spans}")
-                  assert max(spans) >= 4, f"{p.name} baked flat ({extrema})!"
-                  out_im.save(p, format="PNG", optimize=True, compress_level=9)
+              bakes = sorted((root / "bakes_1024").glob("TRIM_*_1024.png"))
+              assert len(bakes) == 42, f"Expected 42 PNGs, got {len(bakes)}"
+              for p in bakes:
+                  with Image.open(p) as im:
+                      assert im.size == (1024, 1024), f"{p.name} wrong size {im.size}"
+                      # Store Roughness maps as native 8-bit grayscale (L) and Color/Normal as RGB
+                      out_im = im.convert("L") if "_Roughness_" in p.name else im.convert("RGB")
+                      extrema = out_im.getextrema()
+                      spans = [hi - lo for (lo, hi) in (extrema if isinstance(extrema[0], tuple) else [extrema])]
+                      print(f"  {p.name:48s} mode={out_im.mode} span={spans}")
+                      assert max(spans) >= 4, f"{p.name} baked flat ({extrema}, spans={spans})!"
+                      out_im.save(p, format="PNG", optimize=True, compress_level=9)
 
-          world_fbxs = sorted((root / "blender_exports").glob("*.fbx"))
-          prop_fbxs = sorted((root / "blender_exports" / "props").glob("*.fbx"))
-          assert len(world_fbxs) == 15, f"Expected 15 world FBXs, got {len(world_fbxs)}"
-          assert len(prop_fbxs) == 3, f"Expected 3 prop FBXs, got {len(prop_fbxs)}"
-          for fbx in world_fbxs + prop_fbxs:
-              hdr = fbx.read_bytes()[:20]
-              assert hdr.startswith(b"Kaydara FBX Binary"), f"{fbx} invalid FBX header: {hdr!r}"
+              world_fbxs = sorted((root / "blender_exports").glob("*.fbx"))
+              prop_fbxs = sorted((root / "blender_exports" / "props").glob("*.fbx"))
+              assert len(world_fbxs) == 15, f"Expected 15 world FBXs, got {len(world_fbxs)}"
+              assert len(prop_fbxs) == 3, f"Expected 3 prop FBXs, got {len(prop_fbxs)}"
+              for fbx in world_fbxs + prop_fbxs:
+                  hdr = fbx.read_bytes()[:20]
+                  assert hdr.startswith(b"Kaydara FBX Binary"), f"{fbx} invalid FBX header: {hdr!r}"
 
-          manifest = json.loads((root / "blender_exports" / "sector_manifest.template.json").read_text())
-          for i in range(1, 13):
-              assert f"Sector_{i:02d}" in manifest and len(manifest[f"Sector_{i:02d}"]) >= 1
+              manifest = json.loads((root / "blender_exports" / "sector_manifest.template.json").read_text())
+              for i in range(1, 13):
+                  assert f"Sector_{i:02d}" in manifest and len(manifest[f"Sector_{i:02d}"]) >= 1
 
-          print("Verified 1 .blend + 42 1024x1024 non-flat PNGs + 18 binary FBXs + manifest!")
+              print("Verified 1 .blend + 42 1024x1024 non-flat PNGs + 18 binary FBXs + manifest!")
+          except Exception as exc:
+              print(f"::error::{type(exc).__name__}: {exc}")
+              sys.exit(1)
           PY
           du -sh places/WalledCity_Blockout.blend bakes_1024 blender_exports
 

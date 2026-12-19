@@ -35,7 +35,7 @@ except ImportError:
     sys.exit(1)
 
 
-def run_full_pipeline(repo_root: pathlib.Path, bake_samples: int = 6) -> None:
+def run_full_pipeline(repo_root: pathlib.Path, bake_samples: int = 2) -> None:
     t0 = time.time()
     tools_dir = repo_root / "tools"
     if str(tools_dir) not in sys.path:

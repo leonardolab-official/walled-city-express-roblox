@@ -251,11 +251,11 @@ def build_city_of_darkness_node_group() -> bpy.types.NodeTree:
     n_bump_height = nodes.new("ShaderNodeMath")
     n_bump_height.operation = "MULTIPLY_ADD"
     n_bump_height.location = (120, -480)
-    n_bump_height.inputs[1].default_value = -0.65
+    n_bump_height.inputs[1].default_value = -0.75
 
     n_bump = nodes.new("ShaderNodeBump")
     n_bump.location = (360, -460)
-    n_bump.inputs["Distance"].default_value = 0.015
+    n_bump.inputs["Distance"].default_value = 0.14
 
     # 6. Principled BSDF
     n_bsdf = nodes.new("ShaderNodeBsdfPrincipled")
