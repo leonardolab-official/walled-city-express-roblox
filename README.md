@@ -14,12 +14,13 @@ A **1–8 player Roblox multiplayer social delivery race, street-sabotage & vert
 ```bash
 git clone https://github.com/leonardolab-official/walled-city-express-roblox.git
 cd walled-city-express-roblox
-rokit install   # Installs Rojo 7.4.4, Selene 0.27.1, StyLua 2.0.2
+rokit install   # Installs Rojo 7.8.1 (MessagePack protocol v5), Selene 0.27.1, StyLua 2.0.2
+rojo --version  # Verify output is "Rojo 7.8.1" to match the Roblox Creator Store Studio plugin!
 ```
 
-### 2. Instant Playtest in Roblox Studio (289-Lot Greybox)
-1. Double-click **[`places/WalledCity_Greybox.rbxlx`](./places/WalledCity_Greybox.rbxlx)** to open the turnkey 289-lot Walled City Greybox (`12` Streaming Sectors, beveled `CollisionShell`, Hero Landmarks, `42` Rooftop Skybridges, `48` Shop Counters, Crates, Vending Machines, Sabotage Props, and `12` Two-Man Wall-Boost Ledges).
-2. Start the Rojo sync server in your local terminal:
+### 2. Instant Playtest in Roblox Studio (289-Lot Greybox — Standalone or Live Rojo Sync)
+1. Double-click **[`places/WalledCity_Greybox.rbxlx`](./places/WalledCity_Greybox.rbxlx)** to open the turnkey 289-lot Walled City Greybox (`12` Streaming Sectors, beveled `CollisionShell`, Hero Landmarks, `42` Rooftop Skybridges, `48` Shop Counters, Crates, Vending Machines, Sabotage Props, `12` Two-Man Wall-Boost Ledges, **and all `44` `Shared`/`Server`/`Client` Luau scripts pre-baked inside** — you can press **`F5` Play** immediately even without starting Rojo!).
+2. *(Optional — for live code hot-reloading while editing `src/*.luau`):* Start the Rojo `7.8.1` sync server in your local terminal:
    ```bash
    rojo serve
    ```

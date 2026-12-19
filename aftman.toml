@@ -1,0 +1,5 @@
+# Aftman Roblox toolchain manifest (mirrors rokit.toml for Aftman & VS Code Rojo extension users)
+[tools]
+rojo = "rojo-rbx/rojo@7.8.1"
+selene = "Kampfkarren/selene@0.27.1"
+stylua = "JohnnyMorganz/StyLua@2.0.2"
