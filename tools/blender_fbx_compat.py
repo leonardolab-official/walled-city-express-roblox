@@ -49,6 +49,15 @@ def _select_only(objs: list[bpy.types.Object]) -> None:
         bpy.context.view_layer.objects.active = objs[0]
 
 
+def _safe_rna_props(op: Any) -> set[str] | None:
+    if op is None:
+        return None
+    try:
+        return set(op.get_rna_type().properties.keys())
+    except Exception:
+        return None
+
+
 def export_objects_to_fbx(
     out_fbx: pathlib.Path,
     objs: list[bpy.types.Object],
@@ -64,24 +73,6 @@ def export_objects_to_fbx(
     out_fbx.parent.mkdir(parents=True, exist_ok=True)
     _select_only(objs)
 
-    op = bpy.ops.export_scene.fbx
-    valid_props = set(op.get_rna_type().properties.keys())
-
-    # If the built-in operator doesn't expose selection/collection props (e.g. future/minimal build),
-    # fall back cleanly to hiding unselected mesh objects or matching renamed selection properties.
-    kwargs: dict[str, Any] = {"filepath": str(out_fbx)}
-
-    sel_applied = False
-    for sel_key in ("use_selection", "export_selected_objects", "use_selected", "selected_only"):
-        if sel_key in valid_props:
-            kwargs[sel_key] = True
-            sel_applied = True
-            break
-
-    if not sel_applied and collection_name and "collection" in valid_props:
-        kwargs["collection"] = collection_name
-        sel_applied = True
-
     optional_map: dict[str, Any] = {
         "global_scale": global_scale,
         "apply_unit_scale": True,
@@ -93,35 +84,60 @@ def export_objects_to_fbx(
         "mesh_smooth_type": "FACE",
         "path_mode": path_mode,
     }
-    for k, v in optional_map.items():
-        if k in valid_props:
-            kwargs[k] = v
 
-    # Fallback if a Blender build only has wm.fbx_export or lacks selection kwargs
-    if not sel_applied:
-        # Check if Blender 5.x moved FBX to bpy.ops.wm.fbx_export
-        wm_op = getattr(bpy.ops.wm, "fbx_export", None)
-        if wm_op is not None:
-            wm_props = set(wm_op.get_rna_type().properties.keys())
-            wm_kwargs: dict[str, Any] = {"filepath": str(out_fbx)}
-            for sel_key in ("export_selected_objects", "use_selection", "use_selected"):
-                if sel_key in wm_props:
-                    wm_kwargs[sel_key] = True
-                    sel_applied = True
-                    break
-            if not sel_applied and collection_name and "collection" in wm_props:
-                wm_kwargs["collection"] = collection_name
+    candidates = [
+        ("export_scene.fbx", getattr(bpy.ops.export_scene, "fbx", None)),
+        ("wm.fbx_export", getattr(bpy.ops.wm, "fbx_export", None)),
+    ]
+
+    diag: list[str] = []
+    for label, op in candidates:
+        valid_props = _safe_rna_props(op)
+        if valid_props is None:
+            diag.append(f"{label}=unregistered")
+            continue
+        diag.append(f"{label}={sorted(valid_props)}")
+
+        kwargs: dict[str, Any] = {"filepath": str(out_fbx)}
+        sel_applied = False
+        for sel_key in (
+            "use_selection",
+            "export_selected_objects",
+            "export_selected",
+            "use_selected",
+            "use_selected_objects",
+            "selected_only",
+        ):
+            if sel_key in valid_props:
+                kwargs[sel_key] = True
                 sel_applied = True
-            for k, v in optional_map.items():
-                if k in wm_props:
-                    wm_kwargs[k] = v
-            if sel_applied:
-                wm_op(**wm_kwargs)
+                break
+
+        if not sel_applied and collection_name and "collection" in valid_props:
+            kwargs["collection"] = collection_name
+            sel_applied = True
+
+        for k, v in optional_map.items():
+            if k in valid_props:
+                kwargs[k] = v
+
+        if sel_applied:
+            op(**kwargs)
+            return
+
+        if "use_visible" in valid_props:
+            target_set = set(objs)
+            saved_hide = {o: o.hide_viewport for o in bpy.data.objects}
+            try:
+                for o in bpy.data.objects:
+                    o.hide_viewport = o not in target_set
+                bpy.context.view_layer.update()
+                kwargs["use_visible"] = True
+                op(**kwargs)
                 return
+            finally:
+                for o, was_hidden in saved_hide.items():
+                    o.hide_viewport = was_hidden
+                bpy.context.view_layer.update()
 
-        raise RuntimeError(
-            f"Unsupported Blender FBX operator on Blender {bpy.app.version_string}. "
-            f"export_scene.fbx props={sorted(valid_props)}"
-        )
-
-    op(**kwargs)
+    raise RuntimeError(f"Unsupported Blender FBX operator on Blender {bpy.app.version_string}: {' ; '.join(diag)}")
