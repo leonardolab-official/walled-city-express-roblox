@@ -140,4 +140,21 @@ def export_objects_to_fbx(
                     o.hide_viewport = was_hidden
                 bpy.context.view_layer.update()
 
+        # Minimal Blender 5.x operator fallback (no use_selection / use_visible): export via isolated scene
+        if "filepath" in valid_props:
+            orig_scene = bpy.context.window.scene if bpy.context.window else bpy.context.scene
+            tmp_scene = bpy.data.scenes.new("__KWC_TMP_FBX_SCENE")
+            for o in objs:
+                tmp_scene.collection.objects.link(o)
+            try:
+                with bpy.context.temp_override(scene=tmp_scene):
+                    op(**kwargs)
+                return
+            finally:
+                for o in list(tmp_scene.collection.objects):
+                    tmp_scene.collection.objects.unlink(o)
+                if bpy.context.window and orig_scene:
+                    bpy.context.window.scene = orig_scene
+                bpy.data.scenes.remove(tmp_scene)
+
     raise RuntimeError(f"Unsupported Blender FBX operator on Blender {bpy.app.version_string}: {' ; '.join(diag)}")
