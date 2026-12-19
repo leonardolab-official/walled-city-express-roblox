@@ -6,22 +6,64 @@
   ],
   "tree": {
     "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$ignoreUnknownInstances": true,
+      "KowloonGroundSlab": {
+        "$path": "places/rojo_world/KowloonGroundSlab.rbxmx"
+      },
+      "YamenCourtyardSpawn": {
+        "$path": "places/rojo_world/YamenCourtyardSpawn.rbxmx"
+      },
+      "CitySectors": {
+        "$path": "places/rojo_world/CitySectors.rbxmx"
+      },
+      "CollisionShell": {
+        "$path": "places/rojo_world/CollisionShell.rbxmx"
+      },
+      "HeroLandmarks": {
+        "$path": "places/rojo_world/HeroLandmarks.rbxmx"
+      },
+      "RooftopSkybridges": {
+        "$path": "places/rojo_world/RooftopSkybridges.rbxmx"
+      },
+      "GameplayMarkers": {
+        "$path": "places/rojo_world/GameplayMarkers.rbxmx"
+      },
+      "VerticalSliceLookDev": {
+        "$path": "places/rojo_world/VerticalSliceLookDev.rbxmx"
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$ignoreUnknownInstances": true,
+      "KowloonHumidityHaze": {
+        "$path": "places/rojo_world/KowloonHumidityHaze.rbxmx"
+      },
+      "CityOfDarknessGrade": {
+        "$path": "places/rojo_world/CityOfDarknessGrade.rbxmx"
+      }
+    },
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
+      "$ignoreUnknownInstances": true,
       "Shared": {
         "$path": "src/shared"
       }
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
+      "$ignoreUnknownInstances": true,
       "Server": {
         "$path": "src/server"
       }
     },
     "StarterPlayer": {
       "$className": "StarterPlayer",
+      "$ignoreUnknownInstances": true,
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
+        "$ignoreUnknownInstances": true,
         "Client": {
           "$path": "src/client"
         }

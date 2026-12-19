@@ -115,6 +115,43 @@ def test_rojo_version_matches_msgpack_protocol_v5_and_place_embeds_all_scripts()
     assert len(embedded) == len(expected) >= 44
 
 
+def test_default_project_json_mounts_full_3d_world_and_void_fall_guard_regression():
+    """
+    Regression lock for empty-Workspace / infinite-falling avatar when connecting Rojo
+    to a blank Studio place or running `rojo build default.project.json`.
+    """
+    proj = json.loads((REPO_ROOT / "default.project.json").read_text(encoding="utf-8"))
+    ws_tree = proj["tree"].get("Workspace")
+    assert ws_tree is not None and ws_tree.get("$ignoreUnknownInstances") is True
+
+    required_world_mounts = (
+        "KowloonGroundSlab",
+        "YamenCourtyardSpawn",
+        "CitySectors",
+        "CollisionShell",
+        "HeroLandmarks",
+        "RooftopSkybridges",
+        "GameplayMarkers",
+        "VerticalSliceLookDev",
+    )
+    total_rojo_parts = 0
+    for name in required_world_mounts:
+        rel_p = ws_tree[name]["$path"]
+        model_file = REPO_ROOT / rel_p
+        assert model_file.is_file(), f"Missing Rojo 3D world model {model_file}"
+        m_root = ET.parse(model_file).getroot()
+        assert len(m_root.findall("./Item")) == 1
+        total_rojo_parts += len(m_root.findall(".//Item[@class='Part']")) + len(
+            m_root.findall(".//Item[@class='SpawnLocation']")
+        )
+    assert total_rojo_parts >= 800, f"Expected >= 800 parts in Rojo Workspace mounts, got {total_rojo_parts}"
+
+    init_srv = (SRC_ROOT / "server" / "init.server.luau").read_text(encoding="utf-8")
+    assert "local function ensureWorldFloorAndYamenSpawn()" in init_srv
+    assert "placeCharacterAtYamenIfOutOfBounds" in init_srv
+    assert "RequestStreamAroundAsync" in init_srv
+
+
 # ==============================================================================
 # GROUP B: Gate M0 11-Item Compliance, Zero PII, Zero Trademarks & 211 EN/ZH/JA
 # ==============================================================================
