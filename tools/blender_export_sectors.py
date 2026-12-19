@@ -125,26 +125,19 @@ def export_collection_as_supermeshes(
                 }
             )
 
-    for _o in bpy.context.view_layer.objects:
-        _o.select_set(False)
-    for o in merged_objs:
-        o.select_set(True)
-    if merged_objs:
-        bpy.context.view_layer.objects.active = merged_objs[0]
+    tools_dir = str(pathlib.Path(__file__).resolve().parent)
+    if tools_dir not in sys.path:
+        sys.path.insert(0, tools_dir)
+    import blender_fbx_compat  # type: ignore
 
-    out_fbx.parent.mkdir(parents=True, exist_ok=True)
     # Rx(-90 deg) (`axis_forward="Z", axis_up="Y"`) maps (xSt, -zSt, ySt) -> exact Roblox Y-up (xSt, ySt, zSt)
-    bpy.ops.export_scene.fbx(
-        filepath=str(out_fbx),
-        use_selection=True,
+    blender_fbx_compat.export_objects_to_fbx(
+        out_fbx,
+        merged_objs,
+        collection_name=tmp_col.name,
         global_scale=0.01,  # 100 cm/m * 0.01 = 1.0 FBX cm unit = 1.0 Roblox Stud
-        apply_unit_scale=True,
-        apply_scale_options="FBX_SCALE_ALL",
         axis_forward="Z",
         axis_up="Y",
-        object_types={"MESH"},
-        use_mesh_modifiers=True,
-        mesh_smooth_type="FACE",
         path_mode="COPY",
     )
 

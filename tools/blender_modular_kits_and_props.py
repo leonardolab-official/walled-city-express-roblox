@@ -228,32 +228,30 @@ def build_modular_kits_and_fleet(
 
 
 def export_props_fbx(out_dir: pathlib.Path) -> int:
+    tools_dir = str(pathlib.Path(__file__).resolve().parent)
+    if tools_dir not in sys.path:
+        sys.path.insert(0, tools_dir)
+    import blender_fbx_compat  # type: ignore
+
     out_dir.mkdir(parents=True, exist_ok=True)
     exported = 0
     for col_name in ["ModularKits_Library", "Landmarks_And_KCB_Fleet", "DeliveryParcels_22"]:
         col = bpy.data.collections.get(col_name)
         if not col or len(col.objects) == 0:
             continue
-        bpy.context.view_layer.update()
-        for _o in bpy.context.view_layer.objects:
-            _o.select_set(False)
-        for o in col.objects:
-            o.select_set(True)
-        bpy.context.view_layer.objects.active = col.objects[0]
+        objs = [o for o in col.objects if o.type == "MESH"]
+        if not objs:
+            continue
         fbx_p = out_dir / f"{col_name}.fbx"
-        bpy.ops.export_scene.fbx(
-            filepath=str(fbx_p),
-            use_selection=True,
+        blender_fbx_compat.export_objects_to_fbx(
+            fbx_p,
+            objs,
+            collection_name=col.name,
             global_scale=0.01 * STUD_PER_METER,
-            apply_unit_scale=True,
-            apply_scale_options="FBX_SCALE_ALL",
             axis_forward="-Z",
             axis_up="Y",
-            object_types={"MESH"},
-            use_mesh_modifiers=True,
-            mesh_smooth_type="FACE",
         )
-        exported += len(col.objects)
+        exported += len(objs)
     return exported
 
 
