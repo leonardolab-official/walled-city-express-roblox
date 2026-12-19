@@ -203,8 +203,9 @@ def bake_trim_sheets_preview(
                 scene.render.bake.use_pass_direct = False
                 scene.render.bake.use_pass_indirect = False
                 scene.render.bake.use_pass_color = True
-
-            bpy.ops.object.bake(type=bake_type)
+                bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"})
+            else:
+                bpy.ops.object.bake(type=bake_type)
             if bake_res != 1024:
                 img.scale(1024, 1024)
             img.filepath_raw = str(out_dir / f"{mat.name}_{suffix}_1024.png")
