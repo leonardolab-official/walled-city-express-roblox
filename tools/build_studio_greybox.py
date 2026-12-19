@@ -592,6 +592,123 @@ def generate_rbxlx(enriched: dict[str, Any], landmarks: dict[str, Any], markers:
         f'</Item>'
     )
 
+    # Pre-bake all 44 Luau scripts (`ReplicatedStorage.Shared`, `ServerScriptService.Server`,
+    # `StarterPlayer.StarterPlayerScripts.Client`) matching `default.project.json` 1:1 so the
+    # place runs standalone via F5 in Studio even without `rojo serve` AND reconciles cleanly when Rojo connects!
+    repo_root = pathlib.Path(__file__).resolve().parents[1]
+    src_root = repo_root / "src"
+
+    def cdata_source(luau_path: pathlib.Path) -> str:
+        raw = luau_path.read_text(encoding="utf-8")
+        safe = raw.replace("]]>", "]]]]><![CDATA[>")
+        return f'<ProtectedString name="Source"><![CDATA[{safe}]]></ProtectedString>'
+
+    def emit_rojo_dir(dir_path: pathlib.Path, node_name: str) -> list[str]:
+        chunks: list[str] = []
+        init_server = dir_path / "init.server.luau"
+        init_client = dir_path / "init.client.luau"
+        init_mod = dir_path / "init.luau"
+
+        ref = b.next_ref()
+        if init_server.is_file():
+            chunks.append(
+                f'<Item class="Script" referent="{ref}"><Properties>'
+                f'<string name="Name">{node_name}</string>'
+                f'<bool name="Disabled">false</bool>'
+                f'<token name="RunContext">0</token>'
+                f"{cdata_source(init_server)}"
+                f"</Properties>"
+            )
+        elif init_client.is_file():
+            chunks.append(
+                f'<Item class="LocalScript" referent="{ref}"><Properties>'
+                f'<string name="Name">{node_name}</string>'
+                f'<bool name="Disabled">false</bool>'
+                f"{cdata_source(init_client)}"
+                f"</Properties>"
+            )
+        elif init_mod.is_file():
+            chunks.append(
+                f'<Item class="ModuleScript" referent="{ref}"><Properties>'
+                f'<string name="Name">{node_name}</string>'
+                f"{cdata_source(init_mod)}"
+                f"</Properties>"
+            )
+        else:
+            chunks.append(
+                f'<Item class="Folder" referent="{ref}"><Properties>'
+                f'<string name="Name">{node_name}</string>'
+                f"</Properties>"
+            )
+
+        for child in sorted(dir_path.iterdir(), key=lambda p: p.name):
+            if child.is_dir():
+                chunks.extend(emit_rojo_dir(child, child.name))
+            elif child.suffix == ".luau" and child.name not in (
+                "init.server.luau",
+                "init.client.luau",
+                "init.luau",
+            ):
+                if child.name.endswith(".spec.luau") or child.name.endswith(".story.luau"):
+                    continue
+                c_ref = b.next_ref()
+                if child.name.endswith(".server.luau"):
+                    stem = child.name[: -len(".server.luau")]
+                    chunks.append(
+                        f'<Item class="Script" referent="{c_ref}"><Properties>'
+                        f'<string name="Name">{stem}</string>'
+                        f'<bool name="Disabled">false</bool>'
+                        f'<token name="RunContext">0</token>'
+                        f"{cdata_source(child)}"
+                        f"</Properties></Item>"
+                    )
+                elif child.name.endswith(".client.luau"):
+                    stem = child.name[: -len(".client.luau")]
+                    chunks.append(
+                        f'<Item class="LocalScript" referent="{c_ref}"><Properties>'
+                        f'<string name="Name">{stem}</string>'
+                        f'<bool name="Disabled">false</bool>'
+                        f"{cdata_source(child)}"
+                        f"</Properties></Item>"
+                    )
+                else:
+                    chunks.append(
+                        f'<Item class="ModuleScript" referent="{c_ref}"><Properties>'
+                        f'<string name="Name">{child.stem}</string>'
+                        f"{cdata_source(child)}"
+                        f"</Properties></Item>"
+                    )
+
+        chunks.append("</Item>")
+        return chunks
+
+    rs_ref = b.next_ref()
+    out.append(
+        f'\t<Item class="ReplicatedStorage" referent="{rs_ref}">'
+        f'<Properties><string name="Name">ReplicatedStorage</string></Properties>'
+    )
+    out.extend(emit_rojo_dir(src_root / "shared", "Shared"))
+    out.append("\t</Item>")
+
+    sss_ref = b.next_ref()
+    out.append(
+        f'\t<Item class="ServerScriptService" referent="{sss_ref}">'
+        f'<Properties><string name="Name">ServerScriptService</string></Properties>'
+    )
+    out.extend(emit_rojo_dir(src_root / "server", "Server"))
+    out.append("\t</Item>")
+
+    sp_ref = b.next_ref()
+    sps_ref = b.next_ref()
+    out.append(
+        f'\t<Item class="StarterPlayer" referent="{sp_ref}">'
+        f'<Properties><string name="Name">StarterPlayer</string></Properties>'
+        f'<Item class="StarterPlayerScripts" referent="{sps_ref}">'
+        f'<Properties><string name="Name">StarterPlayerScripts</string></Properties>'
+    )
+    out.extend(emit_rojo_dir(src_root / "client", "Client"))
+    out.append("\t</Item></Item>")
+
     out.append("</roblox>\n")
     return "\n".join(out)
 
@@ -624,14 +741,26 @@ def main() -> int:
     parts = root.findall(".//Item[@class='Part']")
     folders = root.findall(".//Item[@class='Folder']")
     spawns = root.findall(".//Item[@class='SpawnLocation']")
+    scripts = (
+        root.findall(".//Item[@class='Script']")
+        + root.findall(".//Item[@class='LocalScript']")
+        + root.findall(".//Item[@class='ModuleScript']")
+    )
+    expected_luau_count = len(list((repo_root / "src").rglob("*.luau")))
     if len(parts) < 600 or len(spawns) < 1:
         print(f"ERROR: Unexpectedly low part count ({len(parts)}) in {out_rbxlx}", file=sys.stderr)
+        return 1
+    if len(scripts) != expected_luau_count:
+        print(
+            f"ERROR: Embedded script count ({len(scripts)}) != src/*.luau count ({expected_luau_count})",
+            file=sys.stderr,
+        )
         return 1
 
     print(
         f"[build_studio_greybox] Validated {out_rbxlx.relative_to(repo_root)} -> "
         f"Parts={len(parts)} (289 Visual Lots + 289 CollisionShells + Landmarks/Bridges/Markers), "
-        f"Folders={len(folders)}, Spawns={len(spawns)}."
+        f"EmbeddedScripts={len(scripts)}/{expected_luau_count}, Folders={len(folders)}, Spawns={len(spawns)}."
     )
     return 0
 

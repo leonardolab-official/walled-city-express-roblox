@@ -1,5 +1,6 @@
 # Rokit / Aftman-compatible Roblox toolchain manifest
+# NOTE: Must stay >= 7.8.1 (MessagePack protocolVersion 5) to match the Roblox Creator Store Rojo plugin (cloud_13916111004)!
 [tools]
-rojo = "rojo-rbx/rojo@7.4.4"
+rojo = "rojo-rbx/rojo@7.8.1"
 selene = "Kampfkarren/selene@0.27.1"
 stylua = "JohnnyMorganz/StyLua@2.0.2"

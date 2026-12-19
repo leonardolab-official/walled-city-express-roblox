@@ -91,6 +91,30 @@ def test_remote_event_38_of_38_server_client_parity():
     assert pcall_count >= 30
 
 
+def test_rojo_version_matches_msgpack_protocol_v5_and_place_embeds_all_scripts():
+    """
+    Regression lock for Creator Store Rojo Plugin (cloud_13916111004) MessagePack protocolVersion 5:
+    Rojo < 7.7.0 returns JSON `{...}` (`0x7b` = integer 123 in MessagePack), causing
+    `ApiContext:28: attempt to index number with 'protocolVersion'`.
+    Also verifies `places/WalledCity_Greybox.rbxlx` embeds 100% of `src/**/*.luau` scripts standalone.
+    """
+    for manifest_name in ("rokit.toml", "aftman.toml"):
+        manifest_txt = (REPO_ROOT / manifest_name).read_text(encoding="utf-8")
+        m = re.search(r'rojo\s*=\s*"rojo-rbx/rojo@(\d+)\.(\d+)\.(\d+)"', manifest_txt)
+        assert m is not None, f"Missing rojo pin in {manifest_name}"
+        ver = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        assert ver >= (7, 8, 1), f"{manifest_name} pins outdated Rojo {ver}; must be >= (7, 8, 1)"
+
+    rbxlx_root = ET.parse(REPO_ROOT / "places" / "WalledCity_Greybox.rbxlx").getroot()
+    embedded = (
+        rbxlx_root.findall(".//Item[@class='Script']")
+        + rbxlx_root.findall(".//Item[@class='LocalScript']")
+        + rbxlx_root.findall(".//Item[@class='ModuleScript']")
+    )
+    expected = list(SRC_ROOT.rglob("*.luau"))
+    assert len(embedded) == len(expected) >= 44
+
+
 # ==============================================================================
 # GROUP B: Gate M0 11-Item Compliance, Zero PII, Zero Trademarks & 211 EN/ZH/JA
 # ==============================================================================
