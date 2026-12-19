@@ -4,7 +4,7 @@ Walled City Express (城寨快遞) — Roblox Adaptation
 
 USAGE:
   Headless CLI (1 Command):
-    blender --background --python tools/blender_generate_all.py
+    blender --background --python-exit-code 1 --python tools/blender_generate_all.py
 
   Blender 4.x GUI:
     Open Blender 4.x -> Scripting tab -> Open `tools/blender_generate_all.py` -> Run Script.
@@ -27,11 +27,15 @@ from __future__ import annotations
 import pathlib
 import sys
 import time
+import traceback
 
 try:
     import bpy
 except ImportError:
-    print("ERROR: Run this script inside Blender 4.x (`blender --background --python tools/blender_generate_all.py`).")
+    print(
+        "ERROR: Run this script inside Blender 4.x "
+        "(`blender --background --python-exit-code 1 --python tools/blender_generate_all.py`)."
+    )
     sys.exit(1)
 
 
@@ -40,6 +44,12 @@ def run_full_pipeline(repo_root: pathlib.Path, bake_samples: int = 2) -> None:
     tools_dir = repo_root / "tools"
     if str(tools_dir) not in sys.path:
         sys.path.insert(0, str(tools_dir))
+
+    # Ensure official FBX exporter add-on is enabled even under factory headless startup
+    try:
+        bpy.ops.preferences.addon_enable(module="io_scene_fbx")
+    except Exception:
+        pass
 
     import blender_build_city_layout  # type: ignore
     import blender_modular_kits_and_props  # type: ignore
@@ -62,18 +72,13 @@ def run_full_pipeline(repo_root: pathlib.Path, bake_samples: int = 2) -> None:
         f"Kits={n_kits}, Fleet={n_fleet}, Parcels={n_parcels}"
     )
 
-    print("=== [Stage 3/4] Cycles Baking All 14 Trim Sheets (42 x 1024x1024 PNGs) & Exporting 3 Prop Pack FBXs ===")
-    bakes_dir = repo_root / "bakes_1024"
-    baked_pngs = blender_vertical_slice_setup.bake_trim_sheets_preview(
-        bakes_dir, all_14_trims, bake_res=1024, samples=bake_samples
-    )
-    props_dir = repo_root / "blender_exports" / "props"
-    exported_props = blender_modular_kits_and_props.export_props_fbx(props_dir)
-
-    print("=== [Stage 4/4] Syncing Clearances, Building CollisionShell, Saving .blend & Exporting 15 World FBXs ===")
+    print("=== [Stage 3/4] Syncing Clearances, Building CollisionShell, Saving .blend & Exporting 18 FBXs ===")
     blend_path = repo_root / "places" / "WalledCity_Blockout.blend"
     blend_path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(blend_path), compress=True)
+
+    props_dir = repo_root / "blender_exports" / "props"
+    exported_props = blender_modular_kits_and_props.export_props_fbx(props_dir)
 
     rc = blender_sync_clearances_and_bake.run_clearance_and_budget_audit(repo_root)
     if rc != 0:
@@ -81,6 +86,12 @@ def run_full_pipeline(repo_root: pathlib.Path, bake_samples: int = 2) -> None:
     rc = blender_sync_clearances_and_bake.sync_blender_scene_and_bake(repo_root, export_fbx=True)
     if rc != 0:
         raise RuntimeError(f"Scene sync and 12-Sector FBX export failed with exit code {rc}")
+
+    print("=== [Stage 4/4] Cycles Baking All 14 Trim Sheets (42 x 1024x1024 PNGs) ===")
+    bakes_dir = repo_root / "bakes_1024"
+    baked_pngs = blender_vertical_slice_setup.bake_trim_sheets_preview(
+        bakes_dir, all_14_trims, bake_res=1024, samples=bake_samples
+    )
 
     # Final Verification of All 62 Generated Deliverables
     png_files = sorted(bakes_dir.glob("TRIM_*_1024.png"))
@@ -106,4 +117,11 @@ def run_full_pipeline(repo_root: pathlib.Path, bake_samples: int = 2) -> None:
 
 if __name__ == "__main__":
     repo_root = pathlib.Path(__file__).resolve().parents[1]
-    run_full_pipeline(repo_root)
+    try:
+        run_full_pipeline(repo_root)
+    except Exception as exc:
+        tb_lines = traceback.format_exc().strip().splitlines()
+        summary = " | ".join(line.strip() for line in tb_lines[-6:])
+        print(traceback.format_exc(), file=sys.stderr)
+        print(f"::error::blender_generate_all failed: {type(exc).__name__}: {exc} || {summary}")
+        sys.exit(1)

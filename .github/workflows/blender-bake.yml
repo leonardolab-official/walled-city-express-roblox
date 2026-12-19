@@ -27,7 +27,7 @@ jobs:
 
       - name: Run Full 4-Stage Blender 4.x Asset Pipeline
         run: |
-          blender --background --python tools/blender_generate_all.py
+          blender --background --python-exit-code 1 --python tools/blender_generate_all.py
 
       - name: Losslessly Optimize 42 Baked 1024x1024 Trim PNGs & Verify Binary Deliverables
         run: |
