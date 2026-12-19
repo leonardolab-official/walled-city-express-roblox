@@ -120,8 +120,9 @@ if __name__ == "__main__":
     try:
         run_full_pipeline(repo_root)
     except Exception as exc:
-        tb_lines = traceback.format_exc().strip().splitlines()
-        summary = " | ".join(line.strip() for line in tb_lines[-6:])
+        tb_lines = [line.strip() for line in traceback.format_exc().strip().splitlines() if line.strip()]
+        flat_exc = " | ".join(line.strip() for line in str(exc).splitlines() if line.strip())
+        summary = " | ".join(tb_lines[-10:])
         print(traceback.format_exc(), file=sys.stderr)
-        print(f"::error::blender_generate_all failed: {type(exc).__name__}: {exc} || {summary}")
+        print(f"::error::blender_generate_all failed: {type(exc).__name__}: {flat_exc} || TB: {summary}")
         sys.exit(1)
